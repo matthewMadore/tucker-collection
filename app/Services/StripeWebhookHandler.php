@@ -33,8 +33,8 @@ class StripeWebhookHandler
     /**
      * Recording the event and applying it happen in one transaction: if
      * applying fails, the event isn't recorded either, so Stripe's retry
-     * runs it again. (Fable recorded first, so a failed attempt made every
-     * retry a silent no-op.)
+     * runs it again. (An earlier version recorded first, so a failed attempt
+     * made every retry a silent no-op.)
      *
      * @param  array<string, mixed>  $object  the event's data.object
      */

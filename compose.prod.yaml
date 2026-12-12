@@ -1,0 +1,56 @@
+# Production: docker compose -f compose.prod.yaml up -d --build
+# Settings come from .env on the server (never committed).
+
+x-app: &app
+    build: .
+    image: tucker-collection
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+        - storage:/app/storage
+    depends_on:
+        pgsql:
+            condition: service_healthy
+
+services:
+    app:
+        <<: *app
+        environment:
+            SERVER_NAME: '${SERVER_NAME:-localhost}'
+        ports:
+            - '80:80'
+            - '443:443'
+            - '443:443/udp'
+        volumes:
+            - storage:/app/storage
+            - caddy_data:/data
+            - caddy_config:/config
+
+    queue:
+        <<: *app
+        command: php artisan queue:work --tries=3 --max-time=3600
+
+    scheduler:
+        <<: *app
+        command: php artisan schedule:work
+
+    pgsql:
+        image: postgres:18-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: '${DB_DATABASE}'
+            POSTGRES_USER: '${DB_USERNAME}'
+            POSTGRES_PASSWORD: '${DB_PASSWORD}'
+        volumes:
+            - pgsql:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD', 'pg_isready', '-q', '-d', '${DB_DATABASE}', '-U', '${DB_USERNAME}']
+            interval: 5s
+            retries: 10
+            timeout: 5s
+
+volumes:
+    storage:
+    pgsql:
+    caddy_data:
+    caddy_config:
