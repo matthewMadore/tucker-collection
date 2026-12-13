@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * @property string $path the file's path on the disk, e.g. art-pieces/abc.jpg
+ * @property int $position
+ */
 class ArtPieceImage extends Model
 {
     /** @use HasFactory<ArtPieceImageFactory> */

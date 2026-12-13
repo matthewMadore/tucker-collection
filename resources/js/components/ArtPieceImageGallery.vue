@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 
 const props = defineProps<{
@@ -13,6 +13,16 @@ const props = defineProps<{
 const imageIndex = ref(0);
 
 const selectedImage = computed(() => props.images[imageIndex.value]);
+
+// After a photo is removed, don't point past the end of the list.
+watch(
+    () => props.images.length,
+    (count) => {
+        if (imageIndex.value >= count) {
+            imageIndex.value = Math.max(count - 1, 0);
+        }
+    },
+);
 </script>
 
 <template>

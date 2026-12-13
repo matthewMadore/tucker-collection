@@ -23,8 +23,9 @@ accounts are created from the command line.
 - **Editing:** **Edit details** on the admin detail page turns the name,
   price and description into a form (Save / Cancel). Saving flashes
   "Art piece updated." Orders keep their own name and price snapshots,
-  so editing never changes an existing order. Images can't be edited
-  yet.
+  so editing never changes an existing order. Photos are added,
+  cropped, replaced and removed in the **Photos** section
+  ([image-upload.md](image-upload.md#editing-photos-after-creation)).
 - **Deleting:** **Delete piece** asks for confirmation, then removes the
   piece, its image rows and its image files, and returns to the
   dashboard with "Art piece deleted." A piece that was ever on an order
@@ -55,28 +56,28 @@ accounts are created from the command line.
 | ------ | ------------------------------- | -------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
 | GET    | `/`                             | `home`                     | public            | [GalleryController::index](../../app/Http/Controllers/GalleryController.php#L16)          |
 | GET    | `/art/{artPiece}`               | `gallery.show`             | public, non-draft | [GalleryController::show](../../app/Http/Controllers/GalleryController.php#L37)           |
-| GET    | `/art-pieces/{artPiece}`        | `art-pieces.show`          | auth + verified   | [ArtPieceController::show](../../app/Http/Controllers/ArtPieceController.php#L42)         |
-| PATCH  | `/art-pieces/{artPiece}`        | `art-pieces.update`        | auth + verified   | [ArtPieceController::update](../../app/Http/Controllers/ArtPieceController.php#L77)       |
-| DELETE | `/art-pieces/{artPiece}`        | `art-pieces.destroy`       | auth + verified   | [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L97)      |
-| PATCH  | `/art-pieces/{artPiece}/status` | `art-pieces.status.update` | auth + verified   | [ArtPieceController::updateStatus](../../app/Http/Controllers/ArtPieceController.php#L66) |
+| GET    | `/art-pieces/{artPiece}`        | `art-pieces.show`          | auth + verified   | [ArtPieceController::show](../../app/Http/Controllers/ArtPieceController.php#L40)         |
+| PATCH  | `/art-pieces/{artPiece}`        | `art-pieces.update`        | auth + verified   | [ArtPieceController::update](../../app/Http/Controllers/ArtPieceController.php#L76)       |
+| DELETE | `/art-pieces/{artPiece}`        | `art-pieces.destroy`       | auth + verified   | [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L96)      |
+| PATCH  | `/art-pieces/{artPiece}/status` | `art-pieces.status.update` | auth + verified   | [ArtPieceController::updateStatus](../../app/Http/Controllers/ArtPieceController.php#L65) |
 
-Defined in [routes/web.php](../../routes/web.php#L11).
+Defined in [routes/web.php](../../routes/web.php#L12).
 
 ## Call chain: publishing a piece
 
 | #   | Location                                                                                   | Responsibility                                                                                                                                 |
 | --- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | [art-pieces/Show.vue:99](../../resources/js/pages/art-pieces/Show.vue#L99)                 | `changeStatus()` sends `PATCH /art-pieces/{id}/status` with `{ status }` via `useForm`.                                                        |
-| 2   | [routes/web.php:26](../../routes/web.php#L26)                                              | Inside the `auth` + `verified` group: guests are redirected to login.                                                                          |
+| 1   | [art-pieces/Show.vue:102](../../resources/js/pages/art-pieces/Show.vue#L102)               | `changeStatus()` sends `PATCH /art-pieces/{id}/status` with `{ status }` via `useForm`.                                                        |
+| 2   | [routes/web.php:27](../../routes/web.php#L27)                                              | Inside the `auth` + `verified` group: guests are redirected to login.                                                                          |
 | 3   | [UpdateArtPieceStatusRequest.php](../../app/Http/Requests/UpdateArtPieceStatusRequest.php) | `Rule::enum(ArtPieceStatus::class)`: anything else fails with "The selected status is invalid." A piece with an open order is refused (below). |
-| 4   | [ArtPieceController.php:66](../../app/Http/Controllers/ArtPieceController.php#L66)         | Saves the status, flashes the toast, redirects back. Inertia reloads the page props.                                                           |
+| 4   | [ArtPieceController.php:65](../../app/Http/Controllers/ArtPieceController.php#L65)         | Saves the status, flashes the toast, redirects back. Inertia reloads the page props.                                                           |
 | 5   | Postgres                                                                                   | The `status_valid` CHECK constraint rejects unknown values even if application validation is bypassed.                                         |
 
 ## Call chain: a visitor opens the gallery
 
 | #   | Location                                                                         | Responsibility                                                                                             |
 | --- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 1   | [routes/web.php:11](../../routes/web.php#L11)                                    | Public route, no middleware beyond `web`.                                                                  |
+| 1   | [routes/web.php:12](../../routes/web.php#L12)                                    | Public route, no middleware beyond `web`.                                                                  |
 | 2   | [GalleryController.php:16](../../app/Http/Controllers/GalleryController.php#L16) | `ArtPiece::visibleToPublic()`, images eager-loaded in `position` order, paginated.                         |
 | 3   | [ArtPiece.php:70](../../app/Models/ArtPiece.php#L70)                             | The `visibleToPublic` scope: `WHERE status IN ('published', 'held', 'sold')`.                              |
 | 4   | [gallery/Index.vue](../../resources/js/pages/gallery/Index.vue)                  | Renders inside [PublicLayout.vue](../../resources/js/layouts/PublicLayout.vue) (logo, Log in / Dashboard). |
@@ -116,7 +117,7 @@ Defined in [routes/web.php](../../routes/web.php#L11).
 
 - **Ordered pieces are sales records:** `order_items.art_piece_id` is
   `ON DELETE RESTRICT`, so a piece on any order, live or voided, is kept
-  for the sales history. [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L97)
+  for the sales history. [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L96)
   checks first and returns a readable error instead of a database
   exception. Draft hides such a piece from the public. Image files are
   deleted after the rows (the cascade removes the image rows), so a
@@ -171,8 +172,8 @@ Defined in [routes/web.php](../../routes/web.php#L11).
    replace it later.
 3. **Location metadata.** Stripped on upload
    ([image-upload.md](image-upload.md#behavior)).
-4. **Editing images.** Name, price and description can be edited and
-   unordered pieces deleted, but images can't be added, removed or
-   reordered after creation.
+4. **Reordering photos.** Photos can be added, cropped, replaced and
+   removed, but not reordered, so the cover is always the first photo
+   uploaded that's still there.
 5. **Admin page layout on phones.** Pieces with many images push the
    status buttons below the thumbnail strip.

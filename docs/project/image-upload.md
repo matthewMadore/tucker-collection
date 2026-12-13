@@ -129,29 +129,77 @@ flowchart TB
 
 | #   | Location                                                                                                                                            | Responsibility                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0   | [ArtPieceController.php:38](../../app/Http/Controllers/ArtPieceController.php#L38) → [Dashboard.vue:42](../../resources/js/pages/Dashboard.vue#L42) | Upload limits passed from `StoreArtPieceRequest` to the dialog as the `limits` prop.                                                                                                                                                                                                                                                                                                                                                         |
+| 0   | [ArtPieceController.php:36](../../app/Http/Controllers/ArtPieceController.php#L36) → [Dashboard.vue:42](../../resources/js/pages/Dashboard.vue#L42) | Upload limits passed from `StoreArtPieceRequest` to the dialog as the `limits` prop.                                                                                                                                                                                                                                                                                                                                                         |
 | 1   | [StoreArtPiece.vue:57](../../resources/js/components/StoreArtPiece.vue#L57)                                                                         | `useForm` state, with `images: File[]`.                                                                                                                                                                                                                                                                                                                                                                                                      |
 | 2   | [StoreArtPiece.vue:137](../../resources/js/components/StoreArtPiece.vue#L137)                                                                       | `addFiles`: rejects files by extension, then per-image size (`max_image_bytes`), then count (`max_images`), then remaining total (`max_total_bytes`). Accepted files are appended to `form.images` with preview URLs, and rejection notices are collected. Called from `handleDrop` ([L187](../../resources/js/components/StoreArtPiece.vue#L187)) and the hidden file input ([L192](../../resources/js/components/StoreArtPiece.vue#L192)). |
 | 3   | [StoreArtPiece.vue:234](../../resources/js/components/StoreArtPiece.vue#L234)                                                                       | `form.post(store.url())`. Inertia switches to `multipart/form-data` because the payload contains `File` objects. Progress is exposed as `form.progress`.                                                                                                                                                                                                                                                                                     |
 | 4   | PHP                                                                                                                                                 | Enforces ini limits and writes the files to temp storage (`$_FILES`).                                                                                                                                                                                                                                                                                                                                                                        |
 | 5   | Middleware                                                                                                                                          | `ValidatePostSize` (413 above `post_max_size`), the `web` group (session, CSRF), then `auth` and `verified`.                                                                                                                                                                                                                                                                                                                                 |
-| 6   | [routes/web.php:22](../../routes/web.php#L22)                                                                                                       | `POST art-pieces` → `ArtPieceController@store`.                                                                                                                                                                                                                                                                                                                                                                                              |
+| 6   | [routes/web.php:23](../../routes/web.php#L23)                                                                                                       | `POST art-pieces` → `ArtPieceController@store`.                                                                                                                                                                                                                                                                                                                                                                                              |
 | 7   | [StoreArtPieceRequest.php](../../app/Http/Requests/StoreArtPieceRequest.php)                                                                        | `images` max `MAX_IMAGES`, and [`MaxTotalFileSize`](../../app/Rules/MaxTotalFileSize.php) totals the file sizes against `MAX_TOTAL_KILOBYTES`; `images.*` must be `File::types(ACCEPTED_IMAGE_EXTENSIONS)->max(MAX_IMAGE_KILOBYTES)`. Type is detected from file contents. This is the authoritative check, since client checks can be bypassed.                                                                                             |
-| 8   | [ArtPieceController.php:129](../../app/Http/Controllers/ArtPieceController.php#L129)                                                                  | Inside the `try`: [strips each photo's metadata](../../app/Http/Controllers/ArtPieceController.php#L171) (GPS, camera details; rotation applied to the pixels first, colour profile kept), then stores each file to `art-pieces/` on `ArtPieceImage::DISK`, recording each path. A `false` return (the disk has `throw => false`) is turned into an exception.                                                                                                                                                                                                                                                             |
-| 9   | [ArtPieceController.php:139](../../app/Http/Controllers/ArtPieceController.php#L139)                                                                  | Transaction: insert `art_pieces`, then one `art_piece_images` row per stored path, with its `position`.                                                                                                                                                                                                                                                                                                                                      |
-| 10  | [ArtPieceController.php:153](../../app/Http/Controllers/ArtPieceController.php#L153)                                                                | On any failure (a file that fails to store, or the transaction): delete every file stored so far, then rethrow. No orphan files.                                                                                                                                                                                                                                                                                                             |
-| 11  | [ArtPieceController.php:159](../../app/Http/Controllers/ArtPieceController.php#L159)                                                                | Flash a toast and redirect back.                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 8   | [ArtPieceController.php:128](../../app/Http/Controllers/ArtPieceController.php#L128)                                                                  | Inside the `try`: [strips each photo's metadata](../../app/Services/ArtPieceImageFiles.php#L98) (GPS, camera details; rotation applied to the pixels first, colour profile kept), then stores each file to `art-pieces/` on `ArtPieceImage::DISK`, recording each path. A `false` return (the disk has `throw => false`) is turned into an exception.                                                                                                                                                                                                                                                             |
+| 9   | [ArtPieceController.php:131](../../app/Http/Controllers/ArtPieceController.php#L131)                                                                  | Transaction: insert `art_pieces`, then one `art_piece_images` row per stored path, with its `position`.                                                                                                                                                                                                                                                                                                                                      |
+| 10  | [ArtPieceController.php:145](../../app/Http/Controllers/ArtPieceController.php#L145)                                                                | On any failure (a file that fails to store, or the transaction): delete every file stored so far, then rethrow. No orphan files.                                                                                                                                                                                                                                                                                                             |
+| 11  | [ArtPieceController.php:151](../../app/Http/Controllers/ArtPieceController.php#L151)                                                                | Flash a toast and redirect back.                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ## Read path
 
 | #   | Location                                                                                                                                                 | Responsibility                                                                                                                                                                                                                                                             |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | [ArtPieceController.php:23](../../app/Http/Controllers/ArtPieceController.php#L23)                                                                       | Paginated pieces with `images` eager-loaded in `position` order (2 queries).                                                                                                                                                                                               |
+| 1   | [ArtPieceController.php:21](../../app/Http/Controllers/ArtPieceController.php#L21)                                                                       | Paginated pieces with `images` eager-loaded in `position` order (2 queries).                                                                                                                                                                                               |
 | 2   | [ArtPieceImage.php](../../app/Models/ArtPieceImage.php)                                                                                                  | The `url` accessor returns `Storage::disk(DISK)->url($path)`. Only paths are persisted, so changing disk doesn't require a data migration.                                                                                                                                 |
 | 3   | [Dashboard.vue:57](../../resources/js/pages/Dashboard.vue#L57)                                                                                           | Renders `images[0]`.                                                                                                                                                                                                                                                       |
-| 4   | [ArtPieceController.php:42](../../app/Http/Controllers/ArtPieceController.php#L42) → [art-pieces/Show.vue](../../resources/js/pages/art-pieces/Show.vue) | Each dashboard card links to `GET /art-pieces/{artPiece}` (`art-pieces.show`). The page shows all images in `position` order via [ArtPieceImageGallery.vue](../../resources/js/components/ArtPieceImageGallery.vue); the main image opens the full-size file in a new tab. |
+| 4   | [ArtPieceController.php:40](../../app/Http/Controllers/ArtPieceController.php#L40) → [art-pieces/Show.vue](../../resources/js/pages/art-pieces/Show.vue) | Each dashboard card links to `GET /art-pieces/{artPiece}` (`art-pieces.show`). The page shows all images in `position` order via [ArtPieceImageGallery.vue](../../resources/js/components/ArtPieceImageGallery.vue); the main image opens the full-size file in a new tab. |
 | 4b  | [GalleryController.php](../../app/Http/Controllers/GalleryController.php)                                                                                | Public read path for non-draft pieces: `/` (first image as cover) and `/art/{artPiece}` (same image viewer). See [public-gallery.md](public-gallery.md).                                                                                                                   |
 | 5   | Delivery                                                                                                                                                 | Local: web server via the `public/storage` symlink. Production: S3/CDN. Laravel doesn't serve the image bytes in either case.                                                                                                                                              |
+
+## Editing photos after creation
+
+The admin piece page has a **Photos** section under the gallery
+([ArtPieceImageEditor.vue](../../resources/js/components/ArtPieceImageEditor.vue)):
+**Add photos**, and per photo **Crop**, **Replace** and **Remove**. Photo 1
+is the cover.
+
+| Method | Path                                               | Name                        | Handler                                                                                          |
+| ------ | -------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------ |
+| POST   | `/art-pieces/{artPiece}/images`                    | `art-pieces.images.store`   | [ArtPieceImageController::store](../../app/Http/Controllers/ArtPieceImageController.php#L28)     |
+| POST   | `/art-pieces/{artPiece}/images/{image}/replace`    | `art-pieces.images.replace` | [ArtPieceImageController::replace](../../app/Http/Controllers/ArtPieceImageController.php#L59)   |
+| POST   | `/art-pieces/{artPiece}/images/{image}/crop`       | `art-pieces.images.crop`    | [ArtPieceImageController::crop](../../app/Http/Controllers/ArtPieceImageController.php#L70)      |
+| DELETE | `/art-pieces/{artPiece}/images/{image}`            | `art-pieces.images.destroy` | [ArtPieceImageController::destroy](../../app/Http/Controllers/ArtPieceImageController.php#L84)   |
+
+All are behind `auth` + `verified`. The `{image}` routes use scoped
+bindings: an image id from another piece returns 404.
+
+- **Add:** same per-file and per-request limits as creating a piece
+  ([StoreArtPieceImagesRequest](../../app/Http/Requests/StoreArtPieceImagesRequest.php)),
+  and the piece's total stays within `MAX_IMAGES` ("A piece can have at
+  most 19 photos. This one has room for 1 more."). New photos go after
+  the existing ones. Metadata is stripped as on creation.
+- **Replace:** one file, same rules
+  ([ReplaceArtPieceImageRequest](../../app/Http/Requests/ReplaceArtPieceImageRequest.php)).
+  The photo keeps its place in the order. Uses `POST` because browsers
+  can only send files with `POST`.
+- **Crop:** [CropImageDialog.vue](../../resources/js/components/CropImageDialog.vue)
+  shows the photo; dragging (mouse or finger) draws the box to keep. The
+  dialog converts the box from screen pixels to the photo's own pixels
+  before sending `x`, `y`, `width`, `height`.
+  [CropArtPieceImageRequest](../../app/Http/Requests/CropArtPieceImageRequest.php)
+  requires each side to be at least 20 pixels and the box to fit inside
+  the photo ("The crop area must be inside the photo."). Imagick crops
+  the stored file, keeping its colour profile.
+- **Remove:** asks for confirmation, then deletes the row and the file.
+  Positions may have gaps afterwards; order is still by `position`.
+
+**New file for every change.** Replacing and cropping write a **new**
+file name, point the row at it, then delete the old file
+([ArtPieceImageController::swapFile](../../app/Http/Controllers/ArtPieceImageController.php#L96)).
+The new URL means browsers never show a cached copy of the old photo.
+If saving the row fails, the new file is deleted instead, so no file is
+left that no row points at.
+
+**One place for photo files.** [ArtPieceImageFiles](../../app/Services/ArtPieceImageFiles.php)
+stores (with metadata stripping), crops, measures and deletes photo files.
+Creating a piece, deleting a piece and the photo editor all use it.
 
 ## Data
 
@@ -253,6 +301,17 @@ display. Planned approach:
   disallowed type, SVG, oversize file, more than 19 files); the
   total-size error message.
 - [DashboardTest.php](../../tests/Feature/DashboardTest.php): image URLs returned in `position` order; `imageUploadLimits` prop.
+- [ArtPieceImageEditTest.php](../../tests/Feature/ArtPieceImageEditTest.php):
+  guests blocked from all four actions; added photos go after existing
+  ones (first photo at position 0); the per-piece photo limit; file
+  validation; replace keeps the position, stores the new file and
+  deletes the old one; a failed save deletes the new file and keeps the
+  old; crop output is exactly the box size and the old file is deleted;
+  boxes outside the photo, negative or too small are rejected; remove
+  deletes only that photo; images from another piece return 404; the
+  piece page gets the upload limits.
+- The crop dialog's drag-to-select has no automated test (no JS test
+  runner is installed).
 - Client-side checks in `StoreArtPiece.vue` have no automated tests (no
   JS test runner is installed).
 
@@ -264,12 +323,11 @@ display. Planned approach:
 2. **Thumbnails.** See above.
 3. **Deletion.** Done: deleting a piece removes its image rows by
    cascade, then deletes the files explicitly
-   ([ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L97)).
+   ([ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L96)).
 4. **Production storage.** Confirm option A or B once a host is chosen.
-5. **Adding images to an existing piece.** Not supported: images can
-   only be attached when the piece is created. Needed if the per-piece
-   limit grows beyond what fits in one request, or for per-image upload
-   (option B).
+5. **Adding images to an existing piece.** Done: see
+   [Editing photos after creation](#editing-photos-after-creation).
+   Reordering photos (choosing a different cover) isn't built yet.
 6. **Strip location metadata.** Done on upload (see Behavior). Images
    uploaded before this change still carry GPS data; production starts
    with an empty database, so none of them are public.

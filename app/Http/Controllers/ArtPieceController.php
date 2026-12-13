@@ -8,14 +8,12 @@ use App\Http\Requests\UpdateArtPieceRequest;
 use App\Http\Requests\UpdateArtPieceStatusRequest;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
+use App\Services\ArtPieceImageFiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Imagick;
 use Inertia\Inertia;
 use Inertia\Response;
-use RuntimeException;
 use Throwable;
 
 class ArtPieceController extends Controller
@@ -60,6 +58,7 @@ class ArtPieceController extends Controller
                 ])->all(),
             ],
             'statuses' => ArtPieceStatus::options(),
+            'imageUploadLimits' => StoreArtPieceRequest::imageUploadLimits(),
         ]);
     }
 
@@ -94,7 +93,7 @@ class ArtPieceController extends Controller
      * reference to their piece as a sales record. Move those to Draft to hide
      * them instead.
      */
-    public function destroy(ArtPiece $artPiece): RedirectResponse
+    public function destroy(ArtPiece $artPiece, ArtPieceImageFiles $files): RedirectResponse
     {
         if ($artPiece->orderItems()->exists()) {
             return redirect()->back()->withErrors([
@@ -102,19 +101,19 @@ class ArtPieceController extends Controller
             ]);
         }
 
-        $imagePaths = $artPiece->images()->pluck('path')->all();
+        $imagePaths = $artPiece->images->map(fn (ArtPieceImage $image): string => $image->path)->values()->all();
 
         // Image rows go with it (cascade); the files are removed once the
         // rows are gone, so a failed delete never leaves rows without files.
         $artPiece->delete();
-        Storage::disk(ArtPieceImage::DISK)->delete($imagePaths);
+        $files->delete($imagePaths);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Art piece deleted.')]);
 
         return redirect()->route('dashboard');
     }
 
-    public function store(StoreArtPieceRequest $request): RedirectResponse
+    public function store(StoreArtPieceRequest $request, ArtPieceImageFiles $files): RedirectResponse
     {
         $validated = $request->validated();
 
@@ -126,14 +125,7 @@ class ArtPieceController extends Controller
 
         try {
             foreach ($uploadedImages as $image) {
-                $this->stripMetadata($image);
-                $path = $image->store('art-pieces', ArtPieceImage::DISK);
-
-                if ($path === false) {
-                    throw new RuntimeException('Failed to store an uploaded art piece image.');
-                }
-
-                $storedPaths[] = $path;
+                $storedPaths[] = $files->store($image);
             }
 
             DB::transaction(function () use ($validated, $storedPaths) {
@@ -151,7 +143,7 @@ class ArtPieceController extends Controller
                 }
             });
         } catch (Throwable $exception) {
-            Storage::disk(ArtPieceImage::DISK)->delete($storedPaths);
+            $files->delete($storedPaths);
 
             throw $exception;
         }
@@ -159,28 +151,5 @@ class ArtPieceController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Art piece added.')]);
 
         return redirect()->back();
-    }
-
-    /**
-     * Photos are public, and phone photos carry EXIF metadata: often the GPS
-     * location they were taken at (home), plus device details. Rewrites the
-     * upload without it. The rotation tag goes too, so the rotation is applied
-     * to the pixels first; the color profile is kept, so wide-gamut (Display
-     * P3) phone photos of art don't come out washed out.
-     */
-    private function stripMetadata(UploadedFile $image): void
-    {
-        $imagick = new Imagick($image->getRealPath());
-        $colorProfile = $imagick->getImageProfiles('icc')['icc'] ?? null;
-
-        $imagick->autoOrient();
-        $imagick->stripImage();
-
-        if ($colorProfile !== null) {
-            $imagick->profileImage('icc', $colorProfile);
-        }
-
-        $imagick->writeImage($image->getRealPath());
-        $imagick->clear();
     }
 }

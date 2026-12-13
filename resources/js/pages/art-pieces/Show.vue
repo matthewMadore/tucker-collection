@@ -8,6 +8,7 @@ import {
     updateStatus,
 } from '@/actions/App/Http/Controllers/ArtPieceController';
 import { show as publicShow } from '@/actions/App/Http/Controllers/GalleryController';
+import ArtPieceImageEditor from '@/components/ArtPieceImageEditor.vue';
 import ArtPieceImageGallery from '@/components/ArtPieceImageGallery.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index as sales } from '@/actions/App/Http/Controllers/SalesController';
 import { dashboard } from '@/routes';
+import type { ImageUploadLimits } from '@/types';
 
 const props = defineProps<{
     artPiece: {
@@ -45,6 +47,7 @@ const props = defineProps<{
         value: string;
         label: string;
     }[];
+    imageUploadLimits: ImageUploadLimits;
 }>();
 
 setLayoutProps({
@@ -112,7 +115,17 @@ function changeStatus(status: string): void {
     <Head :title="artPiece.name" />
 
     <div class="grid gap-6 p-4 lg:grid-cols-[2fr_1fr]">
-        <ArtPieceImageGallery :name="artPiece.name" :images="artPiece.images" />
+        <div class="grid content-start gap-4">
+            <ArtPieceImageGallery
+                :name="artPiece.name"
+                :images="artPiece.images"
+            />
+            <ArtPieceImageEditor
+                :art-piece-id="artPiece.id"
+                :images="artPiece.images"
+                :limits="imageUploadLimits"
+            />
+        </div>
 
         <section class="grid content-start gap-3" aria-label="Details">
             <form

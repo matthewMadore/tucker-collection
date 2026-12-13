@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ArtPieceController;
+use App\Http\Controllers\ArtPieceImageController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\OrderController;
@@ -24,6 +25,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('art-pieces/{artPiece}', [ArtPieceController::class, 'update'])->name('art-pieces.update');
     Route::delete('art-pieces/{artPiece}', [ArtPieceController::class, 'destroy'])->name('art-pieces.destroy');
     Route::patch('art-pieces/{artPiece}/status', [ArtPieceController::class, 'updateStatus'])->name('art-pieces.status.update');
+    Route::post('art-pieces/{artPiece}/images', [ArtPieceImageController::class, 'store'])->name('art-pieces.images.store');
+    // POST, not PUT: browsers can only send file uploads with POST.
+    Route::post('art-pieces/{artPiece}/images/{image}/replace', [ArtPieceImageController::class, 'replace'])->scopeBindings()->name('art-pieces.images.replace');
+    Route::post('art-pieces/{artPiece}/images/{image}/crop', [ArtPieceImageController::class, 'crop'])->scopeBindings()->name('art-pieces.images.crop');
+    Route::delete('art-pieces/{artPiece}/images/{image}', [ArtPieceImageController::class, 'destroy'])->scopeBindings()->name('art-pieces.images.destroy');
     Route::get('sales', [SalesController::class, 'index'])->name('sales.index');
     Route::post('sales/{order}/ship', [SalesController::class, 'ship'])->name('sales.ship');
     Route::post('sales/{order}/refund', [SalesController::class, 'refund'])->name('sales.refund');
