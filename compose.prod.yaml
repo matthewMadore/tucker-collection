@@ -29,10 +29,14 @@ services:
     queue:
         <<: *app
         command: php artisan queue:work --tries=3 --max-time=3600
+        healthcheck:
+            disable: true
 
     scheduler:
         <<: *app
         command: php artisan schedule:work
+        healthcheck:
+            disable: true
 
     pgsql:
         image: postgres:18-alpine
@@ -44,7 +48,16 @@ services:
         volumes:
             - pgsql:/var/lib/postgresql
         healthcheck:
-            test: ['CMD', 'pg_isready', '-q', '-d', '${DB_DATABASE}', '-U', '${DB_USERNAME}']
+            test:
+                [
+                    'CMD',
+                    'pg_isready',
+                    '-q',
+                    '-d',
+                    '${DB_DATABASE}',
+                    '-U',
+                    '${DB_USERNAME}',
+                ]
             interval: 5s
             retries: 10
             timeout: 5s

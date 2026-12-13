@@ -20,6 +20,16 @@ accounts are created from the command line.
   one is highlighted. Changing it flashes a toast ("Status changed to
   Published.") and, for non-drafts, shows a "View public page" link.
   Only moves the state machine allows are enabled (below).
+- **Editing:** **Edit details** on the admin detail page turns the name,
+  price and description into a form (Save / Cancel). Saving flashes
+  "Art piece updated." Orders keep their own name and price snapshots,
+  so editing never changes an existing order. Images can't be edited
+  yet.
+- **Deleting:** **Delete piece** asks for confirmation, then removes the
+  piece, its image rows and its image files, and returns to the
+  dashboard with "Art piece deleted." A piece that was ever on an order
+  (even a refunded or cancelled one) can't be deleted; the page says so
+  and suggests Draft to hide it.
 - **Gallery-only mode** (`SHOP_ENABLED=false`, the default): a banner
   says "Gallery preview: pieces aren't for sale yet.", prices and the
   Buy button are hidden (the server sends `price_cents: null`), checkout
@@ -45,8 +55,10 @@ accounts are created from the command line.
 | ------ | ------------------------------- | -------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
 | GET    | `/`                             | `home`                     | public            | [GalleryController::index](../../app/Http/Controllers/GalleryController.php#L16)          |
 | GET    | `/art/{artPiece}`               | `gallery.show`             | public, non-draft | [GalleryController::show](../../app/Http/Controllers/GalleryController.php#L37)           |
-| GET    | `/art-pieces/{artPiece}`        | `art-pieces.show`          | auth + verified   | [ArtPieceController::show](../../app/Http/Controllers/ArtPieceController.php#L41)         |
-| PATCH  | `/art-pieces/{artPiece}/status` | `art-pieces.status.update` | auth + verified   | [ArtPieceController::updateStatus](../../app/Http/Controllers/ArtPieceController.php#L64) |
+| GET    | `/art-pieces/{artPiece}`        | `art-pieces.show`          | auth + verified   | [ArtPieceController::show](../../app/Http/Controllers/ArtPieceController.php#L42)         |
+| PATCH  | `/art-pieces/{artPiece}`        | `art-pieces.update`        | auth + verified   | [ArtPieceController::update](../../app/Http/Controllers/ArtPieceController.php#L77)       |
+| DELETE | `/art-pieces/{artPiece}`        | `art-pieces.destroy`       | auth + verified   | [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L97)      |
+| PATCH  | `/art-pieces/{artPiece}/status` | `art-pieces.status.update` | auth + verified   | [ArtPieceController::updateStatus](../../app/Http/Controllers/ArtPieceController.php#L66) |
 
 Defined in [routes/web.php](../../routes/web.php#L11).
 
@@ -54,10 +66,10 @@ Defined in [routes/web.php](../../routes/web.php#L11).
 
 | #   | Location                                                                                   | Responsibility                                                                                                                                 |
 | --- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | [art-pieces/Show.vue:45](../../resources/js/pages/art-pieces/Show.vue#L45)                 | `changeStatus()` sends `PATCH /art-pieces/{id}/status` with `{ status }` via `useForm`.                                                        |
-| 2   | [routes/web.php:24](../../routes/web.php#L24)                                              | Inside the `auth` + `verified` group: guests are redirected to login.                                                                          |
+| 1   | [art-pieces/Show.vue:99](../../resources/js/pages/art-pieces/Show.vue#L99)                 | `changeStatus()` sends `PATCH /art-pieces/{id}/status` with `{ status }` via `useForm`.                                                        |
+| 2   | [routes/web.php:26](../../routes/web.php#L26)                                              | Inside the `auth` + `verified` group: guests are redirected to login.                                                                          |
 | 3   | [UpdateArtPieceStatusRequest.php](../../app/Http/Requests/UpdateArtPieceStatusRequest.php) | `Rule::enum(ArtPieceStatus::class)`: anything else fails with "The selected status is invalid." A piece with an open order is refused (below). |
-| 4   | [ArtPieceController.php:64](../../app/Http/Controllers/ArtPieceController.php#L64)         | Saves the status, flashes the toast, redirects back. Inertia reloads the page props.                                                           |
+| 4   | [ArtPieceController.php:66](../../app/Http/Controllers/ArtPieceController.php#L66)         | Saves the status, flashes the toast, redirects back. Inertia reloads the page props.                                                           |
 | 5   | Postgres                                                                                   | The `status_valid` CHECK constraint rejects unknown values even if application validation is bypassed.                                         |
 
 ## Call chain: a visitor opens the gallery
@@ -102,6 +114,13 @@ Defined in [routes/web.php](../../routes/web.php#L11).
     | On hold   | Published, Sold                   |
     | Sold      | Published (relist after a refund) |
 
+- **Ordered pieces are sales records:** `order_items.art_piece_id` is
+  `ON DELETE RESTRICT`, so a piece on any order, live or voided, is kept
+  for the sales history. [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L97)
+  checks first and returns a readable error instead of a database
+  exception. Draft hides such a piece from the public. Image files are
+  deleted after the rows (the cascade removes the image rows), so a
+  failed delete never leaves rows pointing at missing files.
 - **Shared image viewer:** [ArtPieceImageGallery.vue](../../resources/js/components/ArtPieceImageGallery.vue)
   is used by both the admin and public piece pages.
 - **Closed registration over an admin role:** with two accounts, created
@@ -126,6 +145,12 @@ Defined in [routes/web.php](../../routes/web.php#L11).
 - [ArtPieceStatusUpdateTest.php](../../tests/Feature/ArtPieceStatusUpdateTest.php):
   guests redirected; publishing persists and flashes a toast; unknown
   status rejected.
+- [ArtPieceEditDeleteTest.php](../../tests/Feature/ArtPieceEditDeleteTest.php):
+  guests can't edit or delete; editing saves details, converts the price
+  to cents, turns an empty description into an empty string, rejects
+  invalid input and leaves order snapshots alone; deleting removes the
+  piece, image rows and files; ordered pieces (open or refunded) are
+  refused with their files kept; the page's `can_delete` flag.
 - [RegistrationClosedTest.php](../../tests/Feature/RegistrationClosedTest.php):
   the register page and endpoint are 404 and create no user.
 - [CreateUserCommandTest.php](../../tests/Feature/CreateUserCommandTest.php):
@@ -146,7 +171,8 @@ Defined in [routes/web.php](../../routes/web.php#L11).
    replace it later.
 3. **Location metadata.** Stripped on upload
    ([image-upload.md](image-upload.md#behavior)).
-4. **Editing and deleting pieces.** Not built; only status can change
-   after creation.
+4. **Editing images.** Name, price and description can be edited and
+   unordered pieces deleted, but images can't be added, removed or
+   reordered after creation.
 5. **Admin page layout on phones.** Pieces with many images push the
    status buttons below the thumbnail strip.

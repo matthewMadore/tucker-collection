@@ -21,6 +21,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [ArtPieceController::class, 'index'])->name('dashboard');
     Route::post('art-pieces', [ArtPieceController::class, 'store']);
     Route::get('art-pieces/{artPiece}', [ArtPieceController::class, 'show'])->name('art-pieces.show');
+    Route::patch('art-pieces/{artPiece}', [ArtPieceController::class, 'update'])->name('art-pieces.update');
+    Route::delete('art-pieces/{artPiece}', [ArtPieceController::class, 'destroy'])->name('art-pieces.destroy');
     Route::patch('art-pieces/{artPiece}/status', [ArtPieceController::class, 'updateStatus'])->name('art-pieces.status.update');
     Route::get('sales', [SalesController::class, 'index'])->name('sales.index');
     Route::post('sales/{order}/ship', [SalesController::class, 'ship'])->name('sales.ship');

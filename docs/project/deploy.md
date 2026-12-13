@@ -1,0 +1,158 @@
+# Deploying to AWS EC2
+
+How the site at https://thetuckercollection.com was first deployed, step
+by step: what ran, where, and why. Then the trade-offs behind each choice.
+
+**Where things ran:**
+
+| Label       | Meaning                                                             |
+| ----------- | ------------------------------------------------------------------- |
+| **AWS**     | The AWS web console, in a browser                                   |
+| **GoDaddy** | GoDaddy's website, in a browser                                     |
+| **Mac**     | Terminal on your Mac                                                |
+| **Server**  | Terminal on the EC2 server, after `ssh` (prompt `ubuntu@ip-...:~$`) |
+
+## 1. Domain (GoDaddy)
+
+Bought `thetuckercollection.com` (renews at $22.99/year). Skipped every
+add-on except free domain privacy, which hides your contact details from
+the public WHOIS lookup.
+
+`tuckercollection.com` was taken, and a hyphen or `.store` would send
+visitors who type the `.com` by habit to someone else's page.
+
+## 2. Server (AWS)
+
+**EC2 → Launch instance**, with these choices:
+
+| Setting                          | Choice                                               | Why                                                                                                             |
+| -------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Region                           | us-east-2 (Ohio)                                     | Assigned by the new account; speed difference is negligible                                                     |
+| OS                               | Ubuntu 24.04 LTS                                     | Most tutorials use it; security updates until 2029                                                              |
+| Architecture                     | 64-bit (x86)                                         | Must match the `t3` family                                                                                      |
+| Size                             | t3.small (2 vCPU, 2 GB)                              | Ubuntu + Docker + Postgres + PHP workers need ~1 GB; installs need more. A micro (1 GB) would run out of memory |
+| Key pair                         | ED25519, `.pem`                                      | Smaller, faster and harder to misuse than RSA                                                                   |
+| Security group                   | SSH from **My IP** only; HTTP + HTTPS from anywhere  | Customers need 80/443; nobody else needs SSH                                                                    |
+| Disk                             | 25 GB gp3, **encrypted** (default `aws/ebs` KMS key) | 8 GB fills up with Docker images; encryption is free and the database holds customer addresses                  |
+| AWS service access / IAM profile | Off                                                  | Least privilege: add a narrow role later (S3 backups)                                                           |
+| Termination protection           | On                                                   | Deleting the server would delete the database                                                                   |
+| Credit specification             | Standard                                             | Unlimited can bill extra for CPU bursts                                                                         |
+| Metadata                         | V2 only, hop limit 2                                 | V2 blocks a credential-leak attack; 2 lets Docker containers reach it                                           |
+
+Everything else stayed at its default.
+
+**Elastic IP:** EC2 → Elastic IPs → Allocate → Associate with the
+instance. The address is `3.20.122.21`. Without it, the IP changes when
+the server stops.
+
+## 3. DNS (GoDaddy)
+
+Domain → DNS → edit the **A** record for `@` to `3.20.122.21`, TTL 600.
+Kept the `www` CNAME pointing at `@`. DNS turns the name into the server's
+address.
+
+## 4. Key file (Mac)
+
+```bash
+mv ~/Downloads/tucker-collection-key.pem ~/.ssh/
+chmod 400 ~/.ssh/tucker-collection-key.pem
+```
+
+`ssh` refuses keys that other users can read, hence `chmod 400`.
+
+## 5. Log in (Mac)
+
+```bash
+ssh -i ~/.ssh/tucker-collection-key.pem ubuntu@3.20.122.21
+```
+
+## 6. Prepare the server (Server)
+
+```bash
+sudo apt update && sudo apt upgrade -y        # security updates
+curl -fsSL https://get.docker.com | sudo sh   # Docker's official installer
+sudo usermod -aG docker ubuntu                # run docker without sudo
+exit                                          # log out and back in for the group change
+docker --version && docker compose version    # check
+```
+
+## 7. Production Docker setup (Mac, committed to the repo)
+
+| File                | Purpose                                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `Dockerfile`        | Builds the app: PHP extensions, Composer packages, the Vue/CSS bundle. Node only exists in the build stage |
+| `compose.prod.yaml` | Runs 4 containers: `app` (web + HTTPS), `queue` (emails), `scheduler` (releases expired holds), `pgsql`    |
+| `docker/php.ini`    | Upload limits matching the art-piece form                                                                  |
+| `.dockerignore`     | Keeps `.env`, `node_modules`, `vendor` and tests out of the image                                          |
+
+Sail (`compose.yaml`) is for local development only.
+
+## 8. Code and settings (Server)
+
+```bash
+git clone https://github.com/matthewMadore/tucker-collection.git
+cd tucker-collection
+openssl rand -hex 24      # database password; goes in .env only
+vim .env                  # production settings (see below)
+```
+
+`.env` must be **inside** `~/tucker-collection`. Docker Compose reads it
+from the folder it runs in; the "variable is not set" warnings meant it
+was in the wrong folder.
+
+Production `.env` settings that differ from local: `APP_ENV=production`,
+`APP_DEBUG=false`, `APP_URL=https://thetuckercollection.com`,
+`SERVER_NAME` (the domains FrankenPHP requests certificates for),
+`DB_HOST=pgsql` (the container's name), `LOG_CHANNEL=stderr` (so
+`docker compose logs` shows them), `SESSION_SECURE_COOKIE=true`,
+`MAIL_MAILER=log` and `SHOP_ENABLED=false` for now.
+
+## 9. Build and start (Server)
+
+```bash
+docker compose -f compose.prod.yaml build
+docker compose -f compose.prod.yaml run --rm --no-deps app php artisan key:generate --show
+vim .env                  # paste the key into APP_KEY=
+docker compose -f compose.prod.yaml up -d
+docker compose -f compose.prod.yaml exec app php artisan migrate --force
+docker compose -f compose.prod.yaml ps
+```
+
+- `--show` prints the key instead of writing it into the container's copy of `.env`
+- `--no-deps` skips starting Postgres just to print a key
+- `--force` is required to migrate when `APP_ENV=production`
+- The queue restarted until the migration created its `jobs` table
+
+## Day-to-day commands (Server)
+
+```bash
+cd ~/tucker-collection
+docker compose -f compose.prod.yaml ps                    # what's running
+docker compose -f compose.prod.yaml logs app --tail 50    # recent errors
+docker compose -f compose.prod.yaml exec -it app php artisan app:create-user
+
+# Deploy a change pushed to GitHub
+git pull
+docker compose -f compose.prod.yaml up -d --build
+docker compose -f compose.prod.yaml exec app php artisan migrate --force
+```
+
+## Trade-offs
+
+| Choice                                | Instead of                            | Gained                                                    | Gave up                                                                         |
+| ------------------------------------- | ------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| One EC2 server                        | Elastic Beanstalk, ECS, Lightsail     | Full control, simple to reason about, real EC2 experience | Manual setup; one server is a single point of failure                           |
+| Postgres in Docker on the same server | RDS                                   | ~$15–30/month cheaper, one place to look                  | Backups, upgrades and failover are on you                                       |
+| FrankenPHP (Caddy built in)           | Nginx + PHP-FPM + Certbot             | One container serves PHP and renews HTTPS automatically   | Less common than Nginx, so fewer tutorials                                      |
+| Build the image on the server         | Build in CI and push to a registry    | No registry or CI needed yet                              | Builds use the server's CPU and memory; a bad build happens on the live machine |
+| `.env` file on the server             | AWS Parameter Store / Secrets Manager | Simple                                                    | Secrets live in a file; rotating them is manual                                 |
+| `git pull` + rebuild                  | CI/CD pipeline                        | Nothing to set up                                         | Manual, and a few seconds of downtime per deploy                                |
+| Database queue                        | Redis + Horizon                       | No extra service                                          | Fine at this volume, slower at high volume                                      |
+
+## Still to do
+
+- [ ] Backups: nightly `pg_dump` + uploaded images, copied to S3 (and home lab)
+- [ ] Real email (Resend), then Stripe **test** keys, then live keys + `SHOP_ENABLED=true`
+- [x] Health check: the `queue` and `scheduler` containers skip the web check
+- [ ] Upgrade the AWS free plan before it ends (~157 days from 2026-12-11)
+- [ ] Later: CI running tests on push, then automatic deploys

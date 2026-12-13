@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ArtPieceStatus;
 use App\Http\Requests\StoreArtPieceRequest;
+use App\Http\Requests\UpdateArtPieceRequest;
 use App\Http\Requests\UpdateArtPieceStatusRequest;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
@@ -52,6 +53,7 @@ class ArtPieceController extends Controller
                 'status' => $artPiece->status->value,
                 'allowed_statuses' => $hasOpenOrder ? [] : array_map(fn (ArtPieceStatus $status) => $status->value, $artPiece->status->allowedTransitions()),
                 'has_open_order' => $hasOpenOrder,
+                'can_delete' => ! $artPiece->orderItems()->exists(),
                 'images' => $artPiece->images->map(fn (ArtPieceImage $image) => [
                     'id' => $image->id,
                     'url' => $image->url,
@@ -70,6 +72,46 @@ class ArtPieceController extends Controller
         ])]);
 
         return redirect()->back();
+    }
+
+    public function update(UpdateArtPieceRequest $request, ArtPiece $artPiece): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        $artPiece->update([
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? '',
+            'price_cents' => (int) round($validated['price'] * 100),
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Art piece updated.')]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Only pieces that were never on an order can be deleted: orders keep a
+     * reference to their piece as a sales record. Move those to Draft to hide
+     * them instead.
+     */
+    public function destroy(ArtPiece $artPiece): RedirectResponse
+    {
+        if ($artPiece->orderItems()->exists()) {
+            return redirect()->back()->withErrors([
+                'delete' => __("This piece has been ordered, so it's kept as a sales record. Change it to Draft to hide it."),
+            ]);
+        }
+
+        $imagePaths = $artPiece->images()->pluck('path')->all();
+
+        // Image rows go with it (cascade); the files are removed once the
+        // rows are gone, so a failed delete never leaves rows without files.
+        $artPiece->delete();
+        Storage::disk(ArtPieceImage::DISK)->delete($imagePaths);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Art piece deleted.')]);
+
+        return redirect()->route('dashboard');
     }
 
     public function store(StoreArtPieceRequest $request): RedirectResponse

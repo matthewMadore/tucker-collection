@@ -1,13 +1,28 @@
 <script setup lang="ts">
 import { Head, Link, setLayoutProps, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import {
+    destroy,
     show,
+    update,
     updateStatus,
 } from '@/actions/App/Http/Controllers/ArtPieceController';
 import { show as publicShow } from '@/actions/App/Http/Controllers/GalleryController';
 import ArtPieceImageGallery from '@/components/ArtPieceImageGallery.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { index as sales } from '@/actions/App/Http/Controllers/SalesController';
 import { dashboard } from '@/routes';
 
@@ -20,6 +35,7 @@ const props = defineProps<{
         status: string;
         allowed_statuses: string[];
         has_open_order: boolean;
+        can_delete: boolean;
         images: {
             id: number;
             url: string;
@@ -42,6 +58,44 @@ const statusForm = useForm({
     status: props.artPiece.status,
 });
 
+const editing = ref(false);
+
+const detailsForm = useForm({
+    name: props.artPiece.name,
+    price: (props.artPiece.price_cents / 100).toFixed(2),
+    description: props.artPiece.description,
+});
+
+function startEditing(): void {
+    detailsForm.defaults({
+        name: props.artPiece.name,
+        price: (props.artPiece.price_cents / 100).toFixed(2),
+        description: props.artPiece.description,
+    });
+    detailsForm.reset();
+    detailsForm.clearErrors();
+    editing.value = true;
+}
+
+function saveDetails(): void {
+    detailsForm.patch(update.url(props.artPiece.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            editing.value = false;
+        },
+    });
+}
+
+const deleteForm = useForm({});
+
+// The server rejects deleting a piece that was ever ordered with a `delete` error.
+const deleteError = (): string | undefined =>
+    (deleteForm.errors as Record<string, string | undefined>).delete;
+
+function deletePiece(): void {
+    deleteForm.delete(destroy.url(props.artPiece.id));
+}
+
 function changeStatus(status: string): void {
     if (status === props.artPiece.status) {
         return;
@@ -61,16 +115,76 @@ function changeStatus(status: string): void {
         <ArtPieceImageGallery :name="artPiece.name" :images="artPiece.images" />
 
         <section class="grid content-start gap-3" aria-label="Details">
-            <h1 class="text-xl font-semibold">{{ artPiece.name }}</h1>
-            <p class="text-lg">
-                ${{ (artPiece.price_cents / 100).toFixed(2) }}
-            </p>
-            <p
-                v-if="artPiece.description"
-                class="text-muted-foreground whitespace-pre-line"
+            <form
+                v-if="editing"
+                class="grid gap-4"
+                @submit.prevent="saveDetails"
             >
-                {{ artPiece.description }}
-            </p>
+                <div class="grid gap-2">
+                    <Label for="name">Name</Label>
+                    <Input id="name" type="text" v-model="detailsForm.name" />
+                    <InputError :message="detailsForm.errors.name" />
+                </div>
+
+                <div class="grid gap-2">
+                    <Label for="price">Price</Label>
+                    <Input
+                        id="price"
+                        type="text"
+                        inputmode="decimal"
+                        placeholder="0.00"
+                        v-model="detailsForm.price"
+                    />
+                    <InputError :message="detailsForm.errors.price" />
+                </div>
+
+                <div class="grid gap-2">
+                    <Label for="description">Description</Label>
+                    <textarea
+                        id="description"
+                        rows="4"
+                        class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-base shadow-xs outline-none focus-visible:ring-[3px] md:text-sm"
+                        v-model="detailsForm.description"
+                    ></textarea>
+                    <InputError :message="detailsForm.errors.description" />
+                </div>
+
+                <div class="flex gap-2">
+                    <Button type="submit" :disabled="detailsForm.processing">
+                        {{ detailsForm.processing ? 'Saving…' : 'Save' }}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        @click="editing = false"
+                    >
+                        Cancel
+                    </Button>
+                </div>
+            </form>
+
+            <template v-else>
+                <h1 class="text-xl font-semibold">{{ artPiece.name }}</h1>
+                <p class="text-lg">
+                    ${{ (artPiece.price_cents / 100).toFixed(2) }}
+                </p>
+                <p
+                    v-if="artPiece.description"
+                    class="text-muted-foreground whitespace-pre-line"
+                >
+                    {{ artPiece.description }}
+                </p>
+                <div>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        @click="startEditing"
+                    >
+                        Edit details
+                    </Button>
+                </div>
+            </template>
             <p class="text-muted-foreground text-sm">
                 {{ artPiece.images.length }}
                 {{ artPiece.images.length === 1 ? 'image' : 'images' }}
@@ -128,6 +242,48 @@ function changeStatus(status: string): void {
                         </Link>
                     </template>
                 </p>
+            </div>
+
+            <div class="grid gap-2 border-t pt-3">
+                <Dialog v-if="artPiece.can_delete">
+                    <DialogTrigger as-child>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            class="justify-self-start"
+                        >
+                            Delete piece
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle
+                                >Delete “{{ artPiece.name }}”?</DialogTitle
+                            >
+                            <DialogDescription>
+                                The piece and its photos are removed for good.
+                                This can't be undone.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter class="gap-2">
+                            <DialogClose as-child>
+                                <Button variant="secondary">Cancel</Button>
+                            </DialogClose>
+                            <Button
+                                variant="destructive"
+                                :disabled="deleteForm.processing"
+                                @click="deletePiece"
+                            >
+                                Delete
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+                <p v-else class="text-muted-foreground text-sm">
+                    This piece has been ordered, so it's kept as a sales record.
+                    Change it to Draft to hide it.
+                </p>
+                <InputError :message="deleteError()" />
             </div>
         </section>
     </div>
