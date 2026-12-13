@@ -24,7 +24,7 @@ accounts are created from the command line.
   price and description into a form (Save / Cancel). Saving flashes
   "Art piece updated." Orders keep their own name and price snapshots,
   so editing never changes an existing order. Photos are added,
-  cropped, replaced and removed in the **Photos** section
+  rotated, replaced and removed in the **Photos** section
   ([image-upload.md](image-upload.md#editing-photos-after-creation)).
 - **Deleting:** **Delete piece** asks for confirmation, then removes the
   piece, its image rows and its image files, and returns to the
@@ -172,7 +172,7 @@ Defined in [routes/web.php](../../routes/web.php#L12).
    replace it later.
 3. **Location metadata.** Stripped on upload
    ([image-upload.md](image-upload.md#behavior)).
-4. **Reordering photos.** Photos can be added, cropped, replaced and
+4. **Reordering photos.** Photos can be added, rotated, replaced and
    removed, but not reordered, so the cover is always the first photo
    uploaded that's still there.
 5. **Admin page layout on phones.** Pieces with many images push the

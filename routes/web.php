@@ -28,7 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('art-pieces/{artPiece}/images', [ArtPieceImageController::class, 'store'])->name('art-pieces.images.store');
     // POST, not PUT: browsers can only send file uploads with POST.
     Route::post('art-pieces/{artPiece}/images/{image}/replace', [ArtPieceImageController::class, 'replace'])->scopeBindings()->name('art-pieces.images.replace');
-    Route::post('art-pieces/{artPiece}/images/{image}/crop', [ArtPieceImageController::class, 'crop'])->scopeBindings()->name('art-pieces.images.crop');
+    Route::post('art-pieces/{artPiece}/images/{image}/rotate', [ArtPieceImageController::class, 'rotate'])->scopeBindings()->name('art-pieces.images.rotate');
     Route::delete('art-pieces/{artPiece}/images/{image}', [ArtPieceImageController::class, 'destroy'])->scopeBindings()->name('art-pieces.images.destroy');
     Route::get('sales', [SalesController::class, 'index'])->name('sales.index');
     Route::post('sales/{order}/ship', [SalesController::class, 'ship'])->name('sales.ship');

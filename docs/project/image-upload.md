@@ -157,15 +157,15 @@ flowchart TB
 
 The admin piece page has a **Photos** section under the gallery
 ([ArtPieceImageEditor.vue](../../resources/js/components/ArtPieceImageEditor.vue)):
-**Add photos**, and per photo **Crop**, **Replace** and **Remove**. Photo 1
-is the cover.
+**Add photos**, and per photo **↺ Left**, **Right ↻**, **Replace** and
+**Remove**. Photo 1 is the cover.
 
 | Method | Path                                               | Name                        | Handler                                                                                          |
 | ------ | -------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------ |
 | POST   | `/art-pieces/{artPiece}/images`                    | `art-pieces.images.store`   | [ArtPieceImageController::store](../../app/Http/Controllers/ArtPieceImageController.php#L28)     |
 | POST   | `/art-pieces/{artPiece}/images/{image}/replace`    | `art-pieces.images.replace` | [ArtPieceImageController::replace](../../app/Http/Controllers/ArtPieceImageController.php#L59)   |
-| POST   | `/art-pieces/{artPiece}/images/{image}/crop`       | `art-pieces.images.crop`    | [ArtPieceImageController::crop](../../app/Http/Controllers/ArtPieceImageController.php#L70)      |
-| DELETE | `/art-pieces/{artPiece}/images/{image}`            | `art-pieces.images.destroy` | [ArtPieceImageController::destroy](../../app/Http/Controllers/ArtPieceImageController.php#L84)   |
+| POST   | `/art-pieces/{artPiece}/images/{image}/rotate`     | `art-pieces.images.rotate`  | [ArtPieceImageController::rotate](../../app/Http/Controllers/ArtPieceImageController.php#L70)    |
+| DELETE | `/art-pieces/{artPiece}/images/{image}`            | `art-pieces.images.destroy` | [ArtPieceImageController::destroy](../../app/Http/Controllers/ArtPieceImageController.php#L78)   |
 
 All are behind `auth` + `verified`. The `{image}` routes use scoped
 bindings: an image id from another piece returns 404.
@@ -179,26 +179,23 @@ bindings: an image id from another piece returns 404.
   ([ReplaceArtPieceImageRequest](../../app/Http/Requests/ReplaceArtPieceImageRequest.php)).
   The photo keeps its place in the order. Uses `POST` because browsers
   can only send files with `POST`.
-- **Crop:** [CropImageDialog.vue](../../resources/js/components/CropImageDialog.vue)
-  shows the photo; dragging (mouse or finger) draws the box to keep. The
-  dialog converts the box from screen pixels to the photo's own pixels
-  before sending `x`, `y`, `width`, `height`.
-  [CropArtPieceImageRequest](../../app/Http/Requests/CropArtPieceImageRequest.php)
-  requires each side to be at least 20 pixels and the box to fit inside
-  the photo ("The crop area must be inside the photo."). Imagick crops
-  the stored file, keeping its colour profile.
+- **Rotate:** a quarter turn left or right
+  ([RotateArtPieceImageRequest](../../app/Http/Requests/RotateArtPieceImageRequest.php)
+  accepts only `degrees` 90 or -90). Imagick rotates the stored file;
+  the photo keeps its place. Cropping and other edits are left to photo
+  apps, before uploading.
 - **Remove:** asks for confirmation, then deletes the row and the file.
   Positions may have gaps afterwards; order is still by `position`.
 
-**New file for every change.** Replacing and cropping write a **new**
+**New file for every change.** Replacing and rotating write a **new**
 file name, point the row at it, then delete the old file
-([ArtPieceImageController::swapFile](../../app/Http/Controllers/ArtPieceImageController.php#L96)).
+([ArtPieceImageController::swapFile](../../app/Http/Controllers/ArtPieceImageController.php#L90)).
 The new URL means browsers never show a cached copy of the old photo.
 If saving the row fails, the new file is deleted instead, so no file is
 left that no row points at.
 
 **One place for photo files.** [ArtPieceImageFiles](../../app/Services/ArtPieceImageFiles.php)
-stores (with metadata stripping), crops, measures and deletes photo files.
+stores (with metadata stripping), rotates and deletes photo files.
 Creating a piece, deleting a piece and the photo editor all use it.
 
 ## Data
@@ -306,12 +303,12 @@ display. Planned approach:
   ones (first photo at position 0); the per-piece photo limit; file
   validation; replace keeps the position, stores the new file and
   deletes the old one; a failed save deletes the new file and keeps the
-  old; crop output is exactly the box size and the old file is deleted;
-  boxes outside the photo, negative or too small are rejected; remove
+  old; rotating right turns the photo clockwise (checked by where a
+  marked corner ends up) into a new file and deletes the old one;
+  rotating left turns it counterclockwise; anything other than 90 or -90
+  is rejected; remove
   deletes only that photo; images from another piece return 404; the
   piece page gets the upload limits.
-- The crop dialog's drag-to-select has no automated test (no JS test
-  runner is installed).
 - Client-side checks in `StoreArtPiece.vue` have no automated tests (no
   JS test runner is installed).
 

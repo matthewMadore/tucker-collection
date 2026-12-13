@@ -23,7 +23,7 @@ beforeEach(function () {
     Storage::fake('public');
 });
 
-test('guests cannot add, replace, crop or remove photos', function () {
+test('guests cannot add, replace, rotate or remove photos', function () {
     $piece = ArtPiece::factory()->create();
     $image = storedImage($piece);
 
@@ -31,7 +31,7 @@ test('guests cannot add, replace, crop or remove photos', function () {
         ->assertRedirect(route('login'));
     $this->post(route('art-pieces.images.replace', [$piece, $image]), ['image' => UploadedFile::fake()->image('a.jpg')])
         ->assertRedirect(route('login'));
-    $this->post(route('art-pieces.images.crop', [$piece, $image]), ['x' => 0, 'y' => 0, 'width' => 100, 'height' => 100])
+    $this->post(route('art-pieces.images.rotate', [$piece, $image]), ['degrees' => 90])
         ->assertRedirect(route('login'));
     $this->delete(route('art-pieces.images.destroy', [$piece, $image]))
         ->assertRedirect(route('login'));
@@ -133,39 +133,62 @@ test('if saving a replaced photo fails, the new file is deleted and the old one 
     expect(Storage::disk('public')->allFiles())->toBe([$image->path]);
 });
 
-test('cropping saves a new file of exactly the crop size and deletes the old one', function () {
+test('rotating right turns the photo clockwise into a new file and deletes the old one', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
-    $image = storedImage($piece, position: 2, width: 400, height: 300);
-    $oldPath = $image->path;
+    $image = ArtPieceImage::factory()->for($piece)->create(['position' => 2, 'path' => 'art-pieces/marked.png']);
+    // 40×20, white, with a red top-left corner, to tell which way it turned.
+    $marked = new Imagick;
+    $marked->newImage(40, 20, new ImagickPixel('white'));
+    $corner = new Imagick;
+    $corner->newImage(5, 5, new ImagickPixel('red'));
+    $marked->compositeImage($corner, Imagick::COMPOSITE_OVER, 0, 0);
+    $marked->setImageFormat('png');
+    Storage::disk('public')->put($image->path, $marked->getImageBlob());
 
-    $this->post(route('art-pieces.images.crop', [$piece, $image]), ['x' => 50, 'y' => 40, 'width' => 200, 'height' => 120])
+    $this->post(route('art-pieces.images.rotate', [$piece, $image]), ['degrees' => 90])
         ->assertSessionHasNoErrors()
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Photo cropped.']);
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Photo rotated.']);
 
     $image->refresh();
-    $size = getimagesizefromstring(Storage::disk('public')->get($image->path));
-    expect([$size[0], $size[1]])->toBe([200, 120])
-        ->and($image->path)->not->toBe($oldPath)
+    $rotated = new Imagick;
+    $rotated->readImageBlob(Storage::disk('public')->get($image->path));
+    // Clockwise: 40×20 becomes 20×40, and the top-left corner moves to the top-right.
+    expect([$rotated->getImageWidth(), $rotated->getImageHeight()])->toBe([20, 40])
+        ->and($rotated->getImagePixelColor(18, 1)->getColorAsString())->toBe('srgb(255,0,0)')
+        ->and($rotated->getImagePixelColor(1, 1)->getColorAsString())->toBe('srgb(255,255,255)')
+        ->and($image->path)->not->toBe('art-pieces/marked.png')
         ->and($image->position)->toBe(2);
-    Storage::disk('public')->assertMissing($oldPath);
+    Storage::disk('public')->assertMissing('art-pieces/marked.png');
 });
 
-test('a crop box outside the photo is rejected', function (array $box, string $field) {
+test('rotating left turns the photo counterclockwise', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
     $image = storedImage($piece, width: 400, height: 300);
 
-    $this->post(route('art-pieces.images.crop', [$piece, $image]), $box)
-        ->assertSessionHasErrors($field);
+    $this->post(route('art-pieces.images.rotate', [$piece, $image]), ['degrees' => -90])
+        ->assertSessionHasNoErrors();
+
+    $size = getimagesizefromstring(Storage::disk('public')->get($image->fresh()->path));
+    expect([$size[0], $size[1]])->toBe([300, 400]);
+});
+
+test('only a quarter turn left or right is accepted', function (mixed $degrees) {
+    $this->actingAs(User::factory()->create());
+    $piece = ArtPiece::factory()->create();
+    $image = storedImage($piece);
+
+    $this->post(route('art-pieces.images.rotate', [$piece, $image]), ['degrees' => $degrees])
+        ->assertSessionHasErrors('degrees');
 
     expect($image->fresh()->path)->toBe($image->path);
     Storage::disk('public')->assertExists($image->path);
 })->with([
-    'too wide' => [['x' => 300, 'y' => 0, 'width' => 200, 'height' => 100], 'crop'],
-    'too tall' => [['x' => 0, 'y' => 250, 'width' => 100, 'height' => 100], 'crop'],
-    'negative' => [['x' => -1, 'y' => 0, 'width' => 100, 'height' => 100], 'x'],
-    'too small' => [['x' => 0, 'y' => 0, 'width' => 5, 'height' => 100], 'width'],
+    'half turn' => [180],
+    'odd angle' => [45],
+    'missing' => [null],
+    'text' => ['right'],
 ]);
 
 test('removing a photo deletes its row and file and leaves the others', function () {
@@ -189,7 +212,7 @@ test('a photo can only be edited through its own piece', function () {
 
     $this->post(route('art-pieces.images.replace', [$piece, $otherImage]), ['image' => UploadedFile::fake()->image('a.jpg')])
         ->assertNotFound();
-    $this->post(route('art-pieces.images.crop', [$piece, $otherImage]), ['x' => 0, 'y' => 0, 'width' => 100, 'height' => 100])
+    $this->post(route('art-pieces.images.rotate', [$piece, $otherImage]), ['degrees' => 90])
         ->assertNotFound();
     $this->delete(route('art-pieces.images.destroy', [$piece, $otherImage]))
         ->assertNotFound();

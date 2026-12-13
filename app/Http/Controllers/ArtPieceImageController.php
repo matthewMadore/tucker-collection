@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\CropArtPieceImageRequest;
 use App\Http\Requests\ReplaceArtPieceImageRequest;
+use App\Http\Requests\RotateArtPieceImageRequest;
 use App\Http\Requests\StoreArtPieceImagesRequest;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
@@ -15,9 +15,9 @@ use Inertia\Inertia;
 use Throwable;
 
 /**
- * Editing a piece's photos after it's created: add, replace, crop, remove.
+ * Editing a piece's photos after it's created: add, replace, rotate, remove.
  *
- * Replacing and cropping write a new file, point the row at it, then delete
+ * Replacing and rotating write a new file, point the row at it, then delete
  * the old file. If saving the row fails, the new file is deleted instead,
  * so the disk never keeps files no row points at.
  */
@@ -67,16 +67,10 @@ class ArtPieceImageController extends Controller
         return redirect()->back();
     }
 
-    public function crop(CropArtPieceImageRequest $request, ArtPiece $artPiece, ArtPieceImage $image): RedirectResponse
+    public function rotate(RotateArtPieceImageRequest $request, ArtPiece $artPiece, ArtPieceImage $image): RedirectResponse
     {
-        $this->swapFile($image, $this->files->crop(
-            $image->path,
-            $request->integer('x'),
-            $request->integer('y'),
-            $request->integer('width'),
-            $request->integer('height'),
-        ));
-        $this->toast(__('Photo cropped.'));
+        $this->swapFile($image, $this->files->rotate($image->path, $request->integer('degrees')));
+        $this->toast(__('Photo rotated.'));
 
         return redirect()->back();
     }

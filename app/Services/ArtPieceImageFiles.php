@@ -7,11 +7,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Imagick;
+use ImagickPixel;
 use RuntimeException;
 
 /**
  * Writes art piece photos to the public disk. Every write gets a new file
- * name, so a replaced or cropped photo gets a new URL and browsers never
+ * name, so a replaced or rotated photo gets a new URL and browsers never
  * show a cached copy of the old one.
  */
 class ArtPieceImageFiles
@@ -37,47 +38,31 @@ class ArtPieceImageFiles
     }
 
     /**
-     * Crop a stored photo to the box (in the photo's pixels) and save the
+     * Rotate a stored photo (positive degrees = clockwise) and save the
      * result as a new file. The original file is left for the caller to
      * delete once the database points at the new one.
      *
      * @return string the new file's path on the disk
      */
-    public function crop(string $path, int $x, int $y, int $width, int $height): string
+    public function rotate(string $path, int $degrees): string
     {
         $disk = Storage::disk(ArtPieceImage::DISK);
 
         $imagick = new Imagick;
         $imagick->readImageBlob((string) $disk->get($path));
-        $imagick->cropImage($width, $height, $x, $y);
+        $imagick->rotateImage(new ImagickPixel('none'), $degrees);
         // Reset the virtual canvas, or some formats keep the old offset.
         $imagick->setImagePage(0, 0, 0, 0);
 
         $newPath = self::DIRECTORY.'/'.Str::random(40).'.'.pathinfo($path, PATHINFO_EXTENSION);
 
         if (! $disk->put($newPath, $imagick->getImageBlob())) {
-            throw new RuntimeException('Failed to store a cropped art piece image.');
+            throw new RuntimeException('Failed to store a rotated art piece image.');
         }
 
         $imagick->clear();
 
         return $newPath;
-    }
-
-    /**
-     * The stored photo's size in pixels.
-     *
-     * @return array{width: int, height: int}
-     */
-    public function dimensions(string $path): array
-    {
-        $size = getimagesizefromstring((string) Storage::disk(ArtPieceImage::DISK)->get($path));
-
-        if ($size === false) {
-            throw new RuntimeException("Can't read the size of {$path}.");
-        }
-
-        return ['width' => $size[0], 'height' => $size[1]];
     }
 
     /**

@@ -4,9 +4,9 @@ import { computed, ref } from 'vue';
 import {
     destroy,
     replace,
+    rotate,
     store,
 } from '@/actions/App/Http/Controllers/ArtPieceImageController';
-import CropImageDialog from '@/components/CropImageDialog.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import type { ImageUploadLimits } from '@/types';
@@ -85,12 +85,24 @@ function replacePhoto(event: Event): void {
     );
 }
 
-const cropping = ref<Image | null>(null);
-const cropOpen = ref(false);
+// The photo being rotated, so only its buttons show as busy.
+const rotatingId = ref<number | null>(null);
 
-function startCrop(image: Image): void {
-    cropping.value = image;
-    cropOpen.value = true;
+/**
+ * A quarter turn: 90 is clockwise (right), -90 counterclockwise (left).
+ */
+function rotatePhoto(image: Image, degrees: 90 | -90): void {
+    rotatingId.value = image.id;
+    router.post(
+        rotate.url({ artPiece: props.artPieceId, image: image.id }),
+        { degrees },
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                rotatingId.value = null;
+            },
+        },
+    );
 }
 
 function removePhoto(image: Image, position: number): void {
@@ -153,9 +165,21 @@ function removePhoto(image: Image, position: number): void {
                             type="button"
                             variant="outline"
                             size="sm"
-                            @click="startCrop(image)"
+                            :disabled="rotatingId !== null"
+                            :aria-label="`Rotate photo ${index + 1} left`"
+                            @click="rotatePhoto(image, -90)"
                         >
-                            Crop
+                            ↺ Left
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            :disabled="rotatingId !== null"
+                            :aria-label="`Rotate photo ${index + 1} right`"
+                            @click="rotatePhoto(image, 90)"
+                        >
+                            Right ↻
                         </Button>
                         <Button
                             type="button"
@@ -189,12 +213,5 @@ function removePhoto(image: Image, position: number): void {
             @change="replacePhoto"
         />
         <InputError :message="replaceForm.errors.image" />
-
-        <CropImageDialog
-            v-if="cropping"
-            v-model:open="cropOpen"
-            :art-piece-id="artPieceId"
-            :image="cropping"
-        />
     </section>
 </template>
