@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\ArtPieceValidationRules;
 use App\Rules\MaxTotalFileSize;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -9,6 +10,8 @@ use Illuminate\Validation\Rules\File;
 
 class StoreArtPieceRequest extends FormRequest
 {
+    use ArtPieceValidationRules;
+
     /**
      * Shared with the upload dialog (via the dashboard props) so the
      * client-side checks always match these rules.
@@ -45,9 +48,7 @@ class StoreArtPieceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'price' => ['required', 'decimal:0,2', 'min:0.01', 'max:1000000'],
-            'description' => ['nullable', 'string', 'max:5000'],
+            ...$this->artPieceDetailRules(),
             'images' => ['nullable', 'array', 'max:'.self::MAX_IMAGES, new MaxTotalFileSize(self::MAX_TOTAL_KILOBYTES)],
             'images.*' => [
                 'required',

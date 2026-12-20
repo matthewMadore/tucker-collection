@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\ArtPieceValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateArtPieceRequest extends FormRequest
 {
+    use ArtPieceValidationRules;
+
     /**
      * The same details as adding a piece, without images. Price arrives in
      * dollars; the controller converts it to cents. Orders keep their own
@@ -17,9 +20,7 @@ class UpdateArtPieceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'price' => ['required', 'decimal:0,2', 'min:0.01', 'max:1000000'],
-            'description' => ['nullable', 'string', 'max:5000'],
+            ...$this->artPieceDetailRules(),
         ];
     }
 }

@@ -10,10 +10,14 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property ArtPieceStatus $status
+ * @property ?int $series_id
+ * @property ?int $scene_id
+ * @property ?int $scene_position
  * @property ?CarbonImmutable $held_until
  */
 class ArtPiece extends Model
@@ -21,7 +25,7 @@ class ArtPiece extends Model
     /** @use HasFactory<ArtPieceFactory> */
     use HasFactory, TransitionsStatus;
 
-    protected $fillable = ['name', 'description', 'price_cents', 'currency', 'status', 'held_until'];
+    protected $fillable = ['name', 'description', 'series_id', 'scene_id', 'scene_position', 'price_cents', 'currency', 'status', 'held_until'];
 
     /**
      * @return array<string, string>
@@ -40,6 +44,22 @@ class ArtPiece extends Model
     public function images(): HasMany
     {
         return $this->hasMany(ArtPieceImage::class);
+    }
+
+    /**
+     * @return BelongsTo<Series, $this>
+     */
+    public function series(): BelongsTo
+    {
+        return $this->belongsTo(Series::class);
+    }
+
+    /**
+     * @return BelongsTo<Scene, $this>
+     */
+    public function scene(): BelongsTo
+    {
+        return $this->belongsTo(Scene::class);
     }
 
     /**

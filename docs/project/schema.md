@@ -17,6 +17,9 @@ erDiagram
         bigint id PK
         varchar name "NOT NULL"
         text description "NOT NULL, default ''"
+        bigint series_id FK "nullable, ON DELETE SET NULL"
+        bigint scene_id FK "nullable, ON DELETE SET NULL"
+        smallint scene_position "place in its scene"
         bigint price_cents "NOT NULL, CHECK > 0"
         char currency "default USD"
         varchar status "default 'draft', CHECK in (draft, published, held, sold)"
@@ -230,6 +233,14 @@ sequenceDiagram
 - `id` — auto-incrementing primary key
 - `name` — the piece's title
 - `description` — free text, defaults to empty string
+- `series_id` — the show a piece comes from (`series` table: `name`,
+  unique `slug`), or `NULL`. Series are created from the piece forms by
+  typing a name ([Series](../../app/Models/Series.php)); deleting one leaves
+  its pieces without a series.
+- `scene_id`, `scene_position` — the storyboard a piece belongs to
+  (`scenes` table: `name`, unique `slug`) and its place in it, or `NULL`.
+  The gallery keeps a scene's pieces together in this order
+  ([Scene](../../app/Models/Scene.php)).
 - `price_cents` — money stored as an integer count of cents, never a
   float, to avoid rounding errors. `CHECK (price_cents > 0)` — a piece
   worth $0 isn't a real listing.

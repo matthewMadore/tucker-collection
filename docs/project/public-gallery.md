@@ -32,17 +32,73 @@ accounts are created from the command line.
   (even a refunded or cancelled one) can't be deleted; the page says so
   and suggests Draft to hide it.
 - **Gallery-only mode** (`SHOP_ENABLED=false`, the default): a banner
-  says "Gallery preview: pieces aren't for sale yet.", prices and the
+  says "Site under construction: pieces aren't for sale yet.", prices and the
   Buy button are hidden (the server sends `price_cents: null`), checkout
   returns 404, and the admin menu has no Sales item. Set
   `SHOP_ENABLED=true` to sell.
-- **Public gallery:** published, held and sold pieces, newest first,
-  24 per page. Each card shows the first image (by `position`), name and
-  price (when selling is on). Held and sold pieces carry an "On hold" / "Sold" badge, so the
-  gallery shows the full body of work.
+- **Public gallery:** published, held and sold pieces in a **shuffled
+  order**, loaded 24 at a time with endless scroll (below), on a white page
+  with a faint paper grain (`bg-paper` in [app.css](../../resources/css/app.css)).
+  The public pages always stay white: [PublicLayout](../../resources/js/layouts/PublicLayout.vue)
+  is wrapped in `.always-light`, which re-applies the light colors and turns
+  off `dark:` styles inside it, so dark mode only affects the admin pages.
+  The art is one continuous grid, three across at every screen size, so
+  every row is full. Each card ([GalleryCard.vue](../../resources/js/components/GalleryCard.vue))
+  shows **only the art**: its first image (by `position`), with no name,
+  price or status label; those are on the piece's page. The card carries
+  them as screen-reader-only text. Held and sold pieces stay in the gallery
+  so it shows the full body of work.
+- **Shuffle:** the order comes from a seed. Each visit gets a new one (kept
+  below 2^31, so JavaScript sends it back exactly), and the page passes it
+  back when loading more, so later batches continue the same order with no
+  repeats. Pieces are sorted by `md5('piece-<id>:<seed>')`, or
+  `md5('scene-<scene id>:<seed>')` for pieces in a scene, so a scene's pieces
+  share a key and land together.
+- **Series:** the show a piece comes from ([Series](../../app/Models/Series.php),
+  e.g. The Simpsons). In the add and edit forms, **Series** is a text box
+  that suggests existing series; typing a new name creates one on save.
+  Names match by slug, so "the simpsons " reuses "The Simpsons".
+- **Scenes (storyboards):** pieces that belong together, like the 5 to 10
+  storyboard drawings of one cartoon scene ([Scene](../../app/Models/Scene.php)).
+  The forms have **Scene** (suggest-or-create, like Series) and **Order**
+  (its place in the scene; left empty, a piece joining a scene goes last and
+  one staying keeps its place). In the gallery a scene's pieces appear
+  one after another, in scene order and never shuffled among themselves,
+  the same size as the other pieces.
+- **Filter:** one **Filter** button opens a menu. On wide screens it has
+  its own column to the right of the art (so it never covers a piece) and
+  stays at the top of it while scrolling; on narrow screens it sits above
+  the art. The menu: **All**, one item per series that has public pieces
+  (alphabetically), then **Storyboards** (only pieces in a scene; shown
+  once any are public). A new series appears
+  automatically once one of its pieces is published. Items link to
+  `/?series=<slug>` or `/?show=storyboards`, so a filtered gallery has its
+  own address; the button shows the current choice. Unknown values show
+  everything.
+- **Endless scroll:** there are no page links. The gallery prop is an
+  Inertia scroll prop (`Inertia::scroll()` in
+  [GalleryController](../../app/Http/Controllers/GalleryController.php));
+  `<InfiniteScroll>` loads the next 24 as the visitor nears the bottom and
+  appends them, keeping the filter and seed, with a spinner while loading.
+  The address bar doesn't change while scrolling.
+- **Hover:** a card grows slightly and casts a deeper shadow on hover or
+  keyboard focus, and the piece is framed: a picture frame fades in around
+  the drawing, which shrinks to sit exactly inside it. The frame is a
+  photograph of a real frame (a mid-16th-century cassetta frame, The
+  Metropolitan Museum of Art, object 460550, Open Access CC0), cropped to its
+  straight outer edge with the opening cut out, in `public/frames`. It's
+  applied with CSS 9-slice `border-image` ([frames.ts](../../resources/js/lib/frames.ts)
+  holds each frame's slice and source), so more frames can be added and
+  picked per piece. Visitors who prefer reduced motion get no animation.
 - **Public piece page:** all images with a thumbnail strip, price and
   description. A draft returns 404, the same as a missing piece, so its
   existence isn't revealed.
+- **View storyboard:** a piece in a scene shows a **View storyboard (n)**
+  button on its page. It opens the storyboard right below the piece: the
+  scene's public pieces, one per row in order, each sized to fit the
+  screen, with a column of thumbnails to the right that stays in view and
+  jumps to a drawing. The current piece is outlined; the others link to
+  their own pages. The button then reads **Hide storyboard**.
 - **Accounts:** sign-up is disabled (`/register` is 404). Anyone with an
   account can manage every piece; only the people who run the site have
   accounts.
@@ -140,6 +196,12 @@ Defined in [routes/web.php](../../routes/web.php#L12).
 
 ## Tests
 
+- [GallerySeriesTest.php](../../tests/Feature/GallerySeriesTest.php):
+  gallery order by series then newest, unassigned last; setting, changing
+  and clearing a series; unknown series rejected by validation and by the
+  database; the admin pages get the series choices; filtering by a series,
+  unknown or missing filters showing everything, and the next
+  endless-scroll batch keeping the filter.
 - [GalleryTest.php](../../tests/Feature/GalleryTest.php): public listing
   excludes drafts and orders newest first; held/sold labels; cover image
   is the first by position; public piece page; drafts 404.

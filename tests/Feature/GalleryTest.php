@@ -3,22 +3,20 @@
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
 
-test('the public gallery lists published, held and sold pieces newest first, but not drafts', function () {
+test('the public gallery lists published, held and sold pieces, but not drafts', function () {
     $published = ArtPiece::factory()->create(['name' => 'Published', 'status' => 'published']);
     ArtPiece::factory()->create(['name' => 'Draft', 'status' => 'draft']);
     $held = ArtPiece::factory()->create(['name' => 'Held', 'status' => 'held']);
     $sold = ArtPiece::factory()->create(['name' => 'Sold', 'status' => 'sold']);
 
-    $this->get(route('home'))
+    $cards = collect($this->get(route('home'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->component('gallery/Index')
-            ->has('artPieces.data', 3)
-            ->where('artPieces.data.0.id', $sold->id)
-            ->where('artPieces.data.0.status_label', 'Sold')
-            ->where('artPieces.data.1.id', $held->id)
-            ->where('artPieces.data.1.status_label', 'On hold')
-            ->where('artPieces.data.2.id', $published->id));
+        ->assertInertia(fn ($page) => $page->component('gallery/Index')->has('artPieces.data', 3))
+        ->viewData('page')['props']['artPieces']['data'])->keyBy('id');
+
+    expect($cards->keys()->sort()->values()->all())->toBe([$published->id, $held->id, $sold->id])
+        ->and($cards[$sold->id]['status_label'])->toBe('Sold')
+        ->and($cards[$held->id]['status_label'])->toBe('On hold');
 });
 
 test('a gallery card uses the first image by position as its cover', function () {
@@ -27,11 +25,10 @@ test('a gallery card uses the first image by position as its cover', function ()
     ArtPieceImage::factory()->for($piece)->create(['path' => 'art-pieces/first.jpg', 'position' => 0]);
     $withoutImages = ArtPiece::factory()->create(['status' => 'published']);
 
-    $this->get(route('home'))
-        ->assertInertia(fn ($page) => $page
-            ->where('artPieces.data.0.id', $withoutImages->id)
-            ->where('artPieces.data.0.cover_image_url', null)
-            ->where('artPieces.data.1.cover_image_url', 'http://localhost/storage/art-pieces/first.jpg'));
+    $cards = collect($this->get(route('home'))->viewData('page')['props']['artPieces']['data'])->keyBy('id');
+
+    expect($cards[$withoutImages->id]['cover_image_url'])->toBeNull()
+        ->and($cards[$piece->id]['cover_image_url'])->toBe('http://localhost/storage/art-pieces/first.jpg');
 });
 
 test('guests can view a published piece with its images in position order', function () {

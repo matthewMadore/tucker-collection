@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { store } from '@/actions/App/Http/Controllers/ArtPieceController';
 import InputError from '@/components/InputError.vue';
+import SuggestInput from '@/components/SuggestInput.vue';
 import {
     Dialog,
     DialogContent,
@@ -23,6 +24,10 @@ const props = defineProps<{
      * They are a convenience only; the server still validates every file.
      */
     limits: ImageUploadLimits;
+    /** Existing series to suggest; a new name creates a series. */
+    seriesNames: string[];
+    /** Existing scenes to suggest; a new name creates a scene. */
+    sceneNames: string[];
 }>();
 
 /**
@@ -58,6 +63,9 @@ const form = useForm({
     name: '',
     price: '',
     description: '',
+    series: '',
+    scene: '',
+    scene_position: '',
     images: [] as File[],
 });
 
@@ -272,6 +280,43 @@ function handleSubmit() {
                         v-model="form.price"
                     />
                     <InputError :message="form.errors.price" />
+                </div>
+
+                <div class="grid gap-2">
+                    <Label for="series">Series</Label>
+                    <SuggestInput
+                        id="series"
+                        v-model="form.series"
+                        :suggestions="seriesNames"
+                        placeholder="e.g. The Simpsons (or a new one)"
+                    />
+                    <InputError :message="form.errors.series" />
+                </div>
+
+                <div class="grid grid-cols-[1fr_7rem] gap-2">
+                    <div class="grid gap-2">
+                        <Label for="scene">Scene</Label>
+                        <SuggestInput
+                            id="scene"
+                            v-model="form.scene"
+                            :suggestions="sceneNames"
+                            placeholder="Optional: a storyboard"
+                        />
+                        <InputError :message="form.errors.scene" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="scene_position">Order</Label>
+                        <Input
+                            id="scene_position"
+                            v-model="form.scene_position"
+                            type="number"
+                            min="1"
+                            max="999"
+                            placeholder="Last"
+                            :disabled="form.scene.trim() === ''"
+                        />
+                        <InputError :message="form.errors.scene_position" />
+                    </div>
                 </div>
 
                 <div class="grid gap-2">

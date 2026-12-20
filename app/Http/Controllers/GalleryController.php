@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
+use App\Models\Series;
 use App\Services\CheckoutService;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -13,15 +15,40 @@ use Inertia\Response;
  */
 class GalleryController extends Controller
 {
-    public function index(): Response
+    /**
+     * In a shuffled order, 24 at a time; the page loads more as the visitor
+     * scrolls. A scene's pieces stay together, in scene order, wherever the
+     * scene lands.
+     *
+     * The shuffle comes from a seed: each visit gets a new one, and the page
+     * sends it back when loading more, so later batches continue the same
+     * order (no repeats, nothing skipped).
+     */
+    public function index(Request $request): Response
     {
+        // ?series=the-simpsons shows one series, ?show=storyboards only pieces
+        // in a scene; anything else (or nothing) shows everything.
+        $selected = Series::where('slug', (string) $request->query('series', ''))->first();
+        $storyboardsOnly = $request->query('show') === 'storyboards';
+        // Kept below 2^31: JavaScript rounds larger numbers, which would
+        // change the seed (and the order) when the page sends it back.
+        $seed = $request->integer('seed') ?: random_int(1, 2_147_483_647);
+
         $artPieces = ArtPiece::visibleToPublic()
-            ->with(['images' => fn ($query) => $query->orderBy('position')])
-            ->latest('id')
+            ->when($selected !== null, fn ($query) => $query->where('series_id', $selected?->id))
+            ->when($storyboardsOnly, fn ($query) => $query->whereNotNull('scene_id'))
+            ->with(['scene', 'images' => fn ($query) => $query->orderBy('position')])
+            // Shuffle by hashing each piece's id, or its scene's, with the
+            // seed: a scene's pieces share a hash, so they stay together.
+            ->orderByRaw("md5(coalesce('scene-' || scene_id, 'piece-' || id) || ':' || CAST(? AS text))", [$seed])
+            ->orderBy('scene_position')
+            ->orderBy('id')
             ->paginate(24)
             ->through(fn (ArtPiece $artPiece) => [
                 'id' => $artPiece->id,
                 'name' => $artPiece->name,
+                // Read by screen readers ("from the Opening storyboard").
+                'scene_name' => $artPiece->scene?->name,
                 // Gallery-only mode doesn't reveal prices.
                 'price_cents' => config('shop.enabled') ? $artPiece->price_cents : null,
                 'status' => $artPiece->status->value,
@@ -30,7 +57,23 @@ class GalleryController extends Controller
             ]);
 
         return Inertia::render('gallery/Index', [
-            'artPieces' => $artPieces,
+            // A scroll prop: the page loads the next page and appends it as
+            // the visitor nears the bottom (endless scroll).
+            'artPieces' => Inertia::scroll($artPieces),
+            // Only series with something to show, so a new series appears as
+            // soon as one of its pieces is published. This and hasStoryboards
+            // are closures, so loading more art (a partial reload of
+            // artPieces only) doesn't query them again.
+            'seriesFilters' => fn () => Series::whereIn('id', ArtPiece::visibleToPublic()->select('series_id'))
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Series $series) => ['value' => $series->slug, 'label' => $series->name])
+                ->all(),
+            'selectedSeries' => $selected?->slug,
+            'storyboardsOnly' => $storyboardsOnly,
+            // The Storyboards filter shows only once there are some to show.
+            'hasStoryboards' => fn () => ArtPiece::visibleToPublic()->whereNotNull('scene_id')->exists(),
+            'seed' => $seed,
         ]);
     }
 
@@ -41,6 +84,24 @@ class GalleryController extends Controller
         $artPiece->load(['images' => fn ($query) => $query->orderBy('position')]);
 
         return Inertia::render('gallery/Show', [
+            // The rest of its storyboard, if it's part of one: the scene's
+            // public pieces in order, this one included and marked.
+            'scene' => $artPiece->scene === null ? null : [
+                'name' => $artPiece->scene->name,
+                'pieces' => $artPiece->scene->artPieces()
+                    ->visibleToPublic()
+                    ->with(['images' => fn ($query) => $query->orderBy('position')])
+                    ->orderBy('scene_position')
+                    ->orderBy('id')
+                    ->get()
+                    ->map(fn (ArtPiece $scenePiece) => [
+                        'id' => $scenePiece->id,
+                        'name' => $scenePiece->name,
+                        'cover_image_url' => $scenePiece->images->first()?->url,
+                        'is_current' => $scenePiece->is($artPiece),
+                    ])
+                    ->all(),
+            ],
             'artPiece' => [
                 'id' => $artPiece->id,
                 'name' => $artPiece->name,

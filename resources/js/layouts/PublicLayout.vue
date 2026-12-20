@@ -6,7 +6,8 @@ import { dashboard, home, login } from '@/routes';
 </script>
 
 <template>
-    <div class="bg-background flex min-h-svh flex-col">
+    <!-- Always white: the public site ignores dark mode. -->
+    <div class="always-light bg-paper flex min-h-svh flex-col">
         <header class="border-sidebar-border/80 border-b">
             <div
                 class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4"
@@ -32,7 +33,7 @@ import { dashboard, home, login } from '@/routes';
             role="note"
             class="bg-muted text-muted-foreground px-4 py-2 text-center text-sm"
         >
-            Gallery preview: pieces aren't for sale yet.
+            Site under construction: pieces aren't for sale yet.
         </p>
         <main class="mx-auto w-full max-w-6xl flex-1">
             <slot />

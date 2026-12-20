@@ -8,6 +8,8 @@ use App\Http\Requests\UpdateArtPieceRequest;
 use App\Http\Requests\UpdateArtPieceStatusRequest;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
+use App\Models\Scene;
+use App\Models\Series;
 use App\Services\ArtPieceImageFiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
@@ -34,6 +36,8 @@ class ArtPieceController extends Controller
         return Inertia::render('Dashboard', [
             'artPieces' => $artPieces,
             'imageUploadLimits' => StoreArtPieceRequest::imageUploadLimits(),
+            'seriesNames' => Series::orderBy('name')->pluck('name'),
+            'sceneNames' => Scene::orderBy('name')->pluck('name'),
         ]);
     }
 
@@ -47,6 +51,9 @@ class ArtPieceController extends Controller
                 'id' => $artPiece->id,
                 'name' => $artPiece->name,
                 'description' => $artPiece->description,
+                'series' => $artPiece->series?->name,
+                'scene' => $artPiece->scene?->name,
+                'scene_position' => $artPiece->scene_position,
                 'price_cents' => $artPiece->price_cents,
                 'status' => $artPiece->status->value,
                 'allowed_statuses' => $hasOpenOrder ? [] : array_map(fn (ArtPieceStatus $status) => $status->value, $artPiece->status->allowedTransitions()),
@@ -58,6 +65,8 @@ class ArtPieceController extends Controller
                 ])->all(),
             ],
             'statuses' => ArtPieceStatus::options(),
+            'seriesNames' => Series::orderBy('name')->pluck('name'),
+            'sceneNames' => Scene::orderBy('name')->pluck('name'),
             'imageUploadLimits' => StoreArtPieceRequest::imageUploadLimits(),
         ]);
     }
@@ -80,6 +89,8 @@ class ArtPieceController extends Controller
         $artPiece->update([
             'name' => $validated['name'],
             'description' => $validated['description'] ?? '',
+            'series_id' => Series::findOrCreateByName($validated['series'] ?? null)?->id,
+            ...$this->sceneColumns($validated, $artPiece),
             'price_cents' => (int) round($validated['price'] * 100),
         ]);
 
@@ -132,6 +143,8 @@ class ArtPieceController extends Controller
                 $artPiece = ArtPiece::create([
                     'name' => $validated['name'],
                     'description' => $validated['description'] ?? '',
+                    'series_id' => Series::findOrCreateByName($validated['series'] ?? null)?->id,
+                    ...$this->sceneColumns($validated),
                     'price_cents' => (int) round($validated['price'] * 100),
                 ]);
 
@@ -151,5 +164,32 @@ class ArtPieceController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Art piece added.')]);
 
         return redirect()->back();
+    }
+
+    /**
+     * The scene columns from the form: the scene (created if new) and the
+     * piece's place in it. Without a position, a piece joining a scene goes
+     * last; one staying in its scene keeps its place.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{scene_id: ?int, scene_position: ?int}
+     */
+    private function sceneColumns(array $validated, ?ArtPiece $artPiece = null): array
+    {
+        $scene = Scene::findOrCreateByName($validated['scene'] ?? null);
+
+        if ($scene === null) {
+            return ['scene_id' => null, 'scene_position' => null];
+        }
+
+        $position = $validated['scene_position'] ?? null;
+
+        if ($position === null) {
+            $position = $artPiece?->scene_id === $scene->id && $artPiece->scene_position !== null
+                ? $artPiece->scene_position
+                : $scene->nextPosition();
+        }
+
+        return ['scene_id' => $scene->id, 'scene_position' => (int) $position];
     }
 }

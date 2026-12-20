@@ -33,13 +33,21 @@ defineProps<{
         next_page_url: string | null;
     };
     imageUploadLimits: ImageUploadLimits;
+    /** Existing series, suggested in the add form. */
+    seriesNames: string[];
+    /** Existing scenes, suggested in the add form. */
+    sceneNames: string[];
 }>();
 </script>
 
 <template>
     <Head title="Dashboard" />
 
-    <StoreArtPiece :limits="imageUploadLimits" />
+    <StoreArtPiece
+        :limits="imageUploadLimits"
+        :series-names="seriesNames"
+        :scene-names="sceneNames"
+    />
 
     <div
         class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4"
