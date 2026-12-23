@@ -13,26 +13,15 @@ defineProps<Props>();
 </script>
 
 <template>
-    <!-- "TC" monogram, matching the home-screen icon (public/icon.svg). -->
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 40 40"
-        role="img"
-        aria-label="The Tucker Collection"
+    <!--
+        The store's picture (the same image as its eBay profile and the
+        browser tab icon, public/logo.webp), used wherever the logo appears.
+    -->
+    <img
+        src="/logo.webp"
+        alt="The Tucker Collection"
+        class="rounded-md object-cover"
         :class="className"
         v-bind="$attrs"
-    >
-        <text
-            x="20"
-            y="20"
-            dy="0.35em"
-            text-anchor="middle"
-            font-family="Georgia, 'Times New Roman', serif"
-            font-size="22"
-            letter-spacing="-0.5"
-            fill="currentColor"
-        >
-            TC
-        </text>
-    </svg>
+    />
 </template>

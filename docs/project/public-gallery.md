@@ -103,7 +103,8 @@ accounts are created from the command line.
   account can manage every piece; only the people who run the site have
   accounts.
 - **iPhone:** Safari → Share → **Add to Home Screen** installs the site
-  as a full-screen app (icon "TC", opens at `/dashboard`). The upload
+  as a full-screen app (with the store picture as its icon, opens at
+  `/dashboard`). The upload
   dialog says "Tap to choose photos" on touch screens.
 
 ## Routes
@@ -191,8 +192,8 @@ Defined in [routes/web.php](../../routes/web.php#L12).
   [web app manifest](../../public/manifest.webmanifest) and the iPhone
   meta tags in [app.blade.php](../../resources/views/app.blade.php#L38)
   give a home-screen icon and full-screen launch with no extra build or
-  review process. Icons: `public/icon.svg` (source),
-  `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`.
+  review process. Icons: `apple-touch-icon.png` (180), `icon-192.png` and
+  `icon-512.png`, all made from the store picture (below).
 
 ## Tests
 
@@ -229,9 +230,14 @@ Defined in [routes/web.php](../../routes/web.php#L12).
 
 1. **Real-device check.** Add to Home Screen and a HEIC upload from an
    iPhone, once deployed.
-2. **Branding.** Named "The Tucker Collection" with a "TC" serif
-   monogram (`AppLogoIcon.vue`, `public/icon.svg`); a designed logo can
-   replace it later.
+2. **Branding.** The logo, browser tab icon and home-screen icons are a
+   square crop of the store's eBay profile picture (a framed SpongeBob
+   SquarePants movie poster from the collection): `public/logo.webp`
+   ([AppLogoIcon.vue](../../resources/js/components/AppLogoIcon.vue)),
+   `favicon.ico`/`favicon.png`, `apple-touch-icon.png`, `icon-192.png`,
+   `icon-512.png`. It shows the show's own logo, which may draw trademark
+   complaints if the store looks official; a logo of the store's own can
+   replace these files.
 3. **Location metadata.** Stripped on upload
    ([image-upload.md](image-upload.md#behavior)).
 4. **Reordering photos.** Photos can be added, rotated, replaced and
