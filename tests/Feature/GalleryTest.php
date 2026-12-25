@@ -49,9 +49,10 @@ test('guests can view a published piece with its images in position order', func
             ->where('artPiece.description', 'Study of a barn owl.')
             ->where('artPiece.price_cents', 4999)
             ->where('artPiece.status_label', 'Published')
+            // No smaller copies were made, so every URL is the original's.
             ->where('artPiece.images', [
-                ['id' => $first->id, 'url' => 'http://localhost/storage/art-pieces/first.jpg'],
-                ['id' => $second->id, 'url' => 'http://localhost/storage/art-pieces/second.jpg'],
+                ['id' => $first->id, 'url' => 'http://localhost/storage/art-pieces/first.jpg', 'thumbnail_url' => 'http://localhost/storage/art-pieces/first.jpg', 'original_url' => 'http://localhost/storage/art-pieces/first.jpg'],
+                ['id' => $second->id, 'url' => 'http://localhost/storage/art-pieces/second.jpg', 'thumbnail_url' => 'http://localhost/storage/art-pieces/second.jpg', 'original_url' => 'http://localhost/storage/art-pieces/second.jpg'],
             ])
             ->where('holdMinutes', 20));
 });
