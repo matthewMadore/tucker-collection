@@ -6,7 +6,11 @@ const props = defineProps<{
     name: string;
     images: {
         id: number;
+        /** The large copy, for showing the photo big. */
         url: string;
+        thumbnail_url: string;
+        /** The photo as uploaded, full size. */
+        original_url: string;
     }[];
 }>();
 
@@ -29,7 +33,7 @@ watch(
     <section class="grid content-start gap-3" aria-label="Images">
         <a
             v-if="selectedImage"
-            :href="selectedImage.url"
+            :href="selectedImage.original_url"
             target="_blank"
             rel="noopener"
             class="bg-muted block overflow-hidden rounded-xl border"
@@ -63,8 +67,9 @@ watch(
                     @click="imageIndex = index"
                 >
                     <img
-                        :src="image.url"
+                        :src="image.thumbnail_url"
                         :alt="`Show image ${index + 1}`"
+                        loading="lazy"
                         decoding="async"
                         class="size-full object-cover"
                     />

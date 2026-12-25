@@ -68,8 +68,8 @@ JPEG, PNG and WebP are the only common types that meet all three.
 `StoreArtPieceRequest::ACCEPTED_IMAGE_EXTENSIONS` (the dialog picks it up
 through the `imageUploadLimits` prop). Optionally add a display label in
 `extensionLabels` in `StoreArtPiece.vue`. A type browsers can't display
-also needs conversion on upload, which the planned thumbnail job could do
-(see "Thumbnails"). Then add a test case for it.
+also displays through its WebP copies (see "Smaller copies"), but "open
+full size" shows the original. Then add a test case for it.
 
 ## Limit source of truth
 
@@ -275,18 +275,31 @@ exist and persists the keys.
 **Decision:** A, for now. B's benefits are about scale, which doesn't apply
 at current volume. Revisit if the chosen host caps request bodies.
 
-## Thumbnails (planned)
+## Smaller copies (thumbnails)
 
-The dashboard currently downloads full-size originals for card-sized
-display. Planned approach:
+Phone photos are about 24 megapixels and 1.5–5 MB. Showing them as-is
+made the gallery download about 18 MB for seven pieces and stall while
+phones decoded them, so every photo also gets two WebP copies:
 
-- Generate resized derivatives (e.g. 400 px wide) in a queued job
-  dispatched after storage.
-- Persist the derivative paths alongside the original (see "Deferred"
-  in [schema.md](schema.md)).
-- Size the queue worker's memory for decoded images, not file size:
-  a 6000×4000 RGBA image takes ~96 MB when decoded, which exceeds the
-  128M default once processing overhead is added.
+| Copy        | Longest side | Used for                               |
+| ----------- | ------------ | -------------------------------------- |
+| `thumbnail` | 1200 px      | Gallery squares, thumbnails, dashboard |
+| `large`     | 2000 px      | Piece page photo, storyboard drawings  |
+
+- Made right after the photo is stored, rotated or replaced
+  ([ArtPieceImageFiles.php](../../app/Services/ArtPieceImageFiles.php)),
+  at `art-pieces/sized/{name}-{size}.webp`; deleted with the photo. If
+  making them fails, the upload fails and leaves no files.
+- Synchronous, not queued: about 0.6 s per phone photo, because the
+  JPEG decoder is asked to skip detail the copies don't need. Smaller
+  photos are copied at their own size, never enlarged.
+- The color profile is kept, so the art's colors match the original.
+- The original stays for "open full size" (`original_url`).
+- Pages get `url` (large), `thumbnail_url` and `original_url`
+  (`ArtPieceImage::toDisplayArray()`). A photo without copies falls
+  back to the original, so nothing breaks before the backfill runs.
+- Backfill after deploying, or after changing `SIZES`:
+  `php artisan app:make-photo-sizes` (missing only) or `--all`.
 
 ## Tests
 
@@ -317,7 +330,7 @@ display. Planned approach:
 1. **Admin authorization.** Resolved for now by closing registration:
    only owner-created accounts exist, and all of them may upload. Add a
    role or gate if accounts with fewer permissions are ever needed.
-2. **Thumbnails.** See above.
+2. **Thumbnails.** Done: see "Smaller copies (thumbnails)".
 3. **Deletion.** Done: deleting a piece removes its image rows by
    cascade, then deletes the files explicitly
    ([ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L96)).

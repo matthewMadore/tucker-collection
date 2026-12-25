@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ArtPieceImageFiles;
 use Database\Factories\ArtPieceImageFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,6 +13,9 @@ use Illuminate\Support\Facades\Storage;
 /**
  * @property string $path the file's path on the disk, e.g. art-pieces/abc.jpg
  * @property int $position
+ * @property-read string $url
+ * @property-read string $thumbnail_url
+ * @property-read string $large_url
  */
 class ArtPieceImage extends Model
 {
@@ -34,12 +38,59 @@ class ArtPieceImage extends Model
     }
 
     /**
-     * The public URL for the stored file, built from its path on the disk.
+     * The public URL for the original file, built from its path on the disk.
      *
      * @return Attribute<string, never>
      */
     protected function url(): Attribute
     {
         return Attribute::get(fn (): string => Storage::disk(self::DISK)->url($this->path));
+    }
+
+    /**
+     * The URL of the small copy, for gallery squares and thumbnails.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function thumbnailUrl(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->sizedUrl('thumbnail'));
+    }
+
+    /**
+     * The URL of the large copy, for the piece page and storyboard.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function largeUrl(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->sizedUrl('large'));
+    }
+
+    /**
+     * A smaller copy's URL, or the original's if the copy hasn't been made
+     * (a photo from before copies existed, until app:make-photo-sizes runs).
+     */
+    private function sizedUrl(string $size): string
+    {
+        $disk = Storage::disk(self::DISK);
+        $sizedPath = ArtPieceImageFiles::sizedPath($this->path, $size);
+
+        return $disk->url($disk->exists($sizedPath) ? $sizedPath : $this->path);
+    }
+
+    /**
+     * The URLs a page needs to show this photo.
+     *
+     * @return array{id: int, url: string, thumbnail_url: string, original_url: string}
+     */
+    public function toDisplayArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'url' => $this->large_url,
+            'thumbnail_url' => $this->thumbnail_url,
+            'original_url' => $this->url,
+        ];
     }
 }

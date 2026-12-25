@@ -53,7 +53,7 @@ class GalleryController extends Controller
                 'price_cents' => config('shop.enabled') ? $artPiece->price_cents : null,
                 'status' => $artPiece->status->value,
                 'status_label' => $artPiece->status->label(),
-                'cover_image_url' => $artPiece->images->first()?->url,
+                'cover_image_url' => $artPiece->images->first()?->thumbnail_url,
             ]);
 
         return Inertia::render('gallery/Index', [
@@ -97,7 +97,8 @@ class GalleryController extends Controller
                     ->map(fn (ArtPiece $scenePiece) => [
                         'id' => $scenePiece->id,
                         'name' => $scenePiece->name,
-                        'cover_image_url' => $scenePiece->images->first()?->url,
+                        'cover_image_url' => $scenePiece->images->first()?->large_url,
+                        'cover_thumbnail_url' => $scenePiece->images->first()?->thumbnail_url,
                         'is_current' => $scenePiece->is($artPiece),
                     ])
                     ->all(),
@@ -109,10 +110,7 @@ class GalleryController extends Controller
                 'price_cents' => config('shop.enabled') ? $artPiece->price_cents : null,
                 'status' => $artPiece->status->value,
                 'status_label' => $artPiece->status->label(),
-                'images' => $artPiece->images->map(fn (ArtPieceImage $image) => [
-                    'id' => $image->id,
-                    'url' => $image->url,
-                ])->all(),
+                'images' => $artPiece->images->map(fn (ArtPieceImage $image) => $image->toDisplayArray())->all(),
             ],
             'stripeKey' => config('services.stripe.key'),
             'holdMinutes' => CheckoutService::HOLD_MINUTES,

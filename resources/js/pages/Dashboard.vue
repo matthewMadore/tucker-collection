@@ -66,6 +66,8 @@ defineProps<{
                         v-if="artPiece.images.length > 0"
                         :src="artPiece.images[0]"
                         :alt="artPiece.name"
+                        loading="lazy"
+                        decoding="async"
                         class="size-full object-cover"
                     />
                     <PlaceholderPattern v-else />

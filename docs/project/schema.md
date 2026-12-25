@@ -286,8 +286,9 @@ leaves out, since the current form doesn't collect them yet:
 - `series`, `year`, `medium`, `width_mm`, `height_mm` — descriptive
   metadata for the physical piece.
 - `provenance` (jsonb) — acquisition history, schemaless per piece.
-- On images: `is_primary` (which image is the main display photo),
-  and resized `derivatives` (thumbnails). Uploads are now real files
+- On images: `is_primary` (which image is the main display photo).
+  Resized copies exist but aren't columns: their paths follow from the
+  photo's path (see image-upload.md, "Smaller copies"). Uploads are now real files
   stored by `path` on the local `public` disk; moving them to S3 is a
   later step.
 

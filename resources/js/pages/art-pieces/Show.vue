@@ -47,6 +47,8 @@ const props = defineProps<{
         images: {
             id: number;
             url: string;
+            thumbnail_url: string;
+            original_url: string;
         }[];
     };
     statuses: {

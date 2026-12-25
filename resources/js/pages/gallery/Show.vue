@@ -20,6 +20,8 @@ defineProps<{
         images: {
             id: number;
             url: string;
+            thumbnail_url: string;
+            original_url: string;
         }[];
     };
     /** Its storyboard, if it's part of one: every public piece, in order. */
@@ -28,7 +30,9 @@ defineProps<{
         pieces: {
             id: number;
             name: string;
+            /** The large copy, for the storyboard's big drawings. */
             cover_image_url: string | null;
+            cover_thumbnail_url: string | null;
             is_current: boolean;
         }[];
     } | null;
@@ -157,6 +161,7 @@ function jumpTo(pieceId: number): void {
                                 :src="piece.cover_image_url"
                                 :alt="piece.name"
                                 loading="lazy"
+                                decoding="async"
                                 class="mx-auto max-h-[80vh] w-auto max-w-full rounded-sm shadow-md"
                                 :class="{
                                     'ring-4 ring-stone-900': piece.is_current,
@@ -201,10 +206,11 @@ function jumpTo(pieceId: number): void {
                         @click="jumpTo(piece.id)"
                     >
                         <img
-                            v-if="piece.cover_image_url"
-                            :src="piece.cover_image_url"
+                            v-if="piece.cover_thumbnail_url"
+                            :src="piece.cover_thumbnail_url"
                             alt=""
                             loading="lazy"
+                            decoding="async"
                             class="aspect-square w-full object-cover"
                         />
                         <span

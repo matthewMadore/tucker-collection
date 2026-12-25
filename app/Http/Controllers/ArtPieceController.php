@@ -30,7 +30,7 @@ class ArtPieceController extends Controller
                 'name' => $artPiece->name,
                 'price_cents' => $artPiece->price_cents,
                 'status' => $artPiece->status->value,
-                'images' => $artPiece->images->pluck('url')->all(),
+                'images' => $artPiece->images->pluck('thumbnail_url')->all(),
             ]);
 
         return Inertia::render('Dashboard', [
@@ -59,10 +59,7 @@ class ArtPieceController extends Controller
                 'allowed_statuses' => $hasOpenOrder ? [] : array_map(fn (ArtPieceStatus $status) => $status->value, $artPiece->status->allowedTransitions()),
                 'has_open_order' => $hasOpenOrder,
                 'can_delete' => ! $artPiece->orderItems()->exists(),
-                'images' => $artPiece->images->map(fn (ArtPieceImage $image) => [
-                    'id' => $image->id,
-                    'url' => $image->url,
-                ])->all(),
+                'images' => $artPiece->images->map(fn (ArtPieceImage $image) => $image->toDisplayArray())->all(),
             ],
             'statuses' => ArtPieceStatus::options(),
             'seriesNames' => Series::orderBy('name')->pluck('name'),

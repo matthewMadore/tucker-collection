@@ -135,6 +135,9 @@ docker compose -f compose.prod.yaml exec -it app php artisan app:create-user
 git pull
 docker compose -f compose.prod.yaml up -d --build
 docker compose -f compose.prod.yaml exec app php artisan migrate --force
+
+# Once, after the deploy that added photo copies (safe to rerun)
+docker compose -f compose.prod.yaml exec app php artisan app:make-photo-sizes
 ```
 
 ## Trade-offs

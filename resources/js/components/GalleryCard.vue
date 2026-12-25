@@ -4,6 +4,10 @@
  * are on the piece's page; screen readers get them here). Hover or keyboard
  * focus lifts it and fades in a picture frame, with the drawing shrinking
  * to sit exactly inside it.
+ *
+ * Only transform and opacity animate (no size, position or shadow), so the
+ * browser never redoes layout or repaints while the mouse crosses cards
+ * during a scroll.
  */
 import { Link } from '@inertiajs/vue3';
 import { show } from '@/actions/App/Http/Controllers/GalleryController';
@@ -29,15 +33,15 @@ defineProps<{
     <Link
         :href="show(piece.id)"
         data-test="gallery-card"
-        class="group relative block overflow-hidden rounded-sm shadow-md transition duration-300 ease-out hover:z-10 hover:scale-[1.06] hover:shadow-2xl focus-visible:z-10 focus-visible:scale-[1.06] focus-visible:shadow-2xl focus-visible:ring-4 focus-visible:ring-stone-900 focus-visible:outline-none motion-reduce:transition-none"
+        class="group relative block overflow-hidden rounded-sm shadow-md transition-transform duration-300 ease-out hover:z-10 hover:scale-[1.06] hover:shadow-2xl focus-visible:z-10 focus-visible:scale-[1.06] focus-visible:shadow-2xl focus-visible:ring-4 focus-visible:ring-stone-900 focus-visible:outline-none motion-reduce:transition-none"
     >
         <!--
-            --frame is the frame's width on screen: the frame is drawn that
-            thick, and on hover the drawing shrinks by the same amount so it
-            sits exactly inside it.
+            --frame is the frame's width: 12% of the square (cqw is a percent
+            of this container's width). On hover the drawing scales to 0.76
+            (1 - 2 × 0.12), so it sits exactly inside the frame.
         -->
         <div
-            class="relative aspect-square bg-stone-100 [--frame:clamp(8px,3.4vw,46px)]"
+            class="@container relative aspect-square bg-stone-100 [--frame:12cqw]"
         >
             <img
                 v-if="piece.cover_image_url"
@@ -45,7 +49,7 @@ defineProps<{
                 alt=""
                 loading="lazy"
                 decoding="async"
-                class="absolute inset-0 size-full object-cover transition-all duration-300 ease-out group-hover:inset-(--frame) group-hover:size-[calc(100%-2*var(--frame))] group-focus-visible:inset-(--frame) group-focus-visible:size-[calc(100%-2*var(--frame))] motion-reduce:transition-none"
+                class="absolute inset-0 size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[0.76] group-focus-visible:scale-[0.76] motion-reduce:transition-none"
             />
             <PlaceholderPattern v-else />
             <div
