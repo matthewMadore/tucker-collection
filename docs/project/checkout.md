@@ -6,7 +6,7 @@ need an account; the order stores their email.
 
 **Selling is switched off by default** (`SHOP_ENABLED=false`, see
 [public-gallery.md](public-gallery.md#behavior)): until it's turned on,
-checkout returns 404 and prices are hidden. Everything below describes
+checkout returns 404 and there is no Buy button (prices still show). Everything below describes
 the site with selling on.
 
 **Status (2026-11-14):** buyers can check out from a piece's public page:

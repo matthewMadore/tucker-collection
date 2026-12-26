@@ -31,11 +31,14 @@ accounts are created from the command line.
   dashboard with "Art piece deleted." A piece that was ever on an order
   (even a refunded or cancelled one) can't be deleted; the page says so
   and suggests Draft to hide it.
-- **Gallery-only mode** (`SHOP_ENABLED=false`, the default): a banner
-  says "Site under construction: pieces aren't for sale yet.", prices and the
-  Buy button are hidden (the server sends `price_cents: null`), checkout
-  returns 404, and the admin menu has no Sales item. Set
-  `SHOP_ENABLED=true` to sell.
+- **Gallery-only mode** (`SHOP_ENABLED=false`, the default): prices still
+  show, but the Buy button is hidden, checkout returns 404, and the admin
+  menu has no Sales item. Set `SHOP_ENABLED=true` to sell.
+- **"Site under construction" banner** (`SHOP_UNDER_CONSTRUCTION`, on by
+  default): "Site under construction: pieces aren't for sale yet." at the
+  top of every public page. It's separate from selling, so it can stay up
+  while checkout is tested; set `SHOP_UNDER_CONSTRUCTION=false` on launch
+  day.
 - **Public gallery:** published, held and sold pieces in a **shuffled
   order**, loaded 24 at a time with endless scroll (below), on a white page
   with a faint paper grain (`bg-paper` in [app.css](../../resources/css/app.css)).
@@ -65,10 +68,8 @@ accounts are created from the command line.
   one staying keeps its place). In the gallery a scene's pieces appear
   one after another, in scene order and never shuffled among themselves,
   the same size as the other pieces.
-- **Filter:** one **Filter** button opens a menu. On wide screens it has
-  its own column to the right of the art (so it never covers a piece) and
-  stays at the top of it while scrolling; on narrow screens it sits above
-  the art. The menu: **All**, one item per series that has public pieces
+- **Filter:** one **Filter** button opens a menu. It sits on its own row
+  at the top right, above the art (never over a piece). The menu: **All**, one item per series that has public pieces
   (alphabetically), then **Storyboards** (only pieces in a scene; shown
   once any are public). A new series appears
   automatically once one of its pieces is published. Items link to
@@ -81,15 +82,11 @@ accounts are created from the command line.
   `<InfiniteScroll>` loads the next 24 as the visitor nears the bottom and
   appends them, keeping the filter and seed, with a spinner while loading.
   The address bar doesn't change while scrolling.
-- **Hover:** a card grows slightly and casts a deeper shadow on hover or
-  keyboard focus, and the piece is framed: a picture frame fades in around
-  the drawing, which shrinks to sit exactly inside it. The frame is a
-  photograph of a real frame (a mid-16th-century cassetta frame, The
-  Metropolitan Museum of Art, object 460550, Open Access CC0), cropped to its
-  straight outer edge with the opening cut out, in `public/frames`. It's
-  applied with CSS 9-slice `border-image` ([frames.ts](../../resources/js/lib/frames.ts)
-  holds each frame's slice and source), so more frames can be added and
-  picked per piece. Visitors who prefer reduced motion get no animation.
+- **Cards:** the same cards and grid as the admin dashboard (one per row on
+  phones, three across from tablets up, the same page width), with the
+  Filter button on its own row above them. Each card shows the photo in a
+  16:9 box, the full name, and the price (sold and held pieces say "Sold" / "On hold"),
+  but no status tag, then the number of images ("4 images") in smaller type.
 - **Public piece page:** all images with a thumbnail strip, price and
   description. A draft returns 404, the same as a missing piece, so its
   existence isn't revealed.

@@ -13,8 +13,7 @@ defineProps<{
         id: number;
         name: string;
         description: string;
-        /** null in gallery-only mode */
-        price_cents: number | null;
+        price_cents: number;
         status: string;
         status_label: string;
         images: {
@@ -85,7 +84,7 @@ function jumpTo(pieceId: number): void {
                         {{ artPiece.status_label }}
                     </Badge>
                 </div>
-                <p v-if="artPiece.price_cents !== null" class="text-lg">
+                <p class="text-lg">
                     ${{ (artPiece.price_cents / 100).toFixed(2) }}
                 </p>
                 <p
@@ -113,8 +112,9 @@ function jumpTo(pieceId: number): void {
                 </Button>
 
                 <template v-if="artPiece.status === 'published'">
+                    <!-- No buying in gallery-only mode. -->
                     <BuyArtPiece
-                        v-if="artPiece.price_cents !== null"
+                        v-if="$page.props.shopEnabled"
                         :key="artPiece.id"
                         :art-piece-id="artPiece.id"
                         :price-cents="artPiece.price_cents"

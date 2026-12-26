@@ -49,11 +49,12 @@ class GalleryController extends Controller
                 'name' => $artPiece->name,
                 // Read by screen readers ("from the Opening storyboard").
                 'scene_name' => $artPiece->scene?->name,
-                // Gallery-only mode doesn't reveal prices.
-                'price_cents' => config('shop.enabled') ? $artPiece->price_cents : null,
+                'price_cents' => $artPiece->price_cents,
                 'status' => $artPiece->status->value,
                 'status_label' => $artPiece->status->label(),
                 'cover_image_url' => $artPiece->images->first()?->thumbnail_url,
+                // Shown as a little stack of cards when there's more than one.
+                'image_count' => $artPiece->images->count(),
             ]);
 
         return Inertia::render('gallery/Index', [
@@ -107,7 +108,7 @@ class GalleryController extends Controller
                 'id' => $artPiece->id,
                 'name' => $artPiece->name,
                 'description' => $artPiece->description,
-                'price_cents' => config('shop.enabled') ? $artPiece->price_cents : null,
+                'price_cents' => $artPiece->price_cents,
                 'status' => $artPiece->status->value,
                 'status_label' => $artPiece->status->label(),
                 'images' => $artPiece->images->map(fn (ArtPieceImage $image) => $image->toDisplayArray())->all(),

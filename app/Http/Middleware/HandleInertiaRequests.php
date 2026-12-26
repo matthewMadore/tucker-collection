@@ -39,6 +39,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'shopEnabled' => (bool) config('shop.enabled'),
+            'underConstruction' => (bool) config('shop.under_construction'),
             'auth' => [
                 'user' => $request->user(),
             ],

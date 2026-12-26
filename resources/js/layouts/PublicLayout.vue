@@ -10,7 +10,7 @@ import { dashboard, home, login } from '@/routes';
     <div class="always-light bg-paper flex min-h-svh flex-col">
         <header class="border-sidebar-border/80 border-b">
             <div
-                class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4"
+                class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4"
             >
                 <Link :href="home()" class="flex items-center gap-x-2">
                     <AppLogo />
@@ -29,13 +29,13 @@ import { dashboard, home, login } from '@/routes';
             </div>
         </header>
         <p
-            v-if="!$page.props.shopEnabled"
+            v-if="$page.props.underConstruction"
             role="note"
             class="bg-muted text-muted-foreground px-4 py-2 text-center text-sm"
         >
             Site under construction: pieces aren't for sale yet.
         </p>
-        <main class="mx-auto w-full max-w-6xl flex-1">
+        <main class="mx-auto w-full max-w-7xl flex-1">
             <slot />
         </main>
     </div>

@@ -19,7 +19,7 @@ test('the public gallery lists published, held and sold pieces, but not drafts',
         ->and($cards[$held->id]['status_label'])->toBe('On hold');
 });
 
-test('a gallery card uses the first image by position as its cover', function () {
+test('a gallery card uses the first image by position as its cover and counts the photos', function () {
     $piece = ArtPiece::factory()->create(['status' => 'published']);
     ArtPieceImage::factory()->for($piece)->create(['path' => 'art-pieces/second.jpg', 'position' => 1]);
     ArtPieceImage::factory()->for($piece)->create(['path' => 'art-pieces/first.jpg', 'position' => 0]);
@@ -28,7 +28,9 @@ test('a gallery card uses the first image by position as its cover', function ()
     $cards = collect($this->get(route('home'))->viewData('page')['props']['artPieces']['data'])->keyBy('id');
 
     expect($cards[$withoutImages->id]['cover_image_url'])->toBeNull()
-        ->and($cards[$piece->id]['cover_image_url'])->toBe('http://localhost/storage/art-pieces/first.jpg');
+        ->and($cards[$withoutImages->id]['image_count'])->toBe(0)
+        ->and($cards[$piece->id]['cover_image_url'])->toBe('http://localhost/storage/art-pieces/first.jpg')
+        ->and($cards[$piece->id]['image_count'])->toBe(2);
 });
 
 test('guests can view a published piece with its images in position order', function () {
@@ -73,17 +75,27 @@ test('the piece page gives the card form the Stripe publishable key, and only th
     expect($response->getContent())->not->toContain('sk_test_secret');
 });
 
-test('in gallery-only mode, prices are hidden and the site says nothing is for sale', function () {
+test('the under construction banner can be switched on and off, separately from selling', function () {
+    config(['shop.enabled' => true, 'shop.under_construction' => true]);
+    $this->get(route('home'))->assertInertia(fn ($page) => $page
+        ->where('shopEnabled', true)
+        ->where('underConstruction', true));
+
+    config(['shop.under_construction' => false]);
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where('underConstruction', false));
+});
+
+test('in gallery-only mode, prices still show and the site says nothing is for sale', function () {
     config(['shop.enabled' => false]);
     $piece = ArtPiece::factory()->create(['status' => 'published', 'price_cents' => 4999]);
 
     $this->get(route('home'))
         ->assertInertia(fn ($page) => $page
             ->where('shopEnabled', false)
-            ->where('artPieces.data.0.price_cents', null));
+            ->where('artPieces.data.0.price_cents', 4999));
 
-    $response = $this->get(route('gallery.show', $piece))
-        ->assertInertia(fn ($page) => $page->where('artPiece.price_cents', null));
-
-    expect($response->getContent())->not->toContain('4999');
+    $this->get(route('gallery.show', $piece))
+        ->assertInertia(fn ($page) => $page
+            ->where('shopEnabled', false)
+            ->where('artPiece.price_cents', 4999));
 });

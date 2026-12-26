@@ -18,11 +18,11 @@ type GalleryPiece = {
     name: string;
     /** The storyboard it belongs to, if any (for screen readers). */
     scene_name: string | null;
-    /** null in gallery-only mode */
-    price_cents: number | null;
+    price_cents: number;
     status: string;
     status_label: string;
     cover_image_url: string | null;
+    image_count: number;
 };
 
 const props = defineProps<{
@@ -58,19 +58,16 @@ const showingAll = computed(
     <Head title="Gallery" />
 
     <!--
-        Two columns on wide screens: the art, and the Filter button in its
-        own column to the right, so it never sits over the art. It stays at
-        the top of that column while scrolling. Narrow screens have no room
-        beside the art, so the button sits above it instead.
+        Laid out like the admin dashboard: the Filter button on its own row at
+        the top right (above the art, never over it), then the cards using
+        the full width.
     -->
-    <div
-        class="grid gap-4 p-4 pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-6"
-    >
+    <div class="grid gap-4 p-4 pb-12">
         <!--
             Filter by series: one button with a menu. The choices are links,
             so a filtered gallery has its own address.
         -->
-        <div class="flex justify-end lg:sticky lg:top-4 lg:order-2">
+        <div class="flex justify-end">
             <DropdownMenu>
                 <DropdownMenuTrigger as-child>
                     <Button
@@ -128,7 +125,7 @@ const showingAll = computed(
             </DropdownMenu>
         </div>
 
-        <div class="grid gap-4 lg:order-1">
+        <div class="grid gap-4">
             <p
                 v-if="artPieces.data.length === 0"
                 class="justify-self-start text-stone-600"
@@ -147,14 +144,14 @@ const showingAll = computed(
                 preserve-url
                 :buffer="800"
                 :params="{ data: { seed } }"
-                class="grid gap-4 sm:gap-6"
+                class="grid gap-4"
             >
                 <!--
-                One continuous grid, three across, so every row is full. The
-                server keeps a storyboard's pieces next to each other and in
-                order, so they read left to right, row by row.
+                The dashboard's grid: one card per row on phones, three across
+                from tablets up. The server keeps a storyboard's pieces next to
+                each other and in order, so they read left to right, row by row.
             -->
-                <div class="grid grid-cols-3 gap-2 sm:gap-4 lg:gap-6">
+                <div class="grid auto-rows-min gap-4 md:grid-cols-3">
                     <GalleryCard
                         v-for="piece in artPieces.data"
                         :key="piece.id"

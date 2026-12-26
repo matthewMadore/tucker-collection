@@ -17,8 +17,10 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
-            /** Off: gallery only (no prices, no Buy button, no Sales menu). */
+            /** Off: gallery only (no Buy button, no Sales menu). */
             shopEnabled: boolean;
+            /** Show the "Site under construction" banner. */
+            underConstruction: boolean;
             auth: Auth;
             [key: string]: unknown;
         };
