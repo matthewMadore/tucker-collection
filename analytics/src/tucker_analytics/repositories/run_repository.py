@@ -3,7 +3,7 @@
 from tucker_analytics.database import require_row
 from tucker_analytics.enums import RunStatus, RunTrigger
 from tucker_analytics.models import PipelineRun, RunSummary
-from tucker_analytics.types import Connection
+from tucker_analytics.types import Connection, Row
 
 CHANNEL = "analytics_run"
 """The NOTIFY channel that wakes the worker (the store uses it too)."""
@@ -105,6 +105,17 @@ class RunRepository:
         )
         watermark: int = row["watermark"]
         return watermark
+
+    def recent(self, limit: int) -> list[Row]:
+        """Return the newest runs, newest first, with their outcomes."""
+        return self._conn.execute(
+            """select id, trigger, status, requested_at, finished_at,
+                      events_read, events_loaded, failed_check, error
+               from public.pipeline_runs
+               order by requested_at desc, id desc
+               limit %s""",
+            (limit,),
+        ).fetchall()
 
     def succeed(self, run_id: int, summary: RunSummary) -> None:
         """Record that a running run finished and published.

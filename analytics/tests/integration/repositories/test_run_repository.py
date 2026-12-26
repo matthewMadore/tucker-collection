@@ -126,3 +126,15 @@ def test_only_a_running_run_can_be_finished(conn: Connection) -> None:
         runs.succeed(run_id, RunSummary(0, 0, 0, 0))
     with pytest.raises(LookupError, match="not running"):
         runs.fail(run_id, None, "boom")
+
+
+def test_recent_runs_come_newest_first_with_their_outcomes(conn: Connection) -> None:
+    older = insert_run(conn, status="failed", requested_at=NOON, failed_check="keys")
+    newer = insert_run(conn, status="succeeded", requested_at=NOON + timedelta(hours=1))
+    runs = RunRepository(conn)
+
+    assert [row["id"] for row in runs.recent(limit=1)] == [newer]
+    assert [(row["id"], row["failed_check"]) for row in runs.recent(limit=5)] == [
+        (newer, None),
+        (older, "keys"),
+    ]

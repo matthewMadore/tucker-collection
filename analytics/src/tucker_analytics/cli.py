@@ -1,15 +1,25 @@
 """Command-line interface: ``tucker-analytics <command>``."""
 
 import argparse
+import signal
 from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 
 from tucker_analytics.database import connect, run_migrations
-from tucker_analytics.enums import RunTrigger
+from tucker_analytics.enums import RunStatus, RunTrigger
 from tucker_analytics.logging_config import configure_logging
+from tucker_analytics.pipeline import RunExecutor, Worker
 from tucker_analytics.repositories import RunRepository
 from tucker_analytics.settings import Settings
 
 type Command = Callable[[argparse.Namespace, Settings], int]
+
+RECENT_RUNS = 10
+
+
+def now() -> datetime:
+    """Return the current time, in UTC."""
+    return datetime.now(UTC)
 
 
 def migrate(args: argparse.Namespace, settings: Settings) -> int:
@@ -30,6 +40,49 @@ def request(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def run(args: argparse.Namespace, settings: Settings) -> int:
+    """Run the pipeline now, here, without the worker."""
+    with connect(settings.database_url) as conn:
+        run_migrations(conn)
+        RunRepository(conn).request(RunTrigger.CLI)
+        outcomes = RunExecutor(conn, settings, now).process_pending()
+    for run_id, status in outcomes.items():
+        print(f"Run {run_id} {status}.")
+    if not outcomes:
+        print("Nothing to run: another worker has the run.")
+    return 1 if RunStatus.FAILED in outcomes.values() else 0
+
+
+def status(args: argparse.Namespace, settings: Settings) -> int:
+    """Show the most recent runs and how they went."""
+    with connect(settings.database_url) as conn:
+        runs = RunRepository(conn).recent(RECENT_RUNS)
+    if not runs:
+        print("No runs yet.")
+    for row in runs:
+        requested = row["requested_at"].strftime("%Y-%m-%d %H:%M")
+        line = f"{row['id']:>5}  {requested}  {row['trigger']:<8} {row['status']:<9}"
+        if row["status"] == RunStatus.SUCCEEDED:
+            line += f"  read {row['events_read']}, loaded {row['events_loaded']}"
+        if row["failed_check"]:
+            line += f"  check {row['failed_check']}"
+        elif row["error"]:
+            line += f"  {row['error'][:60]}"
+        print(line)
+    return 0
+
+
+def worker(args: argparse.Namespace, settings: Settings) -> int:
+    """Run the worker until stopped: migrate, then handle requests."""
+    with connect(settings.database_url) as conn:
+        run_migrations(conn)
+        runner = Worker(conn, RunExecutor(conn, settings, now), settings.poll_seconds)
+        for stop_signal in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(stop_signal, lambda number, frame: runner.stop())
+        runner.run()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Return the parser for every command."""
     parser = argparse.ArgumentParser(
@@ -37,8 +90,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="The data pipeline behind The Tucker Collection's Stats page.",
     )
     commands = parser.add_subparsers(required=True, metavar="command")
-    commands.add_parser("migrate", help=migrate.__doc__).set_defaults(handler=migrate)
-    commands.add_parser("request", help=request.__doc__).set_defaults(handler=request)
+    for command in (migrate, request, run, status, worker):
+        commands.add_parser(command.__name__, help=command.__doc__).set_defaults(handler=command)
     return parser
 
 

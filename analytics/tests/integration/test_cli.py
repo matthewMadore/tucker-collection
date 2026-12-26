@@ -1,8 +1,16 @@
 """Tests for tucker_analytics.cli."""
 
+import os
+import signal
+import threading
+from datetime import UTC, datetime
+
 import pytest
 
+from tests.helpers import insert_event, insert_run
 from tucker_analytics.cli import main
+from tucker_analytics.enums import RunStatus
+from tucker_analytics.pipeline import RunExecutor
 from tucker_analytics.types import Connection
 
 
@@ -44,3 +52,76 @@ def test_request_asks_for_a_run_once(
     output = capsys.readouterr().out.splitlines()
     assert output[0].startswith("Requested run ")
     assert output[1] == "A run is already requested or running."
+
+
+@pytest.fixture
+def env(database_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Point the CLI at the test database, with days in UTC."""
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    monkeypatch.setenv("ANALYTICS_TIMEZONE", "UTC")
+
+
+@pytest.mark.usefixtures("env")
+def test_run_runs_the_pipeline_here_and_now(
+    conn: Connection, capsys: pytest.CaptureFixture[str]
+) -> None:
+    insert_event(conn, occurred_at=datetime.now(UTC))
+
+    assert main(["run"]) == 0
+
+    (line,) = capsys.readouterr().out.splitlines()
+    assert line.startswith("Run ") and line.endswith(" succeeded.")
+
+
+@pytest.mark.usefixtures("env")
+def test_run_exits_with_1_when_the_run_fails(
+    conn: Connection, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(RunExecutor, "execute", lambda self, run: RunStatus.FAILED)
+
+    assert main(["run"]) == 1
+    assert capsys.readouterr().out.endswith(" failed.\n")
+
+
+@pytest.mark.usefixtures("env")
+def test_run_leaves_a_run_another_worker_has(
+    conn: Connection, capsys: pytest.CaptureFixture[str]
+) -> None:
+    insert_run(conn, status="running", started_at=datetime.now(UTC))
+
+    assert main(["run"]) == 0
+    assert capsys.readouterr().out == "Nothing to run: another worker has the run.\n"
+
+
+@pytest.mark.usefixtures("env")
+def test_status_lists_recent_runs_and_why_they_failed(
+    conn: Connection, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["status"]) == 0
+    assert capsys.readouterr().out == "No runs yet.\n"
+    insert_run(conn, status="succeeded", events_read=5, events_loaded=4)
+    insert_run(conn, status="failed", failed_check="keys", error="keys: missing")
+    insert_run(conn, status="failed", error="RuntimeError: disk full")
+
+    assert main(["status"]) == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].endswith("2026-12-20 12:00  schedule failed     RuntimeError: disk full")
+    assert lines[1].endswith("failed     check keys")
+    assert lines[2].endswith("succeeded  read 5, loaded 4")
+
+
+@pytest.mark.usefixtures("env")
+def test_worker_migrates_then_runs_until_sigterm(
+    store: Connection, capsys: pytest.CaptureFixture[str]
+) -> None:
+    previous = signal.getsignal(signal.SIGTERM), signal.getsignal(signal.SIGINT)
+    threading.Timer(0.5, os.kill, (os.getpid(), signal.SIGTERM)).start()
+    try:
+        assert main(["worker"]) == 0
+    finally:
+        signal.signal(signal.SIGTERM, previous[0])
+        signal.signal(signal.SIGINT, previous[1])
+
+    migrated = store.execute("select count(*) as n from analytics.migrations").fetchone()
+    assert migrated is not None and migrated["n"] > 0
