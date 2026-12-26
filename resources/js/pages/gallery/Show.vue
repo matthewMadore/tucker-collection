@@ -6,7 +6,7 @@ import ArtPieceImageGallery from '@/components/ArtPieceImageGallery.vue';
 import BuyArtPiece from '@/components/BuyArtPiece.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { home } from '@/routes';
+import { contact, home } from '@/routes';
 
 defineProps<{
     artPiece: {
@@ -129,6 +129,14 @@ function jumpTo(pieceId: number): void {
                             : 'This piece is reserved by another buyer.'
                     }}
                 </p>
+
+                <Link
+                    :href="contact({ query: { piece: artPiece.id } })"
+                    class="justify-self-start text-sm underline underline-offset-4"
+                    data-test="ask-about-piece"
+                >
+                    Ask about this piece
+                </Link>
             </section>
         </div>
 

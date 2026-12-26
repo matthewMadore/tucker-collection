@@ -3,6 +3,8 @@
 use App\Http\Controllers\ArtPieceController;
 use App\Http\Controllers\ArtPieceImageController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\SalesController;
@@ -12,6 +14,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [GalleryController::class, 'index'])->name('home');
 Route::get('art/{artPiece}', [GalleryController::class, 'show'])->name('gallery.show');
 Route::inertia('about', 'gallery/About')->name('about');
+Route::get('contact', [ContactController::class, 'show'])->name('contact');
+Route::post('contact', [ContactController::class, 'store'])
+    ->middleware('throttle:contact')
+    ->name('contact.store');
 Route::post('art/{artPiece}/checkout', [CheckoutController::class, 'store'])
     ->middleware('throttle:checkout')
     ->name('checkout.store');
@@ -31,6 +37,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('art-pieces/{artPiece}/images/{image}/replace', [ArtPieceImageController::class, 'replace'])->scopeBindings()->name('art-pieces.images.replace');
     Route::post('art-pieces/{artPiece}/images/{image}/rotate', [ArtPieceImageController::class, 'rotate'])->scopeBindings()->name('art-pieces.images.rotate');
     Route::delete('art-pieces/{artPiece}/images/{image}', [ArtPieceImageController::class, 'destroy'])->scopeBindings()->name('art-pieces.images.destroy');
+    Route::get('messages', [ContactMessageController::class, 'index'])->name('messages.index');
     Route::get('sales', [SalesController::class, 'index'])->name('sales.index');
     Route::post('sales/{order}/ship', [SalesController::class, 'ship'])->name('sales.ship');
     Route::post('sales/{order}/refund', [SalesController::class, 'refund'])->name('sales.refund');

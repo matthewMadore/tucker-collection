@@ -34,6 +34,17 @@ accounts are created from the command line.
 - **Gallery-only mode** (`SHOP_ENABLED=false`, the default): prices still
   show, but the Buy button is hidden, checkout returns 404, and the admin
   menu has no Sales item. Set `SHOP_ENABLED=true` to sell.
+- **Contact:** a **Contact** button next to About opens `/contact`, a
+  one-way form (name, email, topic, message), not a chat: replies happen
+  by email. Each piece page has **Ask about this piece**, which opens the
+  form with the piece filled in (`/contact?piece=12`, drafts ignored) and
+  "I'd like to buy something" chosen. Messages are saved
+  (`contact_messages`) and listed newest first on the admin **Messages**
+  page (opening it marks them read), and queued as an email to every admin
+  with Reply-To set to the visitor. Until outgoing mail is set up
+  (`MAIL_MAILER=log`), the Messages page is where they're read. Spam: 3
+  messages a minute and 20 a day per IP, plus a hidden "website" honeypot
+  field that only bots fill in.
 - **"Site under construction" banner** (`SHOP_UNDER_CONSTRUCTION`, on by
   default): "Site under construction: pieces aren't for sale yet." at the
   top of every public page. It's separate from selling, so it can stay up

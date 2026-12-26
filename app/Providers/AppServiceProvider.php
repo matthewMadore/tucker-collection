@@ -47,6 +47,13 @@ class AppServiceProvider extends ServiceProvider
 
         // Card-testing bots hammer checkout with stolen cards; cap attempts per IP.
         RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
+        // The contact form is public: a few messages per visitor, so a bot
+        // can't flood the admins' inbox.
+        RateLimiter::for('contact', fn (Request $request) => [
+            Limit::perMinute(3)->by($request->ip()),
+            Limit::perDay(20)->by($request->ip()),
+        ]);
     }
 
     /**
