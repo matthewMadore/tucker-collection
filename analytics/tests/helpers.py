@@ -6,8 +6,8 @@ from typing import Any
 
 from tucker_analytics.database import require_row
 from tucker_analytics.extract import EventExtractor
-from tucker_analytics.marts import BUILD_PREFIX, Mart, MartBuilder
-from tucker_analytics.models import MartWindow
+from tucker_analytics.marts import ALL_MARTS, BUILD_PREFIX, Mart, MartBuilder
+from tucker_analytics.models import CheckContext, MartWindow
 from tucker_analytics.transform import (
     BotFilter,
     DateDimensionBuilder,
@@ -132,3 +132,13 @@ def build_mart(conn: Connection, mart: Mart, window: MartWindow = WINDOW) -> lis
     MartBuilder(conn).build([mart], window)
     rows = conn.execute(f"select * from analytics.{BUILD_PREFIX}{mart.name} order by 1, 2")
     return list(rows)
+
+
+CONTEXT = CheckContext(run_id=1, window=WINDOW, now=NOON, freshness_days=2)
+"""Checks' view of the run load_facts loads."""
+
+
+def build_all(conn: Connection) -> None:
+    """Load the facts and build every mart, ready for the checks."""
+    load_facts(conn)
+    MartBuilder(conn).build(ALL_MARTS, WINDOW)
