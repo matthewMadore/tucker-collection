@@ -11,6 +11,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
+import { track } from '@/lib/analytics';
 import { home } from '@/routes';
 
 type GalleryPiece = {
@@ -99,6 +100,7 @@ const showingAll = computed(
                         <Link
                             :href="home()"
                             class="w-full cursor-pointer"
+                            @click="track('filter_used', { filter: 'all' })"
                             :aria-current="showingAll ? 'page' : undefined"
                             :class="{ 'font-semibold': showingAll }"
                         >
@@ -113,6 +115,9 @@ const showingAll = computed(
                         <Link
                             :href="home({ query: { series: filter.value } })"
                             class="w-full cursor-pointer"
+                            @click="
+                                track('filter_used', { filter: filter.value })
+                            "
                             :aria-current="
                                 selectedSeries === filter.value
                                     ? 'page'
@@ -130,6 +135,9 @@ const showingAll = computed(
                         <Link
                             :href="home({ query: { show: 'storyboards' } })"
                             class="w-full cursor-pointer"
+                            @click="
+                                track('filter_used', { filter: 'storyboards' })
+                            "
                             :aria-current="storyboardsOnly ? 'page' : undefined"
                             :class="{ 'font-semibold': storyboardsOnly }"
                         >
@@ -140,6 +148,7 @@ const showingAll = computed(
                         <Link
                             :href="home({ query: { show: 'sold' } })"
                             class="w-full cursor-pointer"
+                            @click="track('filter_used', { filter: 'sold' })"
                             :aria-current="soldOnly ? 'page' : undefined"
                             :class="{ 'font-semibold': soldOnly }"
                         >

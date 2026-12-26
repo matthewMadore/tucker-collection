@@ -14,7 +14,17 @@ const props = defineProps<{
     }[];
 }>();
 
+const emit = defineEmits<{
+    /** A visitor chose a photo (for analytics on the public page). */
+    select: [image: { id: number }, index: number];
+}>();
+
 const imageIndex = ref(0);
+
+function selectImage(index: number) {
+    imageIndex.value = index;
+    emit('select', props.images[index], index);
+}
 
 const selectedImage = computed(() => props.images[imageIndex.value]);
 
@@ -64,7 +74,7 @@ watch(
                             : 'border-transparent opacity-70 hover:opacity-100'
                     "
                     :aria-current="imageIndex === index"
-                    @click="imageIndex = index"
+                    @click="selectImage(index)"
                 >
                     <img
                         :src="image.thumbnail_url"

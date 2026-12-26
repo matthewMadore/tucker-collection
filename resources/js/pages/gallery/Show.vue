@@ -6,6 +6,7 @@ import ArtPieceImageGallery from '@/components/ArtPieceImageGallery.vue';
 import BuyArtPiece from '@/components/BuyArtPiece.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { track } from '@/lib/analytics';
 import { contact, home } from '@/routes';
 
 defineProps<{
@@ -75,6 +76,14 @@ function jumpTo(pieceId: number): void {
             <ArtPieceImageGallery
                 :name="artPiece.name"
                 :images="artPiece.images"
+                @select="
+                    (image, index) =>
+                        track('photo_view', {
+                            art_piece_id: artPiece.id,
+                            image_id: image.id,
+                            image_position: index,
+                        })
+                "
             />
 
             <section class="grid content-start gap-3" aria-label="Details">
@@ -134,6 +143,7 @@ function jumpTo(pieceId: number): void {
                     :href="contact({ query: { piece: artPiece.id } })"
                     class="justify-self-start text-sm underline underline-offset-4"
                     data-test="ask-about-piece"
+                    @click="track('ask_clicked', { art_piece_id: artPiece.id })"
                 >
                     Ask about this piece
                 </Link>
