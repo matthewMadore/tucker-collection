@@ -1,0 +1,33 @@
+# Runs the checks and tests against a throwaway Postgres:
+#   docker compose run --rm --build tests
+# The database is only reachable from the tests container (internal
+# network) and is thrown away with "docker compose down -v", so it needs
+# no password.
+name: tucker-analytics
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: analytics
+      POSTGRES_DB: analytics
+      POSTGRES_HOST_AUTH_METHOD: trust
+    networks: [inside]
+    healthcheck:
+      test: pg_isready -U analytics
+      interval: 2s
+      retries: 30
+
+  tests:
+    build:
+      context: .
+      target: test
+    profiles: [tests]
+    environment:
+      DATABASE_URL: postgresql://analytics@db:5432/analytics
+    networks: [inside]
+    depends_on:
+      db: {condition: service_healthy}
+
+networks:
+  inside:
+    internal: true
