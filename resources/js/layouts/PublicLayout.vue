@@ -10,12 +10,33 @@ import { about, contact, dashboard, home, login, stats } from '@/routes';
     <div class="always-light bg-paper flex min-h-svh flex-col">
         <header class="border-sidebar-border/80 border-b">
             <div
-                class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4"
+                class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4"
             >
-                <Link :href="home()" class="flex items-center gap-x-2">
+                <!-- On phones only the logo shows (the name stays for screen readers). -->
+                <Link
+                    :href="home()"
+                    class="flex items-center gap-x-2 max-sm:[&>div]:sr-only"
+                >
                     <AppLogo />
                 </Link>
-                <nav class="flex items-center gap-1" aria-label="Site">
+                <!-- Narrower buttons on phones, so all of them fit. -->
+                <nav
+                    class="flex items-center sm:gap-1 [&>*]:px-1 min-[360px]:[&>*]:px-1.5 sm:[&>*]:px-3"
+                    aria-label="Site"
+                >
+                    <Button as-child variant="ghost" size="sm">
+                        <Link
+                            :href="home()"
+                            :aria-current="
+                                $page.component === 'gallery/Index' ||
+                                $page.component === 'gallery/Show'
+                                    ? 'page'
+                                    : undefined
+                            "
+                        >
+                            Gallery
+                        </Link>
+                    </Button>
                     <Button as-child variant="ghost" size="sm">
                         <Link
                             :href="about()"
