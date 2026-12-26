@@ -65,28 +65,18 @@ accounts are created from the command line.
 - **Shuffle:** the order comes from a seed. Each visit gets a new one (kept
   below 2^31, so JavaScript sends it back exactly), and the page passes it
   back when loading more, so later batches continue the same order with no
-  repeats. Pieces are sorted by `md5('piece-<id>:<seed>')`, or
-  `md5('scene-<scene id>:<seed>')` for pieces in a scene, so a scene's pieces
-  share a key and land together.
+  repeats. Pieces are sorted by `md5('<id>:<seed>')`.
 - **Series:** the show a piece comes from ([Series](../../app/Models/Series.php),
   e.g. The Simpsons). In the add and edit forms, **Series** is a text box
   that suggests existing series; typing a new name creates one on save.
   Names match by slug, so "the simpsons " reuses "The Simpsons".
-- **Scenes (storyboards):** pieces that belong together, like the 5 to 10
-  storyboard drawings of one cartoon scene ([Scene](../../app/Models/Scene.php)).
-  The forms have **Scene** (suggest-or-create, like Series) and **Order**
-  (its place in the scene; left empty, a piece joining a scene goes last and
-  one staying keeps its place). In the gallery a scene's pieces appear
-  one after another, in scene order and never shuffled among themselves,
-  the same size as the other pieces.
 - **Filter:** one **Filter** button opens a menu. It sits on its own row
   at the top right, above the art (never over a piece). The menu: **All**, one item per series with pieces in the
-  gallery (alphabetically), then **Storyboards** (only pieces in a scene;
-  shown once any are in the gallery), then **Sold** (only sold pieces, most
+  gallery (alphabetically), then **Sold** (only sold pieces, most
   recently sold first, not shuffled; shown once anything has sold). A sold
   piece's own page still works and says "Sold". A new series appears
   automatically once one of its pieces is published. Items link to
-  `/?series=<slug>`, `/?show=storyboards` or `/?show=sold`, so a filtered gallery has its
+  `/?series=<slug>` or `/?show=sold`, so a filtered gallery has its
   own address; the button shows the current choice. Unknown values show
   everything.
 - **Endless scroll:** there are no page links. The gallery prop is an
@@ -103,12 +93,10 @@ accounts are created from the command line.
 - **Public piece page:** all images with a thumbnail strip, price and
   description. A draft returns 404, the same as a missing piece, so its
   existence isn't revealed.
-- **View storyboard:** a piece in a scene shows a **View storyboard (n)**
-  button on its page. It opens the storyboard right below the piece: the
-  scene's public pieces, one per row in order, each sized to fit the
-  screen, with a column of thumbnails to the right that stays in view and
-  jumps to a drawing. The current piece is outlined; the others link to
-  their own pages. The button then reads **Hide storyboard**.
+- **No scenes:** an earlier version grouped pieces into scenes
+  (storyboards) shown together; it was removed because entering each
+  drawing of a scene as its own piece was too much work. Pieces stand
+  alone (migration `drop_scenes`).
 - **Accounts:** sign-up is disabled (`/register` is 404). Anyone with an
   account can manage every piece; only the people who run the site have
   accounts.

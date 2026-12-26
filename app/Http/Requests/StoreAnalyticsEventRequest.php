@@ -43,7 +43,7 @@ class StoreAnalyticsEventRequest extends FormRequest
                 'nullable',
                 'string',
                 'required_if:event_type,filter_used',
-                Rule::in(['all', 'storyboards', 'sold', ...Series::pluck('slug')->all()]),
+                Rule::in(['all', 'sold', ...Series::pluck('slug')->all()]),
             ],
             'referrer' => ['nullable', 'string', 'max:2048'],
         ];

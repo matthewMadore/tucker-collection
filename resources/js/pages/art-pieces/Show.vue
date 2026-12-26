@@ -36,9 +36,6 @@ const props = defineProps<{
         description: string;
         /** The series name, or null. */
         series: string | null;
-        /** The scene name, or null, and the piece's place in it. */
-        scene: string | null;
-        scene_position: number | null;
         price_cents: number;
         status: string;
         allowed_statuses: string[];
@@ -58,8 +55,6 @@ const props = defineProps<{
     imageUploadLimits: ImageUploadLimits;
     /** Existing series to suggest; a new name creates a series. */
     seriesNames: string[];
-    /** Existing scenes to suggest; a new name creates a scene. */
-    sceneNames: string[];
 }>();
 
 setLayoutProps({
@@ -80,8 +75,6 @@ const detailsForm = useForm({
     price: (props.artPiece.price_cents / 100).toFixed(2),
     description: props.artPiece.description,
     series: props.artPiece.series ?? '',
-    scene: props.artPiece.scene ?? '',
-    scene_position: props.artPiece.scene_position?.toString() ?? '',
 });
 
 function startEditing(): void {
@@ -90,8 +83,6 @@ function startEditing(): void {
         price: (props.artPiece.price_cents / 100).toFixed(2),
         description: props.artPiece.description,
         series: props.artPiece.series ?? '',
-        scene: props.artPiece.scene ?? '',
-        scene_position: props.artPiece.scene_position?.toString() ?? '',
     });
     detailsForm.reset();
     detailsForm.clearErrors();
@@ -180,34 +171,6 @@ function changeStatus(status: string): void {
                     <InputError :message="detailsForm.errors.series" />
                 </div>
 
-                <div class="grid grid-cols-[1fr_7rem] gap-2">
-                    <div class="grid gap-2">
-                        <Label for="scene">Scene</Label>
-                        <SuggestInput
-                            id="scene"
-                            v-model="detailsForm.scene"
-                            :suggestions="sceneNames"
-                            placeholder="Optional: a storyboard"
-                        />
-                        <InputError :message="detailsForm.errors.scene" />
-                    </div>
-                    <div class="grid gap-2">
-                        <Label for="scene_position">Order</Label>
-                        <Input
-                            id="scene_position"
-                            v-model="detailsForm.scene_position"
-                            type="number"
-                            min="1"
-                            max="999"
-                            placeholder="Last"
-                            :disabled="detailsForm.scene.trim() === ''"
-                        />
-                        <InputError
-                            :message="detailsForm.errors.scene_position"
-                        />
-                    </div>
-                </div>
-
                 <div class="grid gap-2">
                     <Label for="description">Description</Label>
                     <textarea
@@ -237,9 +200,6 @@ function changeStatus(status: string): void {
                 <h1 class="text-xl font-semibold">{{ artPiece.name }}</h1>
                 <p class="text-muted-foreground text-sm">
                     {{ artPiece.series ?? 'No series' }}
-                    <template v-if="artPiece.scene">
-                        · {{ artPiece.scene }}, #{{ artPiece.scene_position }}
-                    </template>
                 </p>
                 <p class="text-lg">
                     ${{ (artPiece.price_cents / 100).toFixed(2) }}

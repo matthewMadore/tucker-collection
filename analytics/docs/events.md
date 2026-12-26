@@ -22,7 +22,7 @@ never updated. The pipeline reads it; nothing else does.
 | `art_piece_id`   | bigint, null        | The piece, when the event is about one.                                                                                     |
 | `image_id`       | bigint, null        | The photo, for `photo_view`.                                                                                                |
 | `image_position` | smallint, null      | Its position among the piece's photos (0 is the cover), stored because photos can be reordered later.                       |
-| `filter`         | text, null          | For `filter_used`: `all`, a series slug, `storyboards` or `sold`.                                                           |
+| `filter`         | text, null          | For `filter_used`: `all`, a series slug or `sold`.                                                                          |
 | `referrer_host`  | text, null          | Only the host, for example `www.ebay.com`; null for direct visits and for links within the site.                            |
 | `device_class`   | text                | `mobile`, `tablet` or `desktop`, worked out from the user agent when the event arrives. The user agent itself isn't stored. |
 | `is_bot`         | boolean             | True when the user agent matches a known crawler. Kept (not dropped) so bot traffic can be counted.                         |

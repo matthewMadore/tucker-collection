@@ -19,8 +19,6 @@ const props = defineProps<{
         status_label: string;
         cover_image_url: string | null;
         image_count: number;
-        /** The storyboard it belongs to, if any. */
-        scene_name?: string | null;
     };
 }>();
 
@@ -64,9 +62,6 @@ const priceLine = computed(() => {
                 {{ piece.image_count }}
                 {{ piece.image_count === 1 ? 'image' : 'images' }}
             </p>
-            <span v-if="piece.scene_name" class="sr-only">
-                From the {{ piece.scene_name }}
-            </span>
         </div>
     </Link>
 </template>

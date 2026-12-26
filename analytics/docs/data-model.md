@@ -73,12 +73,12 @@ One row per **version** of a piece. Each run snapshots the tracked
 columns of `public.art_pieces`; when they differ from the current
 version, that version is closed (`valid_to` set) and a new one opened.
 
-| Column                                                   | Notes           |
-| -------------------------------------------------------- | --------------- |
-| `piece_key`                                              | surrogate key   |
-| `piece_id`                                               | the store's id  |
-| `name`, `series_id`, `scene_id`, `price_cents`, `status` | tracked columns |
-| `valid_from`, `valid_to`, `is_current`                   |                 |
+| Column                                       | Notes           |
+| -------------------------------------------- | --------------- |
+| `piece_key`                                  | surrogate key   |
+| `piece_id`                                   | the store's id  |
+| `name`, `series_id`, `price_cents`, `status` | tracked columns |
+| `valid_from`, `valid_to`, `is_current`       |                 |
 
 Limitation: changes are seen at run time, so two changes within an hour
 become one version. That's fine for hourly reporting.

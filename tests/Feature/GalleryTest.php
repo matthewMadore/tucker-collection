@@ -2,7 +2,6 @@
 
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
-use App\Models\Scene;
 use App\Models\Series;
 
 test('the public gallery lists published and held pieces, not sold pieces or drafts', function () {
@@ -46,14 +45,10 @@ test('the Sold filter is offered only once something has sold', function () {
     $this->get(route('home'))->assertInertia(fn ($page) => $page->where('hasSold', true));
 });
 
-test('a series or storyboard with only sold pieces is not offered as a filter', function () {
-    $series = Series::factory()->create();
-    $scene = Scene::factory()->create();
-    ArtPiece::factory()->create(['status' => 'sold', 'series_id' => $series->id, 'scene_id' => $scene->id, 'scene_position' => 1]);
+test('a series with only sold pieces is not offered as a filter', function () {
+    ArtPiece::factory()->for(Series::factory())->create(['status' => 'sold']);
 
-    $this->get(route('home'))->assertInertia(fn ($page) => $page
-        ->has('seriesFilters', 0)
-        ->where('hasStoryboards', false));
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->has('seriesFilters', 0));
 });
 
 test('a sold piece still has its own page', function () {

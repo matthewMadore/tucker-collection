@@ -16,8 +16,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property ArtPieceStatus $status
  * @property ?int $series_id
- * @property ?int $scene_id
- * @property ?int $scene_position
  * @property ?CarbonImmutable $held_until
  */
 class ArtPiece extends Model
@@ -25,7 +23,7 @@ class ArtPiece extends Model
     /** @use HasFactory<ArtPieceFactory> */
     use HasFactory, TransitionsStatus;
 
-    protected $fillable = ['name', 'description', 'series_id', 'scene_id', 'scene_position', 'price_cents', 'currency', 'status', 'held_until'];
+    protected $fillable = ['name', 'description', 'series_id', 'price_cents', 'currency', 'status', 'held_until'];
 
     /**
      * @return array<string, string>
@@ -52,14 +50,6 @@ class ArtPiece extends Model
     public function series(): BelongsTo
     {
         return $this->belongsTo(Series::class);
-    }
-
-    /**
-     * @return BelongsTo<Scene, $this>
-     */
-    public function scene(): BelongsTo
-    {
-        return $this->belongsTo(Scene::class);
     }
 
     /**

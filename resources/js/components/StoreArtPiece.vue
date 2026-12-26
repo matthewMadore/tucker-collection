@@ -26,8 +26,6 @@ const props = defineProps<{
     limits: ImageUploadLimits;
     /** Existing series to suggest; a new name creates a series. */
     seriesNames: string[];
-    /** Existing scenes to suggest; a new name creates a scene. */
-    sceneNames: string[];
 }>();
 
 /**
@@ -64,8 +62,6 @@ const form = useForm({
     price: '',
     description: '',
     series: '',
-    scene: '',
-    scene_position: '',
     images: [] as File[],
     /**
      * How far each photo is turned clockwise (0, 90, 180 or 270), in the
@@ -305,32 +301,6 @@ function handleSubmit() {
                         placeholder="e.g. The Simpsons (or a new one)"
                     />
                     <InputError :message="form.errors.series" />
-                </div>
-
-                <div class="grid grid-cols-[1fr_7rem] gap-2">
-                    <div class="grid gap-2">
-                        <Label for="scene">Scene</Label>
-                        <SuggestInput
-                            id="scene"
-                            v-model="form.scene"
-                            :suggestions="sceneNames"
-                            placeholder="Optional: a storyboard"
-                        />
-                        <InputError :message="form.errors.scene" />
-                    </div>
-                    <div class="grid gap-2">
-                        <Label for="scene_position">Order</Label>
-                        <Input
-                            id="scene_position"
-                            v-model="form.scene_position"
-                            type="number"
-                            min="1"
-                            max="999"
-                            placeholder="Last"
-                            :disabled="form.scene.trim() === ''"
-                        />
-                        <InputError :message="form.errors.scene_position" />
-                    </div>
                 </div>
 
                 <div class="grid gap-2">

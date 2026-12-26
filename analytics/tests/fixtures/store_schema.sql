@@ -13,20 +13,12 @@ create table series (
     slug text not null unique
 );
 
-create table scenes (
-    id bigserial primary key,
-    name text not null,
-    slug text not null unique
-);
-
 create table art_pieces (
     id bigserial primary key,
     name text not null,
     price_cents integer not null,
     status text not null default 'draft',
-    series_id bigint references series on delete set null,
-    scene_id bigint references scenes on delete set null,
-    scene_position smallint
+    series_id bigint references series on delete set null
 );
 
 create table art_piece_images (

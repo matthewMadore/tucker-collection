@@ -6,7 +6,7 @@ use Illuminate\Support\Str;
 
 /**
  * For models the admin creates by typing a name in a piece form (a series,
- * a scene), with `name` and a unique `slug` column.
+ * like a series), with `name` and a unique `slug` column.
  */
 trait FindsOrCreatesByName
 {

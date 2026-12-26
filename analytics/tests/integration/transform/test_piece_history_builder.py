@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 from typing import Any
 
-from tests.helpers import NOON, insert_piece
+from tests.helpers import NOON, insert_piece, insert_series
 from tucker_analytics.models import HistoryChange
 from tucker_analytics.transform import PieceHistoryBuilder
 from tucker_analytics.types import Connection
@@ -69,12 +69,8 @@ def test_every_tracked_column_counts_as_a_change(conn: Connection) -> None:
     conn.execute("update public.art_pieces set name = 'Renamed' where id = %s", (piece,))
     assert builder.build(LATER).opened == 1
 
-    conn.execute("insert into public.scenes (name, slug) values ('Opening', 'opening')")
-    conn.execute(
-        """update public.art_pieces set scene_id = (select max(id) from public.scenes)
-           where id = %s""",
-        (piece,),
-    )
+    series = insert_series(conn, "The Simpsons")
+    conn.execute("update public.art_pieces set series_id = %s where id = %s", (series, piece))
     assert builder.build(LATER + timedelta(hours=1)).opened == 1
 
 

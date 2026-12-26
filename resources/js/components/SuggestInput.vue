@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * A text box that suggests existing names (a <datalist>) but accepts a new
- * one, for things the admin creates by typing, like a series or a scene.
+ * one, for things the admin creates by typing, like a series.
  * Empty means none.
  */
 import { Input } from '@/components/ui/input';

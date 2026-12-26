@@ -31,7 +31,6 @@ create table analytics.dim_piece (
     piece_id bigint not null,
     name text not null,
     series_id bigint,
-    scene_id bigint,
     price_cents integer not null,
     status text not null,
     row_hash text not null,                -- md5 of the tracked columns

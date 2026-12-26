@@ -58,7 +58,7 @@ class ArtPieceImage extends Model
     }
 
     /**
-     * The URL of the large copy, for the piece page and storyboard.
+     * The URL of the large copy, for the piece page.
      *
      * @return Attribute<string, never>
      */

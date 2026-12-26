@@ -290,7 +290,7 @@ phones decoded them, so every photo also gets two WebP copies:
 | Copy        | Longest side | Used for                               |
 | ----------- | ------------ | -------------------------------------- |
 | `thumbnail` | 1200 px      | Gallery squares, thumbnails, dashboard |
-| `large`     | 2000 px      | Piece page photo, storyboard drawings  |
+| `large`     | 2000 px      | Piece page photo                       |
 
 - Made right after the photo is stored, rotated or replaced
   ([ArtPieceImageFiles.php](../../app/Services/ArtPieceImageFiles.php)),

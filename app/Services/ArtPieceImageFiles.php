@@ -27,7 +27,7 @@ class ArtPieceImageFiles
     /**
      * The smaller copies made of every photo: name => longest side in pixels.
      * thumbnail fills a gallery square (a third of the page) on a sharp
-     * screen; large fills the piece page and the storyboard.
+     * screen; large fills the piece page.
      *
      * @var array<string, int>
      */
