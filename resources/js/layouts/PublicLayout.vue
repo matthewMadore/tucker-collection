@@ -2,7 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import AppLogo from '@/components/AppLogo.vue';
 import { Button } from '@/components/ui/button';
-import { about, contact, dashboard, home, login } from '@/routes';
+import { about, contact, dashboard, home, login, stats } from '@/routes';
 </script>
 
 <template>
@@ -38,6 +38,18 @@ import { about, contact, dashboard, home, login } from '@/routes';
                             "
                         >
                             Contact
+                        </Link>
+                    </Button>
+                    <Button as-child variant="ghost" size="sm">
+                        <Link
+                            :href="stats()"
+                            :aria-current="
+                                $page.component === 'gallery/Stats'
+                                    ? 'page'
+                                    : undefined
+                            "
+                        >
+                            Stats
                         </Link>
                     </Button>
                     <Button

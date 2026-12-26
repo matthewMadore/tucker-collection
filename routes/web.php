@@ -9,6 +9,7 @@ use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\SalesController;
+use App\Http\Controllers\StatsController;
 use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,7 @@ Route::get('contact', [ContactController::class, 'show'])->name('contact');
 Route::post('contact', [ContactController::class, 'store'])
     ->middleware('throttle:contact')
     ->name('contact.store');
+Route::get('stats', [StatsController::class, 'show'])->name('stats');
 // Analytics events from visitors' browsers (see AnalyticsEventController).
 Route::post('events', [AnalyticsEventController::class, 'store'])
     ->middleware('throttle:events')
@@ -43,6 +45,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('art-pieces/{artPiece}/images/{image}/rotate', [ArtPieceImageController::class, 'rotate'])->scopeBindings()->name('art-pieces.images.rotate');
     Route::delete('art-pieces/{artPiece}/images/{image}', [ArtPieceImageController::class, 'destroy'])->scopeBindings()->name('art-pieces.images.destroy');
     Route::get('messages', [ContactMessageController::class, 'index'])->name('messages.index');
+    Route::post('stats/refresh', [StatsController::class, 'refresh'])
+        ->middleware('throttle:analytics-refresh')
+        ->name('stats.refresh');
     Route::get('sales', [SalesController::class, 'index'])->name('sales.index');
     Route::post('sales/{order}/ship', [SalesController::class, 'ship'])->name('sales.ship');
     Route::post('sales/{order}/refund', [SalesController::class, 'refund'])->name('sales.refund');

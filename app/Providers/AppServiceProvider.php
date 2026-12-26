@@ -57,6 +57,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Analytics beacons: plenty for real browsing, too few to flood.
         RateLimiter::for('events', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+
+        // "Update analytics now": a run takes about a minute anyway.
+        RateLimiter::for('analytics-refresh', fn (Request $request) => Limit::perMinute(5)->by((string) $request->user()?->id));
     }
 
     /**
