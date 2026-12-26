@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from tucker_analytics.database import require_row
+from tucker_analytics.extract import EventExtractor
 from tucker_analytics.types import Connection
 
 NOON = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
@@ -55,3 +56,14 @@ def run_row(conn: Connection, run_id: int) -> dict[str, Any]:
     return require_row(
         conn.execute("select * from public.pipeline_runs where id = %s", (run_id,)).fetchone()
     )
+
+
+def stage(conn: Connection) -> None:
+    """Copy every event into staging, as a run's extract would."""
+    EventExtractor(conn).extract(run_id=1, after=0)
+
+
+def staged(conn: Connection) -> dict[int, dict[str, Any]]:
+    """Return the staged events by event id."""
+    rows = conn.execute("select * from analytics.stg_events order by event_id").fetchall()
+    return {row["event_id"]: row for row in rows}
