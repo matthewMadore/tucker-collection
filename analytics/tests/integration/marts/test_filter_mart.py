@@ -1,0 +1,20 @@
+"""Tests for tucker_analytics.marts.filter_mart."""
+
+from tests.helpers import build_mart, insert_event, insert_series
+from tucker_analytics.marts import FilterMart
+from tucker_analytics.types import Connection
+
+
+def test_uses_per_filter_with_readable_labels(conn: Connection) -> None:
+    insert_series(conn, "The Simpsons", "the-simpsons")
+    for value in ("all", "sold", "the-simpsons", "the-simpsons", "gone-series"):
+        insert_event(conn, event_type="filter_used", filter=value)
+
+    rows = build_mart(conn, FilterMart())
+
+    assert {row["label"]: row["uses"] for row in rows} == {
+        "All": 1,
+        "Sold": 1,
+        "The Simpsons": 2,
+        "gone-series": 1,
+    }
