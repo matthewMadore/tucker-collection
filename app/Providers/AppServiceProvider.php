@@ -54,6 +54,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(3)->by($request->ip()),
             Limit::perDay(20)->by($request->ip()),
         ]);
+
+        // Analytics beacons: plenty for real browsing, too few to flood.
+        RateLimiter::for('events', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
     }
 
     /**

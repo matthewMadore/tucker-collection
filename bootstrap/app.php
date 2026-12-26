@@ -19,7 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance']);
 
         // Stripe can't send a CSRF token; the webhook verifies Stripe's signature instead.
-        $middleware->validateCsrfTokens(except: ['stripe/webhook']);
+        // Analytics beacons can't either; they only accept anonymous, validated events.
+        $middleware->validateCsrfTokens(except: ['stripe/webhook', 'events']);
 
         $middleware->web(append: [
             AddSecurityHeaders::class,

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnalyticsEventController;
 use App\Http\Controllers\ArtPieceController;
 use App\Http\Controllers\ArtPieceImageController;
 use App\Http\Controllers\CheckoutController;
@@ -18,6 +19,10 @@ Route::get('contact', [ContactController::class, 'show'])->name('contact');
 Route::post('contact', [ContactController::class, 'store'])
     ->middleware('throttle:contact')
     ->name('contact.store');
+// Analytics events from visitors' browsers (see AnalyticsEventController).
+Route::post('events', [AnalyticsEventController::class, 'store'])
+    ->middleware('throttle:events')
+    ->name('events.store');
 Route::post('art/{artPiece}/checkout', [CheckoutController::class, 'store'])
     ->middleware('throttle:checkout')
     ->name('checkout.store');
