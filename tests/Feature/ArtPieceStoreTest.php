@@ -2,6 +2,7 @@
 
 use App\Models\ArtPiece;
 use App\Models\User;
+use App\Services\ArtPieceImageFiles;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -161,6 +162,8 @@ test('invalid art piece input is rejected with validation errors', function (arr
     'svg image' => [['images' => [UploadedFile::fake()->create('logo.svg', 1, 'image/svg+xml')]], 'images.0'],
     'image over 10 MB' => [['images' => [UploadedFile::fake()->image('huge.jpg')->size(10 * 1024 + 1)]], 'images.0'],
     'more than 19 images' => [['images' => array_fill(0, 20, UploadedFile::fake()->image('a.jpg'))], 'images'],
+    'rotation that is not a quarter turn' => [['rotations' => [45]], 'rotations.0'],
+    'rotation that is not a number' => [['rotations' => ['left']], 'rotations.0'],
 ]);
 
 /**
@@ -199,4 +202,52 @@ test('uploaded photos lose their GPS location and other metadata, but keep their
     expect($exif)->not->toHaveKey('GPSLatitude')
         ->and($exif)->not->toHaveKey('Orientation')
         ->and([$width, $height])->toBe([20, 40]);
+});
+
+test('photos turned in the upload dialog are saved turned, with turned copies', function () {
+    Storage::fake('public');
+    $this->actingAs(User::factory()->create());
+
+    $this->post('/art-pieces', [
+        'name' => 'Sideways Owl',
+        'price' => '10',
+        'images' => [
+            UploadedFile::fake()->image('turned.jpg', 400, 300),
+            UploadedFile::fake()->image('upside-down.jpg', 400, 300),
+            UploadedFile::fake()->image('as-is.jpg', 400, 300),
+        ],
+        'rotations' => [90, 180, 0],
+    ])->assertSessionHasNoErrors();
+
+    $disk = Storage::disk('public');
+    $size = fn (string $path): array => array_slice(getimagesizefromstring($disk->get($path)), 0, 2);
+    $paths = ArtPiece::sole()->images()->orderBy('position')->pluck('path');
+
+    expect($size($paths[0]))->toBe([300, 400])
+        ->and($size(ArtPieceImageFiles::sizedPath($paths[0], 'thumbnail')))->toBe([300, 400])
+        ->and($size($paths[1]))->toBe([400, 300])
+        ->and($size($paths[2]))->toBe([400, 300]);
+});
+
+test('a photo turned clockwise keeps its corners in the right place', function () {
+    Storage::fake('public');
+    $this->actingAs(User::factory()->create());
+    // 40×20, white, with a red top-left corner, to tell which way it turned.
+    $marked = new Imagick;
+    $marked->newImage(40, 20, new ImagickPixel('white'));
+    $corner = new Imagick;
+    $corner->newImage(5, 5, new ImagickPixel('red'));
+    $marked->compositeImage($corner, Imagick::COMPOSITE_OVER, 0, 0);
+    $marked->setImageFormat('png');
+    $file = UploadedFile::fake()->createWithContent('marked.png', $marked->getImageBlob());
+
+    $this->post('/art-pieces', ['name' => 'Marked', 'price' => '10', 'images' => [$file], 'rotations' => [90]])
+        ->assertSessionHasNoErrors();
+
+    $saved = new Imagick;
+    $saved->readImageBlob(Storage::disk('public')->get(ArtPiece::sole()->images()->sole()->path));
+    // Clockwise: the top-left corner moves to the top-right.
+    expect([$saved->getImageWidth(), $saved->getImageHeight()])->toBe([20, 40])
+        ->and($saved->getImagePixelColor(18, 1)->getColorAsString())->toBe('srgb(255,0,0)')
+        ->and($saved->getImagePixelColor(1, 1)->getColorAsString())->toBe('srgb(255,255,255)');
 });

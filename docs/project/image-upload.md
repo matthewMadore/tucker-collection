@@ -21,6 +21,12 @@ are shown on the public site; see [public-gallery.md](public-gallery.md).
   skipped and why (for the total, it also shows how much space is left).
   When either the count or the total is reached, the drop zone is
   disabled. Server-side validation still applies to every request.
+- Each preview has **↺ Left / Right ↻** buttons to turn the photo before
+  saving. The preview turns right away; the form sends `rotations[i]`
+  (0, 90, 180 or 270, clockwise) with `images[i]`, and the server turns the
+  photo while stripping its metadata (one re-encode, full quality, color
+  profile kept), so the stored photo and its smaller copies are already
+  upright.
 - Each preview shows the file name, type and size (e.g.
   "JPEG · 4.2 MB").
 - A summary shows both limits and a meter: "3 of 19 images · 14.2 MB

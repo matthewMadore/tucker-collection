@@ -45,13 +45,15 @@ class ArtPieceImageFiles
     }
 
     /**
-     * Strip the upload's metadata, then store it and its smaller copies.
+     * Strip the upload's metadata, turn it $degrees clockwise (0, 90, 180 or
+     * 270; chosen in the upload dialog), then store it and its smaller
+     * copies.
      *
      * @return string the path on the disk
      */
-    public function store(UploadedFile $image): string
+    public function store(UploadedFile $image, int $degrees = 0): string
     {
-        $this->stripMetadata($image);
+        $this->stripMetadata($image, $degrees);
 
         $path = $image->store(self::DIRECTORY, ArtPieceImage::DISK);
 
@@ -190,15 +192,23 @@ class ArtPieceImageFiles
      * location they were taken at (home), plus device details. Rewrites the
      * upload without it. The rotation tag goes too, so the rotation is applied
      * to the pixels first; the color profile is kept, so wide-gamut (Display
-     * P3) phone photos of art don't come out washed out.
+     * P3) phone photos of art don't come out washed out. Then the chosen
+     * extra turn is applied, in the same pass, so the file is only
+     * re-encoded once.
      */
-    private function stripMetadata(UploadedFile $image): void
+    private function stripMetadata(UploadedFile $image, int $degrees = 0): void
     {
         $imagick = new Imagick($image->getRealPath());
         $colorProfile = $imagick->getImageProfiles('icc')['icc'] ?? null;
 
         $imagick->autoOrient();
         $imagick->stripImage();
+
+        if ($degrees % 360 !== 0) {
+            $imagick->rotateImage(new ImagickPixel('none'), $degrees);
+            // Reset the virtual canvas, or some formats keep the old offset.
+            $imagick->setImagePage(0, 0, 0, 0);
+        }
 
         if ($colorProfile !== null) {
             $imagick->profileImage('icc', $colorProfile);

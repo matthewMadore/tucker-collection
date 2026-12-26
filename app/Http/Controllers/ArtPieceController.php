@@ -131,9 +131,12 @@ class ArtPieceController extends Controller
         /** @var list<string> $storedPaths */
         $storedPaths = [];
 
+        /** @var array<int, int> $rotations */
+        $rotations = array_values($validated['rotations'] ?? []);
+
         try {
-            foreach ($uploadedImages as $image) {
-                $storedPaths[] = $files->store($image);
+            foreach ($uploadedImages as $index => $image) {
+                $storedPaths[] = $files->store($image, (int) ($rotations[$index] ?? 0));
             }
 
             DB::transaction(function () use ($validated, $storedPaths) {

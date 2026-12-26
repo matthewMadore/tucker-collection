@@ -6,6 +6,7 @@ use App\Concerns\ArtPieceValidationRules;
 use App\Rules\MaxTotalFileSize;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 
 class StoreArtPieceRequest extends FormRequest
@@ -41,7 +42,9 @@ class StoreArtPieceRequest extends FormRequest
      * Get the validation rules that apply to the request.
      *
      * Price arrives in dollars (e.g. "49.99"); the controller converts it to cents.
-     * Images arrive as uploaded files, in display order.
+     * Images arrive as uploaded files, in display order. rotations[i] is how
+     * far to turn images[i] clockwise before saving (set in the upload
+     * dialog's preview); missing means no turn.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -54,6 +57,8 @@ class StoreArtPieceRequest extends FormRequest
                 'required',
                 File::types(self::ACCEPTED_IMAGE_EXTENSIONS)->max(self::MAX_IMAGE_KILOBYTES),
             ],
+            'rotations' => ['nullable', 'array', 'max:'.self::MAX_IMAGES],
+            'rotations.*' => ['integer', Rule::in([0, 90, 180, 270])],
         ];
     }
 

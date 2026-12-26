@@ -67,6 +67,11 @@ const form = useForm({
     scene: '',
     scene_position: '',
     images: [] as File[],
+    /**
+     * How far each photo is turned clockwise (0, 90, 180 or 270), in the
+     * same order as images; the server turns the photo before saving it.
+     */
+    rotations: [] as number[],
 });
 
 /**
@@ -166,6 +171,7 @@ function addFiles(fileList: FileList | null) {
             );
         } else {
             form.images.push(file);
+            form.rotations.push(0);
             previewUrls.value.push(URL.createObjectURL(file));
         }
     }
@@ -209,10 +215,18 @@ function removeImage(index: number) {
     URL.revokeObjectURL(previewUrls.value[index]);
     previewUrls.value.splice(index, 1);
     form.images.splice(index, 1);
+    form.rotations.splice(index, 1);
     rejectionNotices.value = [];
 
     // Errors are keyed by index ("images.2"), which shift after a removal.
     form.clearErrors();
+}
+
+/**
+ * A quarter turn of one photo: 90 is clockwise (right), -90 left.
+ */
+function rotateImage(index: number, degrees: 90 | -90) {
+    form.rotations[index] = (form.rotations[index] + degrees + 360) % 360;
 }
 
 function clearImages() {
@@ -433,11 +447,16 @@ function handleSubmit() {
                             :key="previewUrls[index]"
                             class="grid gap-1"
                         >
-                            <div class="relative">
+                            <div class="relative overflow-hidden rounded-md">
+                                <!-- Shows the turn that will be saved. -->
                                 <img
                                     :src="previewUrls[index]"
                                     :alt="image.name"
-                                    class="aspect-square w-full rounded-md object-cover"
+                                    data-test="upload-preview"
+                                    class="aspect-square w-full object-cover transition-transform"
+                                    :style="{
+                                        transform: `rotate(${form.rotations[index]}deg)`,
+                                    }"
                                 />
                                 <button
                                     type="button"
@@ -447,6 +466,28 @@ function handleSubmit() {
                                 >
                                     ✕
                                 </button>
+                            </div>
+                            <div class="flex gap-1">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    class="h-7 flex-1 px-1 text-xs"
+                                    :aria-label="`Rotate ${image.name} left`"
+                                    @click="rotateImage(index, -90)"
+                                >
+                                    ↺ Left
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    class="h-7 flex-1 px-1 text-xs"
+                                    :aria-label="`Rotate ${image.name} right`"
+                                    @click="rotateImage(index, 90)"
+                                >
+                                    Right ↻
+                                </Button>
                             </div>
                             <p
                                 class="text-muted-foreground truncate text-xs"
