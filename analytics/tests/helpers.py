@@ -7,7 +7,7 @@ from typing import Any
 from tucker_analytics.database import require_row
 from tucker_analytics.extract import EventExtractor
 from tucker_analytics.marts import ALL_MARTS, BUILD_PREFIX, Mart, MartBuilder
-from tucker_analytics.models import CheckContext, MartWindow
+from tucker_analytics.models import CheckContext, MartWindow, PipelineRun
 from tucker_analytics.transform import (
     BotFilter,
     DateDimensionBuilder,
@@ -142,3 +142,17 @@ def build_all(conn: Connection) -> None:
     """Load the facts and build every mart, ready for the checks."""
     load_facts(conn)
     MartBuilder(conn).build(ALL_MARTS, WINDOW)
+
+
+def go_live(conn: Connection) -> None:
+    """Build every mart and rename the build tables to live names."""
+    build_all(conn)
+    for mart in ALL_MARTS:
+        conn.execute(f"drop table if exists analytics.{mart.name}")
+        conn.execute(f"alter table analytics.{BUILD_PREFIX}{mart.name} rename to {mart.name}")
+
+
+def running_run(conn: Connection, **columns: Any) -> PipelineRun:
+    """Insert a running run, as if the worker had claimed it."""
+    run_id = insert_run(conn, status="running", started_at=NOON, **columns)
+    return PipelineRun.from_row(run_row(conn, run_id))
