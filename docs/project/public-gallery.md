@@ -39,8 +39,8 @@ accounts are created from the command line.
   top of every public page. It's separate from selling, so it can stay up
   while checkout is tested; set `SHOP_UNDER_CONSTRUCTION=false` on launch
   day.
-- **Public gallery:** published, held and sold pieces in a **shuffled
-  order**, loaded 24 at a time with endless scroll (below), on a white page
+- **Public gallery:** published and held pieces in a **shuffled order**
+  (sold pieces only appear under the **Sold** filter), loaded 24 at a time with endless scroll (below), on a white page
   with a faint paper grain (`bg-paper` in [app.css](../../resources/css/app.css)).
   The public pages always stay white: [PublicLayout](../../resources/js/layouts/PublicLayout.vue)
   is wrapped in `.always-light`, which re-applies the light colors and turns
@@ -69,11 +69,13 @@ accounts are created from the command line.
   one after another, in scene order and never shuffled among themselves,
   the same size as the other pieces.
 - **Filter:** one **Filter** button opens a menu. It sits on its own row
-  at the top right, above the art (never over a piece). The menu: **All**, one item per series that has public pieces
-  (alphabetically), then **Storyboards** (only pieces in a scene; shown
-  once any are public). A new series appears
+  at the top right, above the art (never over a piece). The menu: **All**, one item per series with pieces in the
+  gallery (alphabetically), then **Storyboards** (only pieces in a scene;
+  shown once any are in the gallery), then **Sold** (only sold pieces, most
+  recently sold first, not shuffled; shown once anything has sold). A sold
+  piece's own page still works and says "Sold". A new series appears
   automatically once one of its pieces is published. Items link to
-  `/?series=<slug>` or `/?show=storyboards`, so a filtered gallery has its
+  `/?series=<slug>`, `/?show=storyboards` or `/?show=sold`, so a filtered gallery has its
   own address; the button shows the current choice. Unknown values show
   everything.
 - **Endless scroll:** there are no page links. The gallery prop is an

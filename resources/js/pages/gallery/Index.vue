@@ -35,22 +35,37 @@ const props = defineProps<{
     selectedSeries: string | null;
     /** Whether only storyboard (scene) pieces are shown. */
     storyboardsOnly: boolean;
+    /** Whether only sold pieces are shown (the main gallery hides them). */
+    soldOnly: boolean;
     /** Whether there are public storyboards, to offer the filter. */
     hasStoryboards: boolean;
+    /** Whether anything has sold, to offer the Sold filter. */
+    hasSold: boolean;
     /** The shuffle's seed, sent back when loading more. */
     seed: number;
 }>();
 
-const filterLabel = computed(() =>
-    props.storyboardsOnly
-        ? 'Storyboards'
-        : (props.seriesFilters.find(
-              (filter) => filter.value === props.selectedSeries,
-          )?.label ?? null),
-);
+const filterLabel = computed(() => {
+    if (props.soldOnly) {
+        return 'Sold';
+    }
+
+    if (props.storyboardsOnly) {
+        return 'Storyboards';
+    }
+
+    return (
+        props.seriesFilters.find(
+            (filter) => filter.value === props.selectedSeries,
+        )?.label ?? null
+    );
+});
 
 const showingAll = computed(
-    () => props.selectedSeries === null && !props.storyboardsOnly,
+    () =>
+        props.selectedSeries === null &&
+        !props.storyboardsOnly &&
+        !props.soldOnly,
 );
 </script>
 
@@ -119,6 +134,16 @@ const showingAll = computed(
                             :class="{ 'font-semibold': storyboardsOnly }"
                         >
                             Storyboards
+                        </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem v-if="hasSold" as-child>
+                        <Link
+                            :href="home({ query: { show: 'sold' } })"
+                            class="w-full cursor-pointer"
+                            :aria-current="soldOnly ? 'page' : undefined"
+                            :class="{ 'font-semibold': soldOnly }"
+                        >
+                            Sold
                         </Link>
                     </DropdownMenuItem>
                 </DropdownMenuContent>

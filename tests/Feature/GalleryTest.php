@@ -2,21 +2,66 @@
 
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
+use App\Models\Scene;
+use App\Models\Series;
 
-test('the public gallery lists published, held and sold pieces, but not drafts', function () {
+test('the public gallery lists published and held pieces, not sold pieces or drafts', function () {
     $published = ArtPiece::factory()->create(['name' => 'Published', 'status' => 'published']);
     ArtPiece::factory()->create(['name' => 'Draft', 'status' => 'draft']);
     $held = ArtPiece::factory()->create(['name' => 'Held', 'status' => 'held']);
-    $sold = ArtPiece::factory()->create(['name' => 'Sold', 'status' => 'sold']);
+    ArtPiece::factory()->create(['name' => 'Sold', 'status' => 'sold']);
 
     $cards = collect($this->get(route('home'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('gallery/Index')->has('artPieces.data', 3))
+        ->assertInertia(fn ($page) => $page->component('gallery/Index')->has('artPieces.data', 2))
         ->viewData('page')['props']['artPieces']['data'])->keyBy('id');
 
-    expect($cards->keys()->sort()->values()->all())->toBe([$published->id, $held->id, $sold->id])
-        ->and($cards[$sold->id]['status_label'])->toBe('Sold')
+    expect($cards->keys()->sort()->values()->all())->toBe([$published->id, $held->id])
         ->and($cards[$held->id]['status_label'])->toBe('On hold');
+});
+
+test('the Sold filter lists only sold pieces, most recently sold first', function () {
+    ArtPiece::factory()->create(['status' => 'published']);
+    ArtPiece::factory()->create(['status' => 'draft']);
+    $soldEarlier = ArtPiece::factory()->create(['status' => 'sold', 'updated_at' => now()->subDays(3)]);
+    $soldLater = ArtPiece::factory()->create(['status' => 'sold', 'updated_at' => now()->subDay()]);
+
+    $this->get(route('home', ['show' => 'sold']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('soldOnly', true)
+            ->has('artPieces.data', 2)
+            ->where('artPieces.data.0.id', $soldLater->id)
+            ->where('artPieces.data.0.status_label', 'Sold')
+            ->where('artPieces.data.1.id', $soldEarlier->id));
+});
+
+test('the Sold filter is offered only once something has sold', function () {
+    ArtPiece::factory()->create(['status' => 'published']);
+
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where('hasSold', false)->where('soldOnly', false));
+
+    ArtPiece::factory()->create(['status' => 'sold']);
+
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where('hasSold', true));
+});
+
+test('a series or storyboard with only sold pieces is not offered as a filter', function () {
+    $series = Series::factory()->create();
+    $scene = Scene::factory()->create();
+    ArtPiece::factory()->create(['status' => 'sold', 'series_id' => $series->id, 'scene_id' => $scene->id, 'scene_position' => 1]);
+
+    $this->get(route('home'))->assertInertia(fn ($page) => $page
+        ->has('seriesFilters', 0)
+        ->where('hasStoryboards', false));
+});
+
+test('a sold piece still has its own page', function () {
+    $sold = ArtPiece::factory()->create(['status' => 'sold']);
+
+    $this->get(route('gallery.show', $sold))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('artPiece.status_label', 'Sold'));
 });
 
 test('a gallery card uses the first image by position as its cover and counts the photos', function () {

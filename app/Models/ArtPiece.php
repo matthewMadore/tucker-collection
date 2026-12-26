@@ -91,4 +91,16 @@ class ArtPiece extends Model
     {
         $query->whereIn('status', ArtPieceStatus::publicCases());
     }
+
+    /**
+     * Pieces in the main gallery: for sale, or held while someone checks
+     * out. Sold pieces have their own Sold filter instead.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function inGallery(Builder $query): void
+    {
+        $query->whereIn('status', [ArtPieceStatus::Published->value, ArtPieceStatus::Held->value]);
+    }
 }
