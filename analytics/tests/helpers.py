@@ -1,0 +1,57 @@
+"""Rows for the store's tables, for tests."""
+
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from tucker_analytics.database import require_row
+from tucker_analytics.types import Connection
+
+NOON = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+"""A fixed moment, so tests don't depend on the clock."""
+
+
+def insert_event(conn: Connection, **columns: Any) -> int:
+    """Insert one event (by default, a desktop page view at noon)."""
+    values: dict[str, Any] = {
+        "event_uuid": uuid.uuid4(),
+        "event_type": "page_view",
+        "occurred_at": NOON,
+        "visitor_id": uuid.uuid4(),
+        "path": "/",
+        "device_class": "desktop",
+        "is_bot": False,
+        **columns,
+    }
+    names = ", ".join(values)
+    placeholders = ", ".join(f"%({name})s" for name in values)
+    row = conn.execute(
+        f"insert into public.events ({names}) values ({placeholders}) returning id", values
+    ).fetchone()
+    event_id: int = require_row(row)["id"]
+    return event_id
+
+
+def insert_run(conn: Connection, **columns: Any) -> int:
+    """Insert a pipeline run (a requested, scheduled one by default)."""
+    values: dict[str, Any] = {
+        "trigger": "schedule",
+        "status": "requested",
+        "requested_at": NOON,
+        **columns,
+    }
+    names = ", ".join(values)
+    placeholders = ", ".join(f"%({name})s" for name in values)
+    row = conn.execute(
+        f"insert into public.pipeline_runs ({names}) values ({placeholders}) returning id",
+        values,
+    ).fetchone()
+    run_id: int = require_row(row)["id"]
+    return run_id
+
+
+def run_row(conn: Connection, run_id: int) -> dict[str, Any]:
+    """Return a pipeline_runs row."""
+    return require_row(
+        conn.execute("select * from public.pipeline_runs where id = %s", (run_id,)).fetchone()
+    )
