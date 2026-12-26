@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [GalleryController::class, 'index'])->name('home');
 Route::get('art/{artPiece}', [GalleryController::class, 'show'])->name('gallery.show');
+Route::inertia('about', 'gallery/About')->name('about');
 Route::post('art/{artPiece}/checkout', [CheckoutController::class, 'store'])
     ->middleware('throttle:checkout')
     ->name('checkout.store');

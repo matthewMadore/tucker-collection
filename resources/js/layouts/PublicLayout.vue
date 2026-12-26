@@ -2,7 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import AppLogo from '@/components/AppLogo.vue';
 import { Button } from '@/components/ui/button';
-import { dashboard, home, login } from '@/routes';
+import { about, dashboard, home, login } from '@/routes';
 </script>
 
 <template>
@@ -15,17 +15,31 @@ import { dashboard, home, login } from '@/routes';
                 <Link :href="home()" class="flex items-center gap-x-2">
                     <AppLogo />
                 </Link>
-                <Button
-                    v-if="$page.props.auth.user"
-                    as-child
-                    variant="outline"
-                    size="sm"
-                >
-                    <Link :href="dashboard()">Dashboard</Link>
-                </Button>
-                <Button v-else as-child variant="ghost" size="sm">
-                    <Link :href="login()">Log in</Link>
-                </Button>
+                <nav class="flex items-center gap-1" aria-label="Site">
+                    <Button as-child variant="ghost" size="sm">
+                        <Link
+                            :href="about()"
+                            :aria-current="
+                                $page.component === 'gallery/About'
+                                    ? 'page'
+                                    : undefined
+                            "
+                        >
+                            About
+                        </Link>
+                    </Button>
+                    <Button
+                        v-if="$page.props.auth.user"
+                        as-child
+                        variant="outline"
+                        size="sm"
+                    >
+                        <Link :href="dashboard()">Dashboard</Link>
+                    </Button>
+                    <Button v-else as-child variant="ghost" size="sm">
+                        <Link :href="login()">Log in</Link>
+                    </Button>
+                </nav>
             </div>
         </header>
         <p

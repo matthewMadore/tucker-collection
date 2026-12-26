@@ -144,3 +144,9 @@ test('in gallery-only mode, prices still show and the site says nothing is for s
             ->where('shopEnabled', false)
             ->where('artPiece.price_cents', 4999));
 });
+
+test('anyone can read the about page', function () {
+    $this->get(route('about'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('gallery/About'));
+});
