@@ -123,6 +123,38 @@ docker compose -f compose.prod.yaml ps
 - `--force` is required to migrate when `APP_ENV=production`
 - The queue restarted until the migration created its `jobs` table
 
+## Automatic deploys (CD)
+
+A push to `main` deploys itself once CI passes: the `deploy` job in
+[tests.yml](../../.github/workflows/tests.yml) runs after the `ci` job.
+
+```
+git push → CI (lint, types, tests) → ✅ → GitHub logs in to AWS (OIDC)
+        → AWS Systems Manager runs on the server:
+          git pull --ff-only && ./scripts/deploy.sh
+          (rebuild, restart, migrate, photo copies, prune old images)
+        → GitHub checks https://thetuckercollection.com/up
+```
+
+- **No AWS keys in GitHub.** GitHub gets a short-lived token per run. The
+  IAM role `tucker-collection-github-deploy` trusts only
+  `repo:matthewMadore/tucker-collection:ref:refs/heads/main`, and its one
+  inline policy allows `ssm:SendCommand` only on this instance with the
+  `AWS-RunShellScript` document (plus reading the result).
+- **No SSH.** The server's `amazon-ssm-agent` (preinstalled on Ubuntu)
+  runs the command; the instance role `tucker-collection-ec2-ssm`
+  (`AmazonSSMManagedInstanceCore`) lets it talk to Systems Manager.
+- **GitHub settings** (Settings → Secrets and variables → Actions →
+  Variables; none are secret): `AWS_DEPLOY_ROLE_ARN`, `AWS_REGION`
+  (`us-east-2`), `EC2_INSTANCE_ID`.
+- One deploy at a time (`concurrency`); a failed deploy fails the job, and
+  the log shows the server's output.
+- Requires the AWS paid plan with advanced features (IAM identity
+  providers and Systems Manager aren't on the free plan).
+- Later: build the image in GitHub, push it to ECR, and have the server
+  only pull it, so builds stop needing the server's memory (then a
+  t3.micro may be enough).
+
 ## Day-to-day commands (Server)
 
 ```bash
@@ -131,13 +163,8 @@ docker compose -f compose.prod.yaml ps                    # what's running
 docker compose -f compose.prod.yaml logs app --tail 50    # recent errors
 docker compose -f compose.prod.yaml exec -it app php artisan app:create-user
 
-# Deploy a change pushed to GitHub
-git pull
-docker compose -f compose.prod.yaml up -d --build
-docker compose -f compose.prod.yaml exec app php artisan migrate --force
-
-# Once, after the deploy that added photo copies (safe to rerun)
-docker compose -f compose.prod.yaml exec app php artisan app:make-photo-sizes
+# Deploy by hand (normally automatic, see above)
+git pull --ff-only && ./scripts/deploy.sh
 ```
 
 ## Trade-offs
