@@ -73,12 +73,16 @@ One row per **version** of a piece. Each run snapshots the tracked
 columns of `public.art_pieces`; when they differ from the current
 version, that version is closed (`valid_to` set) and a new one opened.
 
-| Column                                       | Notes           |
-| -------------------------------------------- | --------------- |
-| `piece_key`                                  | surrogate key   |
-| `piece_id`                                   | the store's id  |
-| `name`, `series_id`, `price_cents`, `status` | tracked columns |
-| `valid_from`, `valid_to`, `is_current`       |                 |
+| Column                                                           | Notes           |
+| ---------------------------------------------------------------- | --------------- |
+| `piece_key`                                                      | surrogate key   |
+| `piece_id`                                                       | the store's id  |
+| `name`, `series_id`, `price_cents`, `status`, `gallery_position` | tracked columns |
+| `valid_from`, `valid_to`, `is_current`                           |                 |
+
+Tracking the gallery rank means every rank change is a new version,
+so a fact keeps the rank its piece had when it happened: "did moving
+a piece to #1 get it more views?" is a join, not a guess.
 
 Limitation: changes are seen at run time, so two changes within an hour
 become one version. That's fine for hourly reporting.

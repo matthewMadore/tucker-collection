@@ -50,7 +50,7 @@ accounts are created from the command line.
   top of every public page. It's separate from selling, so it can stay up
   while checkout is tested; set `SHOP_UNDER_CONSTRUCTION=false` on launch
   day.
-- **Public gallery:** published and held pieces in a **shuffled order**
+- **Public gallery:** published and held pieces in the **admin's ranking**
   (sold pieces only appear under the **Sold** filter), loaded 24 at a time with endless scroll (below), on a white page
   with a faint paper grain (`bg-paper` in [app.css](../../resources/css/app.css)).
   The public pages always stay white: [PublicLayout](../../resources/js/layouts/PublicLayout.vue)
@@ -62,10 +62,18 @@ accounts are created from the command line.
   price or status label; those are on the piece's page. The card carries
   them as screen-reader-only text. Held and sold pieces stay in the gallery
   so it shows the full body of work.
-- **Shuffle:** the order comes from a seed. Each visit gets a new one (kept
-  below 2^31, so JavaScript sends it back exactly), and the page passes it
-  back when loading more, so later batches continue the same order with no
-  repeats. Pieces are sorted by `md5('<id>:<seed>')`.
+- **Gallery ranking:** each card on the admin dashboard has a **Gallery
+  rank** box. Typing 2 and pressing **Move** puts the piece at #2, and the
+  pieces from #2 on move down one; a number past the end puts it last
+  among the ranked pieces; an empty box unranks it. Ranks stay 1, 2, 3...
+  with no gaps (removing or deleting a ranked piece closes its place up).
+  Ranked pieces show first, then unranked ones, newest first, so a new
+  upload appears right after the ranked ones. The dashboard lists pieces
+  in the same order and shows each rank (#2) on the photo. Moves are
+  serialized with a Postgres advisory lock, a deferred unique constraint
+  guarantees no two pieces share a rank, and reranking doesn't change
+  `updated_at` (the Sold list sorts by it)
+  ([ArtPiece::moveToGalleryPosition()](../../app/Models/ArtPiece.php)).
 - **Series:** the show a piece comes from ([Series](../../app/Models/Series.php),
   e.g. The Simpsons). In the add and edit forms, **Series** is a text box
   that suggests existing series; typing a new name creates one on save.
@@ -83,7 +91,7 @@ accounts are created from the command line.
   Inertia scroll prop (`Inertia::scroll()` in
   [GalleryController](../../app/Http/Controllers/GalleryController.php));
   `<InfiniteScroll>` loads the next 24 as the visitor nears the bottom and
-  appends them, keeping the filter and seed, with a spinner while loading.
+  appends them, keeping the filter, with a spinner while loading.
   The address bar doesn't change while scrolling.
 - **Cards:** the same cards and grid as the admin dashboard (one per row on
   phones, three across from tablets up, the same page width), with the

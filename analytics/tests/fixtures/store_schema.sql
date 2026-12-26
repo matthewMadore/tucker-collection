@@ -18,7 +18,8 @@ create table art_pieces (
     name text not null,
     price_cents integer not null,
     status text not null default 'draft',
-    series_id bigint references series on delete set null
+    series_id bigint references series on delete set null,
+    gallery_position integer
 );
 
 create table art_piece_images (

@@ -127,27 +127,15 @@ test('deleting a series leaves its pieces without one', function () {
     expect($piece->fresh()->series_id)->toBeNull();
 });
 
-test('the gallery is shuffled by a seed, the same seed giving the same order', function () {
-    $pieces = ArtPiece::factory()->count(12)->create(['status' => 'published']);
-    $order = fn (int $seed) => $this->get(route('home', ['seed' => $seed]))
-        ->viewData('page')['props']['artPieces']['data'];
+test('the gallery shows ranked pieces first, then the rest newest first', function () {
+    $older = ArtPiece::factory()->create(['status' => 'published']);
+    $newer = ArtPiece::factory()->create(['status' => 'published']);
+    $second = ArtPiece::factory()->create(['status' => 'published', 'gallery_position' => 2]);
+    $first = ArtPiece::factory()->create(['status' => 'published', 'gallery_position' => 1]);
 
-    $first = collect($order(111))->pluck('id')->all();
+    $order = collect($this->get(route('home'))->viewData('page')['props']['artPieces']['data'])->pluck('id')->all();
 
-    expect($first)->toHaveCount(12)
-        ->and(collect($first)->sort()->values()->all())->toBe($pieces->pluck('id')->sort()->values()->all())
-        ->and(collect($order(111))->pluck('id')->all())->toBe($first)
-        ->and(collect($order(222))->pluck('id')->all())->not->toBe($first);
-});
-
-test('a visit without a seed gets one, sent back to the page for loading more', function () {
-    ArtPiece::factory()->create(['status' => 'published']);
-
-    // Small enough for JavaScript to send back exactly (below 2^31).
-    $this->get(route('home'))
-        ->assertInertia(fn ($page) => $page->where('seed', fn (int $seed) => $seed > 0 && $seed < 2 ** 31));
-    $this->get(route('home', ['seed' => 42]))
-        ->assertInertia(fn ($page) => $page->where('seed', 42));
+    expect($order)->toBe([$first->id, $second->id, $newer->id, $older->id]);
 });
 
 test('the next batch for endless scroll keeps the filter and the order', function () {
@@ -155,8 +143,8 @@ test('the next batch for endless scroll keeps the filter and the order', functio
     ArtPiece::factory()->count(25)->for($spongeBob)->create(['status' => 'published']);
     ArtPiece::factory()->count(5)->for(Series::factory())->create(['status' => 'published']);
 
-    $firstBatch = $this->get(route('home', ['series' => 'spongebob', 'seed' => 7]))->viewData('page')['props']['artPieces'];
-    $secondBatch = $this->get(route('home', ['series' => 'spongebob', 'seed' => 7, 'page' => 2]))->viewData('page')['props']['artPieces'];
+    $firstBatch = $this->get(route('home', ['series' => 'spongebob']))->viewData('page')['props']['artPieces'];
+    $secondBatch = $this->get(route('home', ['series' => 'spongebob', 'page' => 2]))->viewData('page')['props']['artPieces'];
 
     $all = collect($firstBatch['data'])->merge($secondBatch['data'])->pluck('id');
     expect($firstBatch['data'])->toHaveCount(24)
@@ -167,11 +155,11 @@ test('the next batch for endless scroll keeps the filter and the order', functio
 
 test('loading more art doesn\'t recompute the filter', function () {
     ArtPiece::factory()->count(25)->for(Series::factory())->create(['status' => 'published']);
-    $first = $this->get(route('home', ['seed' => 5]));
+    $first = $this->get(route('home'));
     $version = $first->viewData('page')['version'];
 
     DB::enableQueryLog();
-    $this->get(route('home', ['seed' => 5, 'page' => 2]), [
+    $this->get(route('home', ['page' => 2]), [
         'X-Inertia' => 'true',
         'X-Inertia-Version' => $version,
         'X-Inertia-Partial-Component' => 'gallery/Index',

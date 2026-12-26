@@ -17,7 +17,7 @@ test('authenticated users can visit the dashboard', function () {
     $response->assertOk();
 });
 
-test('dashboard lists art pieces newest first with their images in position order', function () {
+test('dashboard lists unranked art pieces newest first with their images in position order', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create(['name' => 'Charcoal Owl']);
     ArtPieceImage::factory()->for($piece)->create(['path' => 'art-pieces/second.jpg', 'position' => 1]);
@@ -31,6 +31,7 @@ test('dashboard lists art pieces newest first with their images in position orde
             ->where('artPieces.data.0.name', 'No Images')
             ->where('artPieces.data.0.images', [])
             ->where('artPieces.data.0.status', 'draft')
+            ->where('artPieces.data.0.gallery_position', null)
             ->where('artPieces.data.1.name', 'Charcoal Owl')
             ->where('artPieces.data.1.images', [
                 'http://localhost/storage/art-pieces/first.jpg',
@@ -62,4 +63,18 @@ test('dashboard shares the image upload limits with the upload dialog', function
                 'max_total_bytes' => 80 * 1024 * 1024,
                 'accepted_extensions' => ['jpg', 'jpeg', 'png', 'webp'],
             ]));
+});
+
+test('dashboard lists ranked pieces first, in gallery order', function () {
+    $this->actingAs(User::factory()->create());
+    ArtPiece::factory()->create(['name' => 'Unranked']);
+    ArtPiece::factory()->create(['name' => 'Second', 'gallery_position' => 2]);
+    ArtPiece::factory()->create(['name' => 'First', 'gallery_position' => 1]);
+
+    $this->get(route('dashboard'))
+        ->assertInertia(fn ($page) => $page
+            ->where('artPieces.data.0.name', 'First')
+            ->where('artPieces.data.0.gallery_position', 1)
+            ->where('artPieces.data.1.name', 'Second')
+            ->where('artPieces.data.2.name', 'Unranked'));
 });

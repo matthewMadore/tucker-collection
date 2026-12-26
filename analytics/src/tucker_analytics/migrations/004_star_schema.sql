@@ -33,6 +33,7 @@ create table analytics.dim_piece (
     series_id bigint,
     price_cents integer not null,
     status text not null,
+    gallery_position integer,              -- the admin's rank, null if unranked
     row_hash text not null,                -- md5 of the tracked columns
     valid_from timestamptz not null,       -- 0001-01-01 for a piece's first version
     valid_to timestamptz,                  -- null while current

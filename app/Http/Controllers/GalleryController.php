@@ -17,13 +17,10 @@ use Inertia\Response;
 class GalleryController extends Controller
 {
     /**
-     * In a shuffled order, 24 at a time; the page loads more as the visitor
-     * scrolls. Sold pieces aren't in it: ?show=sold lists only them, most
-     * recently sold (last updated) first.
-     *
-     * The shuffle comes from a seed: each visit gets a new one, and the page
-     * sends it back when loading more, so later batches continue the same
-     * order (no repeats, nothing skipped).
+     * In the admin's ranking (then unranked pieces, newest first), 24 at a
+     * time; the page loads more as the visitor scrolls. Sold pieces aren't
+     * in it: ?show=sold lists only them, most recently sold (last updated)
+     * first.
      */
     public function index(Request $request): Response
     {
@@ -31,9 +28,6 @@ class GalleryController extends Controller
         // anything else (or nothing) shows everything for sale.
         $selected = Series::where('slug', (string) $request->query('series', ''))->first();
         $soldOnly = $request->query('show') === 'sold';
-        // Kept below 2^31: JavaScript rounds larger numbers, which would
-        // change the seed (and the order) when the page sends it back.
-        $seed = $request->integer('seed') ?: random_int(1, 2_147_483_647);
 
         $artPieces = ($soldOnly ? ArtPiece::where('status', ArtPieceStatus::Sold) : ArtPiece::inGallery())
             ->when($selected !== null, fn ($query) => $query->where('series_id', $selected?->id))
@@ -41,10 +35,7 @@ class GalleryController extends Controller
             ->when(
                 $soldOnly,
                 fn ($query) => $query->latest('updated_at')->orderByDesc('id'),
-                // Shuffle by hashing each piece's id with the seed.
-                fn ($query) => $query
-                    ->orderByRaw("md5(id || ':' || CAST(? AS text))", [$seed])
-                    ->orderBy('id'),
+                fn ($query) => $query->inGalleryOrder(),
             )
             ->paginate(24)
             ->through(fn (ArtPiece $artPiece) => [
@@ -75,7 +66,6 @@ class GalleryController extends Controller
             'soldOnly' => $soldOnly,
             // The Sold filter shows only once something has sold.
             'hasSold' => fn () => ArtPiece::where('status', ArtPieceStatus::Sold)->exists(),
-            'seed' => $seed,
         ]);
     }
 

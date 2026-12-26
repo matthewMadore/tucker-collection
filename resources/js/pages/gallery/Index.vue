@@ -36,8 +36,6 @@ const props = defineProps<{
     soldOnly: boolean;
     /** Whether anything has sold, to offer the Sold filter. */
     hasSold: boolean;
-    /** The shuffle's seed, sent back when loading more. */
-    seed: number;
 }>();
 
 const filterLabel = computed(() => {
@@ -142,16 +140,14 @@ const showingAll = computed(
             </p>
 
             <!--
-            Endless scroll: nearing the bottom loads the next batch (in the
-            same shuffled order, via the seed) and appends it. The address
-            bar stays as it is.
+            Endless scroll: nearing the bottom loads the next batch and
+            appends it. The address bar stays as it is.
         -->
             <InfiniteScroll
                 data="artPieces"
                 only-next
                 preserve-url
                 :buffer="800"
-                :params="{ data: { seed } }"
                 class="grid gap-4"
             >
                 <!--

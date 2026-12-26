@@ -6,8 +6,9 @@ from tucker_analytics.models import HistoryChange
 from tucker_analytics.types import Connection
 
 CURRENT_PIECES = """
-    select id as piece_id, name, series_id, price_cents, status,
-           md5(json_build_array(name, series_id, price_cents, status)::text)
+    select id as piece_id, name, series_id, price_cents, status, gallery_position,
+           md5(json_build_array(
+               name, series_id, price_cents, status, gallery_position)::text)
                as row_hash
     from public.art_pieces"""
 """The store's pieces now, with a hash of the tracked columns."""
@@ -23,7 +24,8 @@ class PieceHistoryBuilder:
     """Keeps analytics.dim_piece's history (slowly changing type 2).
 
     Each run compares the store's pieces with their current versions,
-    by a hash of the tracked columns (name, series, price, status):
+    by a hash of the tracked columns (name, series, price, status,
+    gallery rank):
 
     - changed: the current version is closed (valid_to = now) and a new
       one opened (valid_from = now);
@@ -59,7 +61,8 @@ class PieceHistoryBuilder:
         ).rowcount
         opened = self._conn.execute(
             f"""insert into analytics.dim_piece (
-                    piece_id, name, series_id, price_cents, status, row_hash,
+                    piece_id, name, series_id, price_cents, status, gallery_position,
+                    row_hash,
                     valid_from, valid_to, is_current)
                 select current.*,
                        case when exists (

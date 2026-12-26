@@ -12,10 +12,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property ArtPieceStatus $status
  * @property ?int $series_id
+ * @property ?int $gallery_position
  * @property ?CarbonImmutable $held_until
  */
 class ArtPiece extends Model
@@ -92,5 +94,70 @@ class ArtPiece extends Model
     protected function inGallery(Builder $query): void
     {
         $query->whereIn('status', [ArtPieceStatus::Published->value, ArtPieceStatus::Held->value]);
+    }
+
+    /**
+     * Ranked pieces first (1, 2, 3...), then unranked ones, newest first.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function inGalleryOrder(Builder $query): void
+    {
+        $query->orderByRaw('gallery_position asc nulls last')->orderByDesc('id');
+    }
+
+    /**
+     * Put this piece at a place in the gallery ranking, or unrank it (null).
+     *
+     * Pieces from that place on move down one, and the place it left is
+     * closed up, so ranks stay 1, 2, 3... with no gaps. A position past the
+     * end puts it last among the ranked pieces. Shifting doesn't touch
+     * updated_at: a rank isn't an edit (and Sold lists by last update).
+     */
+    public function moveToGalleryPosition(?int $position): void
+    {
+        DB::transaction(function () use (&$position): void {
+            self::lockGalleryRanking();
+            $current = self::whereKey($this->id)->value('gallery_position');
+
+            if ($current !== null) {
+                self::where('gallery_position', '>', $current)->toBase()->decrement('gallery_position');
+            }
+
+            if ($position !== null) {
+                $position = min($position, self::whereNotNull('gallery_position')->whereKeyNot($this->id)->count() + 1);
+                self::where('gallery_position', '>=', $position)->whereKeyNot($this->id)->toBase()->increment('gallery_position');
+            }
+
+            self::whereKey($this->id)->toBase()->update(['gallery_position' => $position]);
+        });
+
+        $this->gallery_position = $position;
+        $this->syncOriginalAttribute('gallery_position');
+    }
+
+    protected static function booted(): void
+    {
+        // A deleted piece's place closes up, like unranking it.
+        static::deleted(function (ArtPiece $artPiece): void {
+            if ($artPiece->gallery_position === null) {
+                return;
+            }
+
+            DB::transaction(function () use ($artPiece): void {
+                self::lockGalleryRanking();
+                self::where('gallery_position', '>', $artPiece->gallery_position)->toBase()->decrement('gallery_position');
+            });
+        });
+    }
+
+    /**
+     * One ranking change at a time, until the transaction ends (two admins
+     * moving pieces at once would otherwise shift from stale numbers).
+     */
+    private static function lockGalleryRanking(): void
+    {
+        DB::select('select pg_advisory_xact_lock(?)', [crc32('art_pieces.gallery_position')]);
     }
 }

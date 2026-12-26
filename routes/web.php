@@ -39,6 +39,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('art-pieces/{artPiece}', [ArtPieceController::class, 'update'])->name('art-pieces.update');
     Route::delete('art-pieces/{artPiece}', [ArtPieceController::class, 'destroy'])->name('art-pieces.destroy');
     Route::patch('art-pieces/{artPiece}/status', [ArtPieceController::class, 'updateStatus'])->name('art-pieces.status.update');
+    Route::patch('art-pieces/{artPiece}/gallery-position', [ArtPieceController::class, 'updateGalleryPosition'])->name('art-pieces.gallery-position.update');
     Route::post('art-pieces/{artPiece}/images', [ArtPieceImageController::class, 'store'])->name('art-pieces.images.store');
     // POST, not PUT: browsers can only send file uploads with POST.
     Route::post('art-pieces/{artPiece}/images/{image}/replace', [ArtPieceImageController::class, 'replace'])->scopeBindings()->name('art-pieces.images.replace');

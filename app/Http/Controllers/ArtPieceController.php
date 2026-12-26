@@ -6,6 +6,7 @@ use App\Enums\ArtPieceStatus;
 use App\Http\Requests\StoreArtPieceRequest;
 use App\Http\Requests\UpdateArtPieceRequest;
 use App\Http\Requests\UpdateArtPieceStatusRequest;
+use App\Http\Requests\UpdateGalleryPositionRequest;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
 use App\Models\Series;
@@ -21,14 +22,16 @@ class ArtPieceController extends Controller
 {
     public function index(): Response
     {
+        // The gallery's order, so a piece's rank matches its place here.
         $artPieces = ArtPiece::with(['images' => fn ($query) => $query->orderBy('position')])
-            ->latest('id')
+            ->inGalleryOrder()
             ->paginate(24)
             ->through(fn (ArtPiece $artPiece) => [
                 'id' => $artPiece->id,
                 'name' => $artPiece->name,
                 'price_cents' => $artPiece->price_cents,
                 'status' => $artPiece->status->value,
+                'gallery_position' => $artPiece->gallery_position,
                 'images' => $artPiece->images->pluck('thumbnail_url')->all(),
             ]);
 
@@ -70,6 +73,17 @@ class ArtPieceController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Status changed to :status.', [
             'status' => $artPiece->status->label(),
         ])]);
+
+        return redirect()->back();
+    }
+
+    public function updateGalleryPosition(UpdateGalleryPositionRequest $request, ArtPiece $artPiece): RedirectResponse
+    {
+        $artPiece->moveToGalleryPosition($request->validated('gallery_position'));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $artPiece->gallery_position === null
+            ? __(':name is no longer ranked.', ['name' => $artPiece->name])
+            : __(':name moved to #:position.', ['name' => $artPiece->name, 'position' => $artPiece->gallery_position])]);
 
         return redirect()->back();
     }

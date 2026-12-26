@@ -18,6 +18,7 @@ erDiagram
         varchar name "NOT NULL"
         text description "NOT NULL, default ''"
         bigint series_id FK "nullable, ON DELETE SET NULL"
+        int gallery_position UK "nullable, CHECK > 0, the admin's rank"
         bigint price_cents "NOT NULL, CHECK > 0"
         char currency "default USD"
         varchar status "default 'draft', CHECK in (draft, published, held, sold)"
@@ -235,6 +236,11 @@ sequenceDiagram
   unique `slug`), or `NULL`. Series are created from the piece forms by
   typing a name ([Series](../../app/Models/Series.php)); deleting one leaves
   its pieces without a series.
+- `gallery_position` — the piece's place in the gallery (1 shows first),
+  or `NULL` for unranked pieces, which come after the ranked ones. A
+  unique constraint, `DEFERRABLE INITIALLY DEFERRED` (checked at commit,
+  since moving a piece shifts the others one at a time), keeps two pieces
+  from sharing a rank.
 - `price_cents` — money stored as an integer count of cents, never a
   float, to avoid rounding errors. `CHECK (price_cents > 0)` — a piece
   worth $0 isn't a real listing.
