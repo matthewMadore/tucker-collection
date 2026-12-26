@@ -67,3 +67,25 @@ def staged(conn: Connection) -> dict[int, dict[str, Any]]:
     """Return the staged events by event id."""
     rows = conn.execute("select * from analytics.stg_events order by event_id").fetchall()
     return {row["event_id"]: row for row in rows}
+
+
+def insert_series(conn: Connection, name: str, slug: str | None = None) -> int:
+    """Insert a series and return its id."""
+    row = conn.execute(
+        "insert into public.series (name, slug) values (%s, %s) returning id",
+        (name, slug or name.lower().replace(" ", "-")),
+    ).fetchone()
+    series_id: int = require_row(row)["id"]
+    return series_id
+
+
+def insert_piece(conn: Connection, name: str = "Owl storyboard", **columns: Any) -> int:
+    """Insert a piece (published, $100 by default) and return its id."""
+    values: dict[str, Any] = {"name": name, "price_cents": 10000, "status": "published", **columns}
+    names = ", ".join(values)
+    placeholders = ", ".join(f"%({name})s" for name in values)
+    row = conn.execute(
+        f"insert into public.art_pieces ({names}) values ({placeholders}) returning id", values
+    ).fetchone()
+    piece_id: int = require_row(row)["id"]
+    return piece_id
