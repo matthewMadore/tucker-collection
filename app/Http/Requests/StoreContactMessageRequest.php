@@ -34,6 +34,8 @@ class StoreContactMessageRequest extends FormRequest
                 )),
             ],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
+            // The browser's anonymous analytics id, for the contact_sent event.
+            'visitor_id' => ['nullable', 'uuid'],
             'website' => ['prohibited'],
         ];
     }

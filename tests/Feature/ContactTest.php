@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\AnalyticsEventType;
 use App\Enums\ContactTopic;
 use App\Mail\ContactMessageReceived;
+use App\Models\AnalyticsEvent;
 use App\Models\ArtPiece;
 use App\Models\ContactMessage;
 use App\Models\User;
@@ -145,4 +147,19 @@ test('a message is kept when the piece it was about is deleted', function () {
     $piece->delete();
 
     expect($message->fresh()->art_piece_id)->toBeNull();
+});
+
+test('sending a message records an anonymous contact_sent event for analytics', function () {
+    $piece = ArtPiece::factory()->create(['status' => 'published']);
+    $visitorId = '0b5f9c2e-3f1a-4d8b-9c6e-7a1b2c3d4e5f';
+
+    $this->post(route('contact.store'), contactForm(['art_piece_id' => $piece->id, 'visitor_id' => $visitorId]));
+
+    $event = AnalyticsEvent::sole();
+    expect($event->event_type)->toBe(AnalyticsEventType::ContactSent)
+        ->and($event->only(['visitor_id', 'art_piece_id', 'path']))->toBe(['visitor_id' => $visitorId, 'art_piece_id' => $piece->id, 'path' => '/contact']);
+});
+
+test('the analytics visitor id must be a uuid if sent', function () {
+    $this->post(route('contact.store'), contactForm(['visitor_id' => 'abc']))->assertSessionHasErrors('visitor_id');
 });

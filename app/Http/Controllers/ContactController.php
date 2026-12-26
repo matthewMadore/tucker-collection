@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AnalyticsEventType;
 use App\Enums\ContactTopic;
 use App\Http\Requests\StoreContactMessageRequest;
 use App\Mail\ContactMessageReceived;
 use App\Models\ArtPiece;
 use App\Models\ContactMessage;
 use App\Models\User;
+use App\Services\AnalyticsEventRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -36,9 +38,17 @@ class ContactController extends Controller
         ]);
     }
 
-    public function store(StoreContactMessageRequest $request): RedirectResponse
+    public function store(StoreContactMessageRequest $request, AnalyticsEventRecorder $analytics): RedirectResponse
     {
         $message = ContactMessage::create($request->safe()->only(['name', 'email', 'topic', 'art_piece_id', 'message']));
+
+        // Only that a message was sent (and about which piece): no name,
+        // email or text goes into analytics.
+        $analytics->record($request, AnalyticsEventType::ContactSent, [
+            'visitor_id' => $request->validated('visitor_id'),
+            'path' => '/contact',
+            'art_piece_id' => $message->art_piece_id,
+        ]);
 
         Mail::to(User::all())->queue(new ContactMessageReceived($message));
 

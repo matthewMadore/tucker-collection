@@ -7,12 +7,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { visitorId } from '@/lib/analytics';
 
 const props = defineProps<{
     /** The piece they're asking about (from "Ask about this piece"). */
     piece: { id: number; name: string } | null;
     topics: { value: string; label: string }[];
 }>();
+
+const analyticsVisitorId = visitorId();
 
 /** Asking from a piece's page is most often about buying it. */
 const defaultTopic = props.piece ? 'buy' : 'question';
@@ -59,6 +62,12 @@ const fieldClass =
                 </Link>
                 <input type="hidden" name="art_piece_id" :value="piece.id" />
             </div>
+            <!-- Anonymous, for the Stats page's "sent a message" count. -->
+            <input
+                type="hidden"
+                name="visitor_id"
+                :value="analyticsVisitorId"
+            />
             <InputError :message="errors.art_piece_id" />
 
             <div class="grid gap-2 sm:grid-cols-2 sm:gap-4">
