@@ -134,7 +134,19 @@ class ArtPiece extends Model
     #[Scope]
     protected function inGalleryOrder(Builder $query): void
     {
-        $query->orderByRaw('gallery_position asc nulls last')->orderByDesc('id');
+        $query->orderByRaw('art_pieces.gallery_position asc nulls last')->orderByDesc('art_pieces.id');
+    }
+
+    /**
+     * Most views first (pieces without a count have none). Ties keep the
+     * order added after this, so put inGalleryOrder() last.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function mostViewed(Builder $query): void
+    {
+        $query->orderByRaw('coalesce((select views from art_piece_view_counts where art_piece_view_counts.art_piece_id = art_pieces.id), 0) desc');
     }
 
     /**

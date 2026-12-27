@@ -243,6 +243,11 @@ sequenceDiagram
   (primary key `(art_piece_id, character_id)`, both `ON DELETE CASCADE`,
   plus an index on `character_id` for the filter). Created from the piece
   forms like series ([Character](../../app/Models/Character.php)).
+- View counts — `art_piece_view_counts` (`art_piece_id` primary key and
+  `ON DELETE CASCADE`, `views`, `visitors`, `published_at`): each piece's
+  views over the Stats period, for the gallery's Most viewed sort. The
+  analytics pipeline replaces it whole when it publishes; the store only
+  reads it. Pieces nobody viewed have no row.
 - `gallery_position` — the piece's place in the gallery (1 shows first),
   or `NULL` for unranked pieces, which come after the ranked ones. A
   unique constraint, `DEFERRABLE INITIALLY DEFERRED` (checked at commit,

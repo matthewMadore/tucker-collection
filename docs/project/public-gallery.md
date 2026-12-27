@@ -89,6 +89,16 @@ accounts are created from the command line.
   `/?series=<slug>`, `/?character=<slug>` or `/?show=sold`, so a filtered gallery has its
   own address; the button shows the current choice. Unknown values show
   everything.
+- **Sort:** a **Sort** button next to Filter: **Featured** (the ranking
+  above; on the Sold list it reads **Recently sold**) or **Most viewed**
+  (`?sort=most-viewed`). It works with any filter, and each keeps the
+  other: changing the filter keeps the sort and vice versa. Most viewed
+  uses each piece's views over the Stats period, which the analytics
+  pipeline writes to `art_piece_view_counts` when it publishes (bots and
+  double-fires removed); ties, and pieces nobody viewed, keep the usual
+  order, so before the pipeline's first run it's the same as Featured
+  ([GallerySort](../../app/Enums/GallerySort.php),
+  `ArtPiece::mostViewed()`).
 - **Characters:** who appears in a piece
   ([Character](../../app/Models/Character.php), e.g. Sideshow Bob). A
   piece can have several. In the add and edit forms, **Characters** takes

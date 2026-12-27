@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ArtPieceStatus;
+use App\Enums\GallerySort;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
 use App\Models\Character;
@@ -22,7 +23,8 @@ class GalleryController extends Controller
      * In the admin's ranking (then unranked pieces, newest first), 24 at a
      * time; the page loads more as the visitor scrolls. Sold pieces aren't
      * in it: ?show=sold lists only them, most recently sold (last updated)
-     * first.
+     * first. ?sort=most-viewed puts the most viewed first instead, with any
+     * filter; ties (and pieces nobody viewed) keep the usual order.
      */
     public function index(Request $request): Response
     {
@@ -32,11 +34,13 @@ class GalleryController extends Controller
         $selected = Series::where('slug', (string) $request->query('series', ''))->first();
         $character = Character::where('slug', (string) $request->query('character', ''))->first();
         $soldOnly = $request->query('show') === 'sold';
+        $sort = GallerySort::tryFrom((string) $request->query('sort')) ?? GallerySort::Featured;
 
         $artPieces = ($soldOnly ? ArtPiece::where('status', ArtPieceStatus::Sold) : ArtPiece::inGallery())
             ->when($selected !== null, fn ($query) => $query->where('series_id', $selected?->id))
             ->when($character !== null, fn ($query) => $query->whereRelation('characters', 'characters.id', $character?->id))
             ->with(['images' => fn ($query) => $query->orderBy('position')])
+            ->when($sort === GallerySort::MostViewed, fn ($query) => $query->mostViewed())
             ->when(
                 $soldOnly,
                 fn ($query) => $query->latest('updated_at')->orderByDesc('id'),
@@ -80,6 +84,8 @@ class GalleryController extends Controller
             'soldOnly' => $soldOnly,
             // The Sold filter shows only once something has sold.
             'hasSold' => fn () => ArtPiece::where('status', ArtPieceStatus::Sold)->exists(),
+            'sort' => $sort->value,
+            'sortOptions' => GallerySort::options(),
         ]);
     }
 

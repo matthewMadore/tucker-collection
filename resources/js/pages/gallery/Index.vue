@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, InfiniteScroll, Link } from '@inertiajs/vue3';
-import { ChevronDown } from '@lucide/vue';
+import { ArrowDownUp, ChevronDown } from '@lucide/vue';
 import { computed } from 'vue';
 import GalleryCard from '@/components/GalleryCard.vue';
 import { Button } from '@/components/ui/button';
@@ -42,7 +42,54 @@ const props = defineProps<{
     soldOnly: boolean;
     /** Whether anything has sold, to offer the Sold filter. */
     hasSold: boolean;
+    /** The order: "featured" (the usual) or "most-viewed". */
+    sort: string;
+    sortOptions: { value: string; label: string }[];
 }>();
+
+/** The sort to keep when changing the filter (none for the usual order). */
+const sortQuery = computed(() =>
+    props.sort === 'featured' ? {} : { sort: props.sort },
+);
+
+/** The filter to keep when changing the sort. */
+const filterQuery = computed(() => {
+    if (props.soldOnly) {
+        return { show: 'sold' };
+    }
+
+    if (props.selectedSeries !== null) {
+        return { series: props.selectedSeries };
+    }
+
+    return props.selectedCharacter !== null
+        ? { character: props.selectedCharacter }
+        : {};
+});
+
+function sortHref(value: string) {
+    return home({
+        query: {
+            ...filterQuery.value,
+            ...(value === 'featured' ? {} : { sort: value }),
+        },
+    });
+}
+
+/** On the Sold list the usual order is "most recently sold". */
+function sortLabel(option: { value: string; label: string }): string {
+    return props.soldOnly && option.value === 'featured'
+        ? 'Recently sold'
+        : option.label;
+}
+
+const currentSortLabel = computed(() => {
+    const option = props.sortOptions.find(
+        (sortOption) => sortOption.value === props.sort,
+    );
+
+    return option ? sortLabel(option) : 'Sort';
+});
 
 const filterLabel = computed(() => {
     if (props.soldOnly) {
@@ -82,7 +129,40 @@ const showingAll = computed(
             character, Sold). The choices are links, so a filtered gallery
             has its own address.
         -->
-        <div class="flex justify-end">
+        <div class="flex flex-wrap justify-end gap-2">
+            <!-- Sort: the usual order or most viewed, with any filter. -->
+            <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                    <Button
+                        variant="outline"
+                        class="bg-white shadow-sm"
+                        data-test="gallery-sort"
+                    >
+                        <ArrowDownUp class="size-4" />
+                        {{ currentSortLabel }}
+                        <ChevronDown class="size-4" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="always-light min-w-40">
+                    <DropdownMenuItem
+                        v-for="option in sortOptions"
+                        :key="option.value"
+                        as-child
+                    >
+                        <Link
+                            :href="sortHref(option.value)"
+                            class="w-full cursor-pointer"
+                            :aria-current="
+                                sort === option.value ? 'page' : undefined
+                            "
+                            :class="{ 'font-semibold': sort === option.value }"
+                        >
+                            {{ sortLabel(option) }}
+                        </Link>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+
             <DropdownMenu>
                 <DropdownMenuTrigger as-child>
                     <Button
@@ -100,7 +180,7 @@ const showingAll = computed(
                 >
                     <DropdownMenuItem as-child>
                         <Link
-                            :href="home()"
+                            :href="home({ query: sortQuery })"
                             class="w-full cursor-pointer"
                             @click="track('filter_used', { filter: 'all' })"
                             :aria-current="showingAll ? 'page' : undefined"
@@ -123,7 +203,14 @@ const showingAll = computed(
                         as-child
                     >
                         <Link
-                            :href="home({ query: { series: filter.value } })"
+                            :href="
+                                home({
+                                    query: {
+                                        series: filter.value,
+                                        ...sortQuery,
+                                    },
+                                })
+                            "
                             class="w-full cursor-pointer"
                             @click="
                                 track('filter_used', { filter: filter.value })
@@ -155,7 +242,14 @@ const showingAll = computed(
                         as-child
                     >
                         <Link
-                            :href="home({ query: { character: filter.value } })"
+                            :href="
+                                home({
+                                    query: {
+                                        character: filter.value,
+                                        ...sortQuery,
+                                    },
+                                })
+                            "
                             class="w-full cursor-pointer"
                             data-test="character-filter-item"
                             @click="
@@ -179,7 +273,9 @@ const showingAll = computed(
                     <DropdownMenuSeparator v-if="hasSold" />
                     <DropdownMenuItem v-if="hasSold" as-child>
                         <Link
-                            :href="home({ query: { show: 'sold' } })"
+                            :href="
+                                home({ query: { show: 'sold', ...sortQuery } })
+                            "
                             class="w-full cursor-pointer"
                             @click="track('filter_used', { filter: 'sold' })"
                             :aria-current="soldOnly ? 'page' : undefined"
