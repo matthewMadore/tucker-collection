@@ -53,6 +53,18 @@ test('questions the bank can\'t answer are left for the next step', function (st
     'empty' => [''],
 ]);
 
+test('a tie goes to the answer whose own question is covered most; an exact tie is not guessed', function () {
+    $live = FaqEntry::factory()->create(['question' => 'Where do you live?']);
+    FaqEntry::factory()->create(['question' => 'Do you live stream?']);
+
+    expect(app(FaqMatcher::class)->match('live?')?->id)->toBe($live->id);
+
+    $live->delete();
+    FaqEntry::factory()->create(['question' => 'Do you live chat?']);
+
+    expect(app(FaqMatcher::class)->match('live?'))->toBeNull();
+});
+
 test('drafts are never matched', function () {
     $draft = FaqEntry::factory()->draft()->create(['question' => 'Do you sell gift cards?']);
 

@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Code,
     FileText,
+    MessageCircleQuestion,
     History,
     Images,
     LayoutGrid,
@@ -46,6 +47,7 @@ import { SOURCE_CODE_URL } from '@/lib/links';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
 import { edit as editAbout } from '@/actions/App/Http/Controllers/AboutPageController';
+import { index as faqIndex } from '@/actions/App/Http/Controllers/FaqEntryController';
 import { index as activity } from '@/actions/App/Http/Controllers/AuditEntryController';
 import { index as messages } from '@/actions/App/Http/Controllers/ContactMessageController';
 import { index as sales } from '@/actions/App/Http/Controllers/SalesController';
@@ -96,6 +98,11 @@ const mainNavItems: NavItem[] = [
         title: 'About page',
         href: editAbout(),
         icon: FileText,
+    },
+    {
+        title: 'Chat answers',
+        href: faqIndex(),
+        icon: MessageCircleQuestion,
     },
     {
         title: 'Gallery',

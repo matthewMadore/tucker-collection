@@ -297,8 +297,13 @@ sequenceDiagram
   never out of date
 - [FaqMatcher](../../app/Services/FaqMatcher.php) answers a visitor's
   question from here first, free and without AI: the entry covering more
-  than half of the question's words wins; anything else goes to the next
-  step
+  than half of the question's words wins; a tie goes to the entry whose
+  own question is covered most, and an exact tie (ambiguous) or anything
+  else goes to the next step
+- Admins write, publish and test answers at `/admin/faq` ("Chat
+  answers", made for a phone; changes are on the Activity page). A
+  migration adds 16 questions buyers usually ask as unpublished drafts
+  with no answers: the facts are the store's to write.
 
 ### `audit_entries` (the Activity page)
 

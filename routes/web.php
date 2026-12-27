@@ -10,6 +10,7 @@ use App\Http\Controllers\AuditEntryController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContactMessageController;
+use App\Http\Controllers\FaqEntryController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\SalesController;
@@ -57,6 +58,12 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->group(function () {
     Route::get('activity', [AuditEntryController::class, 'index'])->name('activity.index');
     Route::get('about', [AboutPageController::class, 'edit'])->name('about.edit');
     Route::put('about', [AboutPageController::class, 'update'])->name('about.update');
+    Route::get('faq', [FaqEntryController::class, 'index'])->name('faq.index');
+    Route::get('faq/create', [FaqEntryController::class, 'create'])->name('faq.create');
+    Route::post('faq', [FaqEntryController::class, 'store'])->name('faq.store');
+    Route::get('faq/{faqEntry}/edit', [FaqEntryController::class, 'edit'])->name('faq.edit');
+    Route::put('faq/{faqEntry}', [FaqEntryController::class, 'update'])->name('faq.update');
+    Route::delete('faq/{faqEntry}', [FaqEntryController::class, 'destroy'])->name('faq.destroy');
     Route::post('stats/refresh', [StatsController::class, 'refresh'])
         ->middleware('throttle:analytics-refresh')
         ->name('stats.refresh');

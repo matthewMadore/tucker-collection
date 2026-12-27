@@ -20,6 +20,11 @@ use UnexpectedValueException;
  * two things ("Do you ship to Canada, and is the Bob one available?")
  * covers half at most, so it's left for the next step rather than
  * answered halfway.
+ *
+ * Ties (a lone "shipping?" is in several questions) go to the entry whose
+ * own question the visitor's words cover most, so the general "How much
+ * is shipping?" beats "Do you ship internationally?". A tie on that too
+ * is ambiguous, so it's left for the next step rather than guessed.
  */
 final readonly class FaqMatcher
 {
@@ -28,7 +33,7 @@ final readonly class FaqMatcher
 
     /** Words that say nothing about which question is being asked. */
     private const array FILLER = [
-        'hi', 'hello', 'hey', 'thanks', 'thank', 'please', 'much', 'want', 'get', 'whats',
+        'hi', 'hello', 'hey', 'thanks', 'thank', 'please', 'much', 'want', 'get', 'take', 'whats',
         'know', 'tell', 'wondering', 'question', 'ask', 'piece', 'art',
         'artwork', 'item', 'one', 'would', 'could', 'also', 'just', 'really',
     ];
@@ -38,35 +43,42 @@ final readonly class FaqMatcher
 
     public function match(string $question): ?FaqEntry
     {
-        $words = $this->topicWords(mb_substr($question, 0, self::MAX_QUESTION_LENGTH));
+        [$words, $filler] = $this->stem(mb_substr($question, 0, self::MAX_QUESTION_LENGTH));
 
         if ($words === []) {
             return null;
         }
 
         $best = null;
-        $bestCoverage = 0.0;
-        $bestHits = 0;
+        $bestScore = [0.0, 0.0];
+        $tied = false;
 
-        foreach ($this->entriesWithWords() as [$entry, $entryWords]) {
-            $hits = count(array_intersect($words, $entryWords));
-            $coverage = $hits / count($words);
+        foreach ($this->entriesWithWords() as [$entry, $entryWords, $questionWords]) {
+            $topicWords = array_diff($questionWords, $filler);
+            // [share of the visitor's words covered, share of the entry's own question covered]
+            $score = [
+                count(array_intersect($words, $entryWords)) / count($words),
+                $topicWords === [] ? 0.0 : count(array_intersect($topicWords, $words)) / count($topicWords),
+            ];
 
-            if ($coverage > $bestCoverage || ($coverage === $bestCoverage && $hits > $bestHits)) {
-                [$best, $bestCoverage, $bestHits] = [$entry, $coverage, $hits];
+            if ($score > $bestScore) {
+                [$best, $bestScore, $tied] = [$entry, $score, false];
+            } elseif ($score === $bestScore) {
+                $tied = true;
             }
         }
 
-        return $bestCoverage > self::MIN_COVERAGE ? $best : null;
+        return $bestScore[0] > self::MIN_COVERAGE && ! $tied ? $best : null;
     }
 
     /**
-     * The question's stemmed words, minus filler (stemmed the same way, so
-     * "wondering" drops whatever Postgres turns it into).
+     * The question's stemmed words minus filler, and the filler words
+     * stemmed the same way (so "wondering" drops whatever Postgres turns
+     * it into).
      *
-     * @return list<string>
+     * @return array{list<string>, list<string>}
      */
-    private function topicWords(string $question): array
+    private function stem(string $question): array
     {
         $row = DB::selectOne(
             "select array_to_string(tsvector_to_array(to_tsvector('english', ?)), ' ') as words,
@@ -79,25 +91,34 @@ final readonly class FaqMatcher
             throw new UnexpectedValueException('Postgres returned no words row.');
         }
 
-        return array_values(array_diff($this->wordList($row->words), $this->wordList($row->filler)));
+        $filler = $this->wordList($row->filler);
+
+        return [array_values(array_diff($this->wordList($row->words), $filler)), $filler];
     }
 
     /**
-     * Approved entries, each with its stemmed question and keyword words.
+     * Approved entries, each with its stemmed question-and-keyword words
+     * and its question's words alone.
      *
-     * @return list<array{FaqEntry, list<string>}>
+     * @return list<array{FaqEntry, list<string>, list<string>}>
      */
     private function entriesWithWords(): array
     {
         return array_values(FaqEntry::published()
             ->select(['id', 'question', 'answer', 'keywords', 'is_published', 'created_at', 'updated_at'])
             ->selectRaw("array_to_string(tsvector_to_array(search), ' ') as search_words")
+            ->selectRaw("array_to_string(tsvector_to_array(to_tsvector('english', question)), ' ') as question_words")
             ->orderBy('id')
             ->get()
             ->map(function (FaqEntry $entry): array {
                 $words = $entry->getAttribute('search_words');
+                $questionWords = $entry->getAttribute('question_words');
 
-                return [$entry, $this->wordList(is_string($words) ? $words : '')];
+                return [
+                    $entry,
+                    $this->wordList(is_string($words) ? $words : ''),
+                    $this->wordList(is_string($questionWords) ? $questionWords : ''),
+                ];
             })
             ->all());
     }

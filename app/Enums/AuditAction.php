@@ -23,6 +23,9 @@ enum AuditAction: string
     case OrderShipped = 'order_shipped';
     case OrderRefunded = 'order_refunded';
     case PageEdited = 'page_edited';
+    case FaqAdded = 'faq_added';
+    case FaqEdited = 'faq_edited';
+    case FaqDeleted = 'faq_deleted';
     case LoggedIn = 'logged_in';
     case LoggedOut = 'logged_out';
     case ProfileUpdated = 'profile_updated';
@@ -51,6 +54,9 @@ enum AuditAction: string
             self::OrderShipped => __('shipped'),
             self::OrderRefunded => __('refunded'),
             self::PageEdited => __('edited'),
+            self::FaqAdded => __('added'),
+            self::FaqEdited => __('edited'),
+            self::FaqDeleted => __('deleted'),
             self::LoggedIn => __('logged in'),
             self::LoggedOut => __('logged out'),
             self::ProfileUpdated => __('updated their profile'),
