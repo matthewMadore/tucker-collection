@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\PipelineRunStatus;
 use App\Enums\PipelineRunTrigger;
 use App\Models\PipelineRun;

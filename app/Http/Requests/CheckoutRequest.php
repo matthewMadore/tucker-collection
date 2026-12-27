@@ -1,10 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\File;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * Guest checkout. Deliberately has no amount field: the price is always
@@ -15,7 +18,7 @@ class CheckoutRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, list<string|ValidationRule|Rule|\Stringable>|string>
+     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>|string>
      */
     public function rules(): array
     {

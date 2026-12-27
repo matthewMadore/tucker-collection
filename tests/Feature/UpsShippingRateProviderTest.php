@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Contracts\ShippingRateProvider;
 use App\Gateways\FlatRateShippingProvider;
 use App\Gateways\UpsShippingRateProvider;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Enums\ArtPieceStatus;
@@ -7,6 +9,8 @@ use App\Models\ArtPiece;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\File;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\Validator;
 
 class UpdateArtPieceStatusRequest extends FormRequest
@@ -14,7 +18,7 @@ class UpdateArtPieceStatusRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, list<string|ValidationRule|\Illuminate\Contracts\Validation\Rule|\Stringable>|string>
+     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>|string>
      */
     public function rules(): array
     {

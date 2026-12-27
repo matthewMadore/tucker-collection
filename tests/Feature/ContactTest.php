@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\AnalyticsEventType;
 use App\Enums\ContactTopic;
 use App\Mail\ContactMessageReceived;

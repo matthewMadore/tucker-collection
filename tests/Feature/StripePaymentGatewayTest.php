@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Contracts\PaymentGateway;
 use App\Gateways\FakeStripePaymentGateway;
 use App\Gateways\StripePaymentGateway;

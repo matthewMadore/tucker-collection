@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\ArtPieceStatus;
 use App\Models\ArtPiece;
 use App\Models\Order;

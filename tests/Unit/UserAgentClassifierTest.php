@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Services\UserAgentClassifier;
 
 test('devices are classed as mobile, tablet or desktop', function (string $userAgent, string $device) {

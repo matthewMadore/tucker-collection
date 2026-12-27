@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\User;
 
 test('pages forbid framing by other sites and send the other security headers', function () {

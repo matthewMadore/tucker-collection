@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 test('the registration page does not exist', function () {
     $this->get('/register')->assertNotFound();
 });

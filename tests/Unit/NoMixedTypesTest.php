@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * Where `mixed` is allowed, both framework contracts:
  *

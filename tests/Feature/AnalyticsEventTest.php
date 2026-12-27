@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\AnalyticsEventType;
 use App\Models\AnalyticsEvent;
 use App\Models\ArtPiece;

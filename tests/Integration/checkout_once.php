@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * Runs one real checkout in its own PHP process with its own database
  * connection, so ConcurrentCheckoutTest can race two of them for real.

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Enums\AnalyticsEventType;
@@ -9,6 +11,8 @@ use App\Models\Series;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\File;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * An event from a visitor's browser (navigator.sendBeacon). Checked
@@ -18,7 +22,7 @@ use Illuminate\Validation\Rule;
 class StoreAnalyticsEventRequest extends FormRequest
 {
     /**
-     * @return array<string, list<string|ValidationRule|\Illuminate\Contracts\Validation\Rule|\Stringable>|string>
+     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>|string>
      */
     public function rules(): array
     {

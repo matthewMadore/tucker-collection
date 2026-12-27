@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Enums\ArtPieceStatus;
@@ -7,6 +9,8 @@ use App\Enums\ContactTopic;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\File;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * The public contact form. Anyone can send it, so besides the rate limit
@@ -16,7 +20,7 @@ use Illuminate\Validation\Rule;
 class StoreContactMessageRequest extends FormRequest
 {
     /**
-     * @return array<string, list<string|ValidationRule|\Illuminate\Contracts\Validation\Rule|\Stringable>|string>
+     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>|string>
      */
     public function rules(): array
     {

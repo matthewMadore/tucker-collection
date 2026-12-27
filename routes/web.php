@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\AnalyticsEventController;
 use App\Http\Controllers\ArtPieceController;
 use App\Http\Controllers\ArtPieceImageController;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
 use App\Models\Series;

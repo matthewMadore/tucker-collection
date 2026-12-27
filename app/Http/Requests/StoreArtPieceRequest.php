@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Concerns\ArtPieceValidationRules;
@@ -9,6 +11,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
+use Illuminate\Validation\Rules\Password;
 
 class StoreArtPieceRequest extends FormRequest
 {
@@ -47,7 +50,7 @@ class StoreArtPieceRequest extends FormRequest
      * far to turn images[i] clockwise before saving (set in the upload
      * dialog's preview); missing means no turn.
      *
-     * @return array<string, list<string|ValidationRule|\Illuminate\Contracts\Validation\Rule|\Stringable>|string>
+     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>|string>
      */
     public function rules(): array
     {
