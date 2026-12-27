@@ -343,9 +343,10 @@ const showingAll = computed(
             -->
                 <div class="grid auto-rows-min gap-4 md:grid-cols-3">
                     <GalleryCard
-                        v-for="piece in artPieces.data"
+                        v-for="(piece, position) in artPieces.data"
                         :key="piece.id"
                         :piece="piece"
+                        :position="position"
                     />
                 </div>
 

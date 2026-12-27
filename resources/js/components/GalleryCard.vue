@@ -24,7 +24,17 @@ const props = defineProps<{
         cover_image_url: string | null;
         image_count: number;
     };
+    /**
+     * Its place in the gallery (0 is first). The first row loads its
+     * photo right away and the very first with high priority: it's what
+     * a visitor sees first (the page's LCP), so lazy loading would only
+     * delay it. The rest load as they scroll near.
+     */
+    position: number;
 }>();
+
+/** The first row: three across from tablets up, one on phones. */
+const FIRST_ROW = 3;
 
 /** Sold and held pieces say so instead of showing a price. */
 const priceLine = computed(() => {
@@ -48,7 +58,8 @@ const priceLine = computed(() => {
                 v-if="piece.cover_image_url"
                 :src="piece.cover_image_url"
                 :alt="piece.name"
-                loading="lazy"
+                :loading="position < FIRST_ROW ? 'eager' : 'lazy'"
+                :fetchpriority="position === 0 ? 'high' : 'auto'"
                 decoding="async"
                 data-test="gallery-photo"
                 class="size-full object-cover"

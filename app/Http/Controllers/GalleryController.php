@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Data\GalleryCard;
 use App\Enums\ArtPieceStatus;
 use App\Enums\GallerySort;
 use App\Models\ArtPiece;
@@ -54,18 +55,16 @@ final class GalleryController extends Controller
                 fn (Builder $query) => $query->inGalleryOrder(),
             )
             ->paginate(24)
-            ->through(fn (ArtPiece $artPiece) => [
-                'id' => $artPiece->id,
-                'name' => $artPiece->name,
-                'url' => $artPiece->publicUrl(),
-                'price_cents' => $artPiece->price_cents,
-                'status' => $artPiece->status->value,
-                'status_label' => $artPiece->status->label(),
-                'is_scene' => $artPiece->is_scene,
-                'cover_image_url' => $artPiece->images->first()?->thumbnail_url,
-                // Shown as a little stack of cards when there's more than one.
-                'image_count' => $artPiece->images->count(),
-            ]);
+            ->through(fn (ArtPiece $artPiece): GalleryCard => GalleryCard::fromArtPiece($artPiece));
+
+        // The first two cards' photos: what a visitor sees first (two fit
+        // on a phone's screen).
+        $preload = [];
+        foreach (array_slice($artPieces->items(), 0, 2) as $card) {
+            if ($card->coverImageUrl !== null) {
+                $preload[] = $card->coverImageUrl;
+            }
+        }
 
         return Inertia::render('gallery/Index', [
             // A scroll prop: the page loads the next page and appends it as
@@ -98,7 +97,7 @@ final class GalleryController extends Controller
             'hasScenes' => fn () => ArtPiece::inGallery()->scenes()->exists(),
             'sort' => $sort->value,
             'sortOptions' => GallerySort::options(),
-        ]);
+        ])->withViewData('preloadImages', $preload);
     }
 
     /**
@@ -118,6 +117,8 @@ final class GalleryController extends Controller
         }
 
         $artPiece->load(['images' => fn (Relation $query) => $query->orderBy('position'), 'characters']);
+        // The photo the page opens on: what a visitor sees first.
+        $mainPhoto = $artPiece->images->get($this->photoIndex($request, $artPiece->images->count()));
 
         return Inertia::render('gallery/Show', [
             'artPiece' => [
@@ -138,7 +139,7 @@ final class GalleryController extends Controller
             'initialPhotoIndex' => $this->photoIndex($request, $artPiece->images->count()),
             'stripeKey' => config('services.stripe.key'),
             'holdMinutes' => CheckoutService::HOLD_MINUTES,
-        ]);
+        ])->withViewData('preloadImages', $mainPhoto === null ? [] : [$mainPhoto->large_url]);
     }
 
     /**

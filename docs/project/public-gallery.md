@@ -127,6 +127,15 @@ created from the command line.
   Filter button on its own row above them. Each card shows the photo in a
   16:9 box, the full name, and the price (sold and held pieces say "Sold" / "On hold"),
   but no status tag, then the number of images ("4 images") in smaller type.
+- **First photos load first:** the pages are built in the browser, so a
+  photo normally can't start downloading until the JavaScript has run.
+  The server lists the first two gallery photos (and, on a piece page,
+  the photo it opens on) as `<link rel="preload">` in the HTML's head
+  ([app.blade.php](../../resources/views/app.blade.php)), so the browser
+  fetches them alongside the JavaScript. The first row of cards loads
+  its photos right away; the rest lazily, as they scroll near. Measured
+  on a throttled phone: the gallery's main photo appeared 15% sooner
+  (1.72 s → 1.46 s), a piece page's 34% sooner (2.24 s → 1.47 s).
 - **Public piece page:** all images with a thumbnail strip, price and
   description. A draft returns 404, the same as a missing piece, so its
   existence isn't revealed.
