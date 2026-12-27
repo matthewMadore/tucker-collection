@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Code } from '@lucide/vue';
+import { Code, LayoutGrid } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import { Button } from '@/components/ui/button';
 import { SOURCE_CODE_URL } from '@/lib/links';
@@ -98,7 +98,14 @@ import { about, contact, dashboard, home, login, stats } from '@/routes';
                         variant="outline"
                         size="sm"
                     >
-                        <Link :href="dashboard()">Dashboard</Link>
+                        <!-- On phones just the icon, like Code, so it fits. -->
+                        <Link :href="dashboard()" data-test="dashboard-link">
+                            <LayoutGrid
+                                class="size-4 sm:hidden"
+                                aria-hidden="true"
+                            />
+                            <span class="max-sm:sr-only">Dashboard</span>
+                        </Link>
                     </Button>
                     <Button v-else as-child variant="ghost" size="sm">
                         <Link :href="login()">Log in</Link>

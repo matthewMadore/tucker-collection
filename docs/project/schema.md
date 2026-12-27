@@ -279,6 +279,12 @@ sequenceDiagram
 - `position` — integer, for ordering multiple images
 - `created_at` / `updated_at`
 
+### `site_pages` (text the admins edit)
+
+- `key` — primary key, e.g. `about`
+- `heading`, `body` (paragraphs separated by a blank line), `caption`
+- The About page's starting text is inserted by its migration.
+
 ### `audit_entries` (the Activity page)
 
 - `user_id` — the admin, `ON DELETE SET NULL`; `user_name` — their name
@@ -287,7 +293,8 @@ sequenceDiagram
 - `subject_type`, `subject_id`, `subject_label` — what it was done to (no
   foreign key, so it survives the piece or order being deleted; the label
   is its name at the time)
-- `changes` — `jsonb`, field → `[before, after]` as display text
+- `changes` — `json` (not `jsonb`, which reorders keys), field →
+  `[before, after]` as display text, in the order the form shows them
 - `ip_address`, `created_at` — no `updated_at`: entries are never edited
   (the model throws if anything tries)
 

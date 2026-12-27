@@ -131,6 +131,13 @@ accounts are created from the command line.
 - **Accounts:** sign-up is disabled (`/register` is 404). Anyone with an
   account can manage every piece; only the people who run the site have
   accounts.
+- **About page:** the admins edit it from **About page** in the admin
+  menu, built for a phone (one column, 16px text so iPhone doesn't zoom,
+  a full-width Save): the heading, the text (an empty line starts a new
+  paragraph) and the photo caption. Saving updates the public page at
+  once, no deploy, and the change shows on the Activity page. The text
+  lives in the `site_pages` table
+  ([AboutPageController](../../app/Http/Controllers/AboutPageController.php)).
 - **Activity (audit trail):** the **Activity** page lists, newest first,
   every admin change with who made it, when, from which IP, and what
   changed (before → after): adding, editing, deleting, status, gallery

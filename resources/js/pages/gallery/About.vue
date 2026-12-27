@@ -1,17 +1,22 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { home } from '@/routes';
+
+defineProps<{
+    heading: string;
+    /** The text, already split into paragraphs. */
+    paragraphs: string[];
+    /** Under the photo; empty for none. */
+    caption: string;
+}>();
 </script>
 
 <template>
     <Head title="About" />
 
-    <!--
-        About the store. The text is a starting point for Gina to rewrite in
-        her own words; it's all in this file.
-    -->
+    <!-- About the store. The admins edit the text at /about/edit. -->
     <article class="mx-auto grid max-w-3xl gap-6 p-4 pb-12">
-        <h1 class="text-3xl font-semibold">About The Tucker Collection</h1>
+        <h1 class="text-3xl font-semibold">{{ heading }}</h1>
 
         <figure class="grid gap-2">
             <img
@@ -21,26 +26,19 @@ import { home } from '@/routes';
                 height="1200"
                 class="w-full rounded-xl border"
             />
-            <figcaption class="text-muted-foreground text-sm">
-                A corner of the collection.
+            <figcaption v-if="caption" class="text-muted-foreground text-sm">
+                {{ caption }}
             </figcaption>
         </figure>
 
         <div class="grid gap-4 text-lg leading-relaxed">
-            <p>
-                The Tucker Collection is a small, personal collection of
-                original animation production art: storyboards and drawings from
-                shows like SpongeBob SquarePants and The Simpsons.
-            </p>
-            <p>
-                These aren't prints. Each piece is a one-of-a-kind drawing made
-                while the show was being produced, so once a piece is sold, it's
-                gone.
-            </p>
-            <p>
-                Every piece is photographed here as it really is, often with a
-                ruler for scale, and with several photos when there's more to
-                see.
+            <!-- One line break inside a paragraph is kept as typed. -->
+            <p
+                v-for="(paragraph, index) in paragraphs"
+                :key="index"
+                class="whitespace-pre-line"
+            >
+                {{ paragraph }}
             </p>
         </div>
 

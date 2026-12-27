@@ -2,6 +2,7 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Code,
+    FileText,
     History,
     Images,
     LayoutGrid,
@@ -44,6 +45,7 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { SOURCE_CODE_URL } from '@/lib/links';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
+import { edit as editAbout } from '@/actions/App/Http/Controllers/AboutPageController';
 import { index as activity } from '@/actions/App/Http/Controllers/AuditEntryController';
 import { index as messages } from '@/actions/App/Http/Controllers/ContactMessageController';
 import { index as sales } from '@/actions/App/Http/Controllers/SalesController';
@@ -89,6 +91,11 @@ const mainNavItems: NavItem[] = [
         title: 'Activity',
         href: activity(),
         icon: History,
+    },
+    {
+        title: 'About page',
+        href: editAbout(),
+        icon: FileText,
     },
     {
         title: 'Gallery',

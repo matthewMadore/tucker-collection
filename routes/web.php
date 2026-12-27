@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AboutPageController;
 use App\Http\Controllers\AnalyticsEventController;
 use App\Http\Controllers\ArtPieceController;
 use App\Http\Controllers\ArtPieceImageController;
@@ -15,12 +16,10 @@ use App\Http\Controllers\SalesController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
-use Inertia\Response;
 
 Route::get('/', [GalleryController::class, 'index'])->name('home');
 Route::get('art/{artPiece}', [GalleryController::class, 'show'])->name('gallery.show');
-Route::get('about', fn (): Response => Inertia::render('gallery/About'))->name('about');
+Route::get('about', [AboutPageController::class, 'show'])->name('about');
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
 Route::post('contact', [ContactController::class, 'store'])
     ->middleware('throttle:contact')
@@ -52,6 +51,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('art-pieces/{artPiece}/images/{image}', [ArtPieceImageController::class, 'destroy'])->scopeBindings()->name('art-pieces.images.destroy');
     Route::get('messages', [ContactMessageController::class, 'index'])->name('messages.index');
     Route::get('activity', [AuditEntryController::class, 'index'])->name('activity.index');
+    Route::get('about/edit', [AboutPageController::class, 'edit'])->name('about.edit');
+    Route::put('about', [AboutPageController::class, 'update'])->name('about.update');
     Route::post('stats/refresh', [StatsController::class, 'refresh'])
         ->middleware('throttle:analytics-refresh')
         ->name('stats.refresh');

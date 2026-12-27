@@ -22,6 +22,7 @@ enum AuditAction: string
     case PhotoRemoved = 'photo_removed';
     case OrderShipped = 'order_shipped';
     case OrderRefunded = 'order_refunded';
+    case PageEdited = 'page_edited';
     case LoggedIn = 'logged_in';
     case LoggedOut = 'logged_out';
     case ProfileUpdated = 'profile_updated';
@@ -49,6 +50,7 @@ enum AuditAction: string
             self::PhotoRemoved => __('removed a photo of'),
             self::OrderShipped => __('shipped'),
             self::OrderRefunded => __('refunded'),
+            self::PageEdited => __('edited'),
             self::LoggedIn => __('logged in'),
             self::LoggedOut => __('logged out'),
             self::ProfileUpdated => __('updated their profile'),
