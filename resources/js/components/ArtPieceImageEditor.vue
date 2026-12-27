@@ -11,7 +11,12 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import type { ImageUploadLimits } from '@/types';
 
-type Image = { id: number; url: string; thumbnail_url: string };
+type Image = {
+    id: number;
+    url: string;
+    small_url: string;
+    thumbnail_url: string;
+};
 
 const props = defineProps<{
     artPieceId: number;
@@ -151,7 +156,7 @@ function removePhoto(image: Image, position: number): void {
                 class="flex gap-3 rounded-md border p-2"
             >
                 <img
-                    :src="image.thumbnail_url"
+                    :src="image.small_url"
                     :alt="`Photo ${index + 1}`"
                     loading="lazy"
                     decoding="async"

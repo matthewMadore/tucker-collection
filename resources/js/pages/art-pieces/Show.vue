@@ -51,6 +51,8 @@ const props = defineProps<{
         images: {
             id: number;
             url: string;
+            /** The little-square copy, for thumbnail strips. */
+            small_url: string;
             thumbnail_url: string;
             original_url: string;
         }[];

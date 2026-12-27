@@ -286,12 +286,17 @@ at current volume. Revisit if the chosen host caps request bodies.
 
 Phone photos are about 24 megapixels and 1.5–5 MB. Showing them as-is
 made the gallery download about 18 MB for seven pieces and stall while
-phones decoded them, so every photo also gets two WebP copies:
+phones decoded them, so every photo also gets three WebP copies:
 
-| Copy        | Longest side | Used for                               |
-| ----------- | ------------ | -------------------------------------- |
-| `thumbnail` | 1200 px      | Gallery squares, thumbnails, dashboard |
-| `large`     | 2000 px      | Piece page photo                       |
+| Copy        | Longest side | Used for                                                                  |
+| ----------- | ------------ | ------------------------------------------------------------------------- |
+| `small`     | 320 px       | Little squares: the piece page's thumbnail strip, the photo editor's list |
+| `thumbnail` | 1200 px      | Gallery cards, dashboard cards                                            |
+| `large`     | 2000 px      | Piece page photo                                                          |
+
+`small` was added after measuring: the piece page's 60-pixel strip was
+downloading 1200-pixel copies, ~1.2 MB of images for a 15-photo piece;
+with `small` it's ~240 KB (the page as a whole went 2.2 MB → 1.3 MB).
 
 - Made right after the photo is stored, rotated or replaced
   ([ArtPieceImageFiles.php](../../app/Services/ArtPieceImageFiles.php)),
@@ -302,11 +307,12 @@ phones decoded them, so every photo also gets two WebP copies:
   photos are copied at their own size, never enlarged.
 - The color profile is kept, so the art's colors match the original.
 - The original stays for "open full size" (`original_url`).
-- Pages get `url` (large), `thumbnail_url` and `original_url`
+- Pages get `url` (large), `small_url`, `thumbnail_url` and `original_url`
   (`ArtPieceImage::toDisplayArray()`). A photo without copies falls
   back to the original, so nothing breaks before the backfill runs.
-- Backfill after deploying, or after changing `SIZES`:
-  `php artisan app:make-photo-sizes` (missing only) or `--all`.
+- Backfill after changing `SIZES`: `php artisan app:make-photo-sizes`
+  (missing only) or `--all`. The deploy script runs it, so a new size is
+  made for existing photos on the next deploy.
 
 ## Tests
 

@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $path the file's path on the disk, e.g. art-pieces/abc.jpg
  * @property int $position
  * @property-read string $url
+ * @property-read string $small_url
  * @property-read string $thumbnail_url
  * @property-read string $large_url
  */
@@ -50,7 +51,17 @@ final class ArtPieceImage extends Model
     }
 
     /**
-     * The URL of the small copy, for gallery squares and thumbnails.
+     * The little-square copy (thumbnail strips), or the original until it's made.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function smallUrl(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->sizedUrl('small'));
+    }
+
+    /**
+     * The URL of the gallery-card copy.
      *
      * @return Attribute<string, never>
      */
@@ -84,13 +95,14 @@ final class ArtPieceImage extends Model
     /**
      * The URLs a page needs to show this photo.
      *
-     * @return array{id: int, url: string, thumbnail_url: string, original_url: string}
+     * @return array{id: int, url: string, small_url: string, thumbnail_url: string, original_url: string}
      */
     public function toDisplayArray(): array
     {
         return [
             'id' => $this->id,
             'url' => $this->large_url,
+            'small_url' => $this->small_url,
             'thumbnail_url' => $this->thumbnail_url,
             'original_url' => $this->url,
         ];

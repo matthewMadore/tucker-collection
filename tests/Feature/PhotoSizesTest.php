@@ -39,7 +39,7 @@ beforeEach(function () {
     Storage::fake('public');
 });
 
-test('an uploaded photo gets a thumbnail and a large WebP copy, and the pages show them', function () {
+test('an uploaded photo gets small, thumbnail and large WebP copies, and the pages show them', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create(['status' => 'published']);
 
@@ -47,11 +47,13 @@ test('an uploaded photo gets a thumbnail and a large WebP copy, and the pages sh
         ->assertSessionHasNoErrors();
 
     $image = $piece->images()->sole();
+    $small = ArtPieceImageFiles::sizedPath($image->path, 'small');
     $thumbnail = ArtPieceImageFiles::sizedPath($image->path, 'thumbnail');
     $large = ArtPieceImageFiles::sizedPath($image->path, 'large');
     $disk = Storage::disk('public');
 
-    expect(storedImageSize($thumbnail))->toBe([1200, 800])
+    expect(storedImageSize($small))->toBe([320, 213])
+        ->and(storedImageSize($thumbnail))->toBe([1200, 800])
         ->and(storedImageSize($large))->toBe([2000, 1333])
         ->and(storedImageSize($image->path))->toBe([3000, 2000])
         ->and(getimagesizefromstring($disk->get($large))['mime'])->toBe('image/webp');
@@ -63,6 +65,7 @@ test('an uploaded photo gets a thumbnail and a large WebP copy, and the pages sh
         ->where('artPiece.images.0', [
             'id' => $image->id,
             'url' => $disk->url($large),
+            'small_url' => $disk->url($small),
             'thumbnail_url' => $disk->url($thumbnail),
             'original_url' => $disk->url($image->path),
         ]));
@@ -119,6 +122,7 @@ test('removing a photo or its piece deletes its copies too', function () {
     $this->delete(route('art-pieces.images.destroy', [$piece, $first]));
     expect(Storage::disk('public')->allFiles())->toEqualCanonicalizing([
         $second->path,
+        ArtPieceImageFiles::sizedPath($second->path, 'small'),
         ArtPieceImageFiles::sizedPath($second->path, 'thumbnail'),
         ArtPieceImageFiles::sizedPath($second->path, 'large'),
     ]);

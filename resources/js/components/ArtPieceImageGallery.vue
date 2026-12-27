@@ -8,6 +8,8 @@ const props = defineProps<{
         id: number;
         /** The large copy, for showing the photo big. */
         url: string;
+        /** The little-square copy, for thumbnail strips. */
+        small_url: string;
         thumbnail_url: string;
         /** The photo as uploaded, full size. */
         original_url: string;
@@ -79,7 +81,7 @@ watch(
                     @click="selectImage(index)"
                 >
                     <img
-                        :src="image.thumbnail_url"
+                        :src="image.small_url"
                         :alt="`Show image ${index + 1}`"
                         loading="lazy"
                         decoding="async"

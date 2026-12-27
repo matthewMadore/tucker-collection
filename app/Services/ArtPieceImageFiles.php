@@ -28,12 +28,13 @@ final class ArtPieceImageFiles
 
     /**
      * The smaller copies made of every photo: name => longest side in pixels.
-     * thumbnail fills a gallery square (a third of the page) on a sharp
-     * screen; large fills the piece page.
+     * small fills the little squares (the piece page's thumbnail strip, the
+     * photo editor's list) on a sharp phone screen; thumbnail fills a
+     * gallery card; large fills the piece page.
      *
      * @var array<string, int>
      */
-    public const array SIZES = ['thumbnail' => 1200, 'large' => 2000];
+    public const array SIZES = ['small' => 320, 'thumbnail' => 1200, 'large' => 2000];
 
     private const int WEBP_QUALITY = 80;
 
