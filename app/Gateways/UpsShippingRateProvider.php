@@ -30,6 +30,41 @@ class UpsShippingRateProvider implements ShippingRateProvider
         private readonly FlatRateShippingProvider $fallback,
     ) {}
 
+    /**
+     * Built from config/services.php's "ups" settings. Unset settings are
+     * empty strings (UPS then rejects the request and checkout falls back
+     * to the flat rate).
+     */
+    public static function fromConfig(FlatRateShippingProvider $fallback): self
+    {
+        $string = function (string $key): string {
+            $value = config("services.ups.{$key}");
+
+            return is_string($value) || is_int($value) ? (string) $value : '';
+        };
+
+        return new self([
+            'client_id' => $string('client_id'),
+            'client_secret' => $string('client_secret'),
+            'account_number' => $string('account_number'),
+            'base_url' => $string('base_url'),
+            'ship_from' => [
+                'name' => $string('ship_from.name'),
+                'line1' => $string('ship_from.line1'),
+                'city' => $string('ship_from.city'),
+                'state' => $string('ship_from.state'),
+                'postal_code' => $string('ship_from.postal_code'),
+                'country' => $string('ship_from.country'),
+            ],
+            'default_package' => [
+                'length' => $string('default_package.length'),
+                'width' => $string('default_package.width'),
+                'height' => $string('default_package.height'),
+                'weight' => $string('default_package.weight'),
+            ],
+        ], $fallback);
+    }
+
     public function quote(ArtPiece $piece, array $shippingAddress): ShippingQuote
     {
         try {
@@ -57,7 +92,7 @@ class UpsShippingRateProvider implements ShippingRateProvider
 
         // UPS types every number as a string.
         $response = Http::withToken($this->accessToken())
-            ->withHeaders(['transId' => Str::random(32), 'transactionSrc' => config('app.name')])
+            ->withHeaders(['transId' => Str::random(32), 'transactionSrc' => 'The Tucker Collection'])
             ->post("{$this->config['base_url']}/api/rating/v2409/Rate", ['RateRequest' => [
                 'Request' => ['SubVersion' => '2409', 'TransactionReference' => ['CustomerContext' => "art-piece-{$piece->id}"]],
                 'Shipment' => [
@@ -90,14 +125,19 @@ class UpsShippingRateProvider implements ShippingRateProvider
         // negotiated rate when UPS returns one.
         $rated = $response->json('RateResponse.RatedShipment.0');
         $total = data_get($rated, 'NegotiatedRateCharges.TotalCharge.MonetaryValue')
-            ?? data_get($rated, 'TotalCharges.MonetaryValue')
-            ?? throw new UnexpectedValueException('UPS response had no total charge.');
+            ?? data_get($rated, 'TotalCharges.MonetaryValue');
+        $days = data_get($rated, 'GuaranteedDelivery.BusinessDaysInTransit');
+
+        // UPS sends numbers as strings ("23.45"); anything else is a bad reply.
+        if (! is_numeric($total)) {
+            throw new UnexpectedValueException('UPS response had no total charge.');
+        }
 
         return new ShippingQuote(
             carrier: 'ups',
             serviceLevel: 'UPS Ground, signature required',
             rateCents: (int) round((float) $total * 100),
-            estimatedDays: (int) (data_get($rated, 'GuaranteedDelivery.BusinessDaysInTransit') ?? 5),
+            estimatedDays: is_numeric($days) ? (int) $days : 5,
         );
     }
 
@@ -119,20 +159,26 @@ class UpsShippingRateProvider implements ShippingRateProvider
             ->post("{$this->config['base_url']}/security/v1/oauth/token", ['grant_type' => 'client_credentials'])
             ->throw();
 
-        $accessToken = (string) $token->json('access_token');
-        Cache::put(self::TOKEN_CACHE_KEY, $accessToken, max(60, (int) $token->json('expires_in') - 60));
+        $accessToken = $token->json('access_token');
+        $expiresIn = $token->json('expires_in');
+
+        if (! is_string($accessToken) || ! is_numeric($expiresIn)) {
+            throw new UnexpectedValueException('UPS returned no access token.');
+        }
+
+        Cache::put(self::TOKEN_CACHE_KEY, $accessToken, max(60, (int) $expiresIn - 60));
 
         return $accessToken;
     }
 
     /**
      * @param  array<string, string>  $address
-     * @return array<string, mixed>
+     * @return array{AddressLine: list<string>, City: string, StateProvinceCode: string, PostalCode: string, CountryCode: string}
      */
     private function upsAddress(array $address): array
     {
         return [
-            'AddressLine' => array_values(array_filter([$address['line1'] ?? null, $address['line2'] ?? null])),
+            'AddressLine' => array_values(array_filter([$address['line1'] ?? '', $address['line2'] ?? ''])),
             'City' => $address['city'] ?? '',
             'StateProvinceCode' => $address['state'] ?? '',
             'PostalCode' => $address['postal_code'] ?? '',

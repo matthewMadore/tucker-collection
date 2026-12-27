@@ -27,14 +27,18 @@ class AppServiceProvider extends ServiceProvider
     {
         // Real Stripe when a secret key is configured, the fake otherwise.
         // phpunit.xml clears the key, so tests never call Stripe.
-        $this->app->bind(PaymentGateway::class, fn (): PaymentGateway => filled(config('services.stripe.secret'))
-            ? new StripePaymentGateway(new StripeClient((string) config('services.stripe.secret')))
-            : new FakeStripePaymentGateway);
+        $this->app->bind(PaymentGateway::class, function (): PaymentGateway {
+            $secret = config('services.stripe.secret');
+
+            return is_string($secret) && $secret !== ''
+                ? new StripePaymentGateway(new StripeClient($secret))
+                : new FakeStripePaymentGateway;
+        });
 
         // Live UPS rates when UPS credentials are configured, the flat rate
         // otherwise. phpunit.xml clears UPS_CLIENT_ID.
         $this->app->bind(ShippingRateProvider::class, fn (): ShippingRateProvider => filled(config('services.ups.client_id'))
-            ? new UpsShippingRateProvider(config('services.ups'), new FlatRateShippingProvider)
+            ? UpsShippingRateProvider::fromConfig(new FlatRateShippingProvider)
             : new FlatRateShippingProvider);
     }
 

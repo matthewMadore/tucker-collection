@@ -14,11 +14,11 @@ class StripeWebhookController extends Controller
 {
     public function __invoke(Request $request, StripeWebhookHandler $handler): JsonResponse
     {
-        $secret = (string) config('services.stripe.webhook_secret');
+        $secret = config('services.stripe.webhook_secret');
 
         // Without a secret, anyone could sign a fake "payment succeeded".
         // Fail loudly; Stripe keeps retrying until it's configured.
-        if ($secret === '') {
+        if (! is_string($secret) || $secret === '') {
             Log::error('STRIPE_WEBHOOK_SECRET is not set; refusing Stripe webhooks.');
 
             return response()->json(['message' => 'Webhook not configured.'], 500);
@@ -27,14 +27,15 @@ class StripeWebhookController extends Controller
         try {
             $event = Webhook::constructEvent(
                 $request->getContent(),
-                (string) $request->header('Stripe-Signature'),
+                $request->header('Stripe-Signature', ''),
                 $secret,
             );
         } catch (SignatureVerificationException|UnexpectedValueException) {
             return response()->json(['message' => 'Invalid webhook.'], 400);
         }
 
-        $handler->handle($event->id, $event->type, $event->data->object->toArray());
+        // The SDK builds data.object as its typed class (PaymentIntent, ...).
+        $handler->handle($event->id, $event->type, $event->data->object);
 
         return response()->json(['received' => true]);
     }

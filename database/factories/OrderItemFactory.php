@@ -16,7 +16,7 @@ class OrderItemFactory extends Factory
      * Define the model's default state. The snapshot copies the piece's
      * current name and price, as checkout does.
      *
-     * @return array<string, mixed>
+     * @return array{order_id: OrderFactory, art_piece_id: ArtPieceFactory, name_snapshot: \Closure(array{art_piece_id: int}): string, price_cents_snapshot: \Closure(array{art_piece_id: int}): int}
      */
     public function definition(): array
     {

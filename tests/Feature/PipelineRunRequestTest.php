@@ -38,7 +38,7 @@ test('a finished or failed run does not block a new request', function () {
     PipelineRun::factory()->create();
     PipelineRun::factory()->failed()->create();
 
-    expect(app(PipelineRunRequester::class)->request(PipelineRunTrigger::Schedule))->not->toBeNull();
+    expect(app(PipelineRunRequester::class)->requestScheduled())->not->toBeNull();
 });
 
 test('the database itself allows only one active run', function () {
@@ -52,7 +52,7 @@ test('the database itself allows only one active run', function () {
 test('a request records which admin asked', function () {
     $admin = User::factory()->create();
 
-    $run = app(PipelineRunRequester::class)->request(PipelineRunTrigger::Admin, $admin);
+    $run = app(PipelineRunRequester::class)->requestByAdmin($admin);
 
     expect($run->requested_by_user_id)->toBe($admin->id)
         ->and($run->trigger)->toBe(PipelineRunTrigger::Admin);

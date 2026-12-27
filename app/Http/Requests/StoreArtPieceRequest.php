@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Concerns\ArtPieceValidationRules;
+use App\Concerns\ReadsUploadedImages;
 use App\Rules\MaxTotalFileSize;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,7 +12,7 @@ use Illuminate\Validation\Rules\File;
 
 class StoreArtPieceRequest extends FormRequest
 {
-    use ArtPieceValidationRules;
+    use ArtPieceValidationRules, ReadsUploadedImages;
 
     /**
      * Shared with the upload dialog (via the dashboard props) so the
@@ -46,7 +47,7 @@ class StoreArtPieceRequest extends FormRequest
      * far to turn images[i] clockwise before saving (set in the upload
      * dialog's preview); missing means no turn.
      *
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, list<string|ValidationRule|\Illuminate\Contracts\Validation\Rule|\Stringable>|string>
      */
     public function rules(): array
     {

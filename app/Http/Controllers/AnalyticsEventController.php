@@ -17,10 +17,7 @@ class AnalyticsEventController extends Controller
 {
     public function store(StoreAnalyticsEventRequest $request, AnalyticsEventRecorder $recorder): Response
     {
-        /** @var array{event_uuid: string, visitor_id: string, path: string, art_piece_id?: ?int, image_id?: ?int, image_position?: ?int, filter?: ?string, referrer?: ?string} $fields */
-        $fields = $request->safe()->except('event_type');
-
-        $recorder->record($request, $request->enum('event_type', AnalyticsEventType::class), $fields);
+        $recorder->record($request, AnalyticsEventType::from($request->string('event_type')->value()), $request->eventFields());
 
         return response()->noContent();
     }

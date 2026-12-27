@@ -31,7 +31,7 @@ class AnalyticsEventRecorder
             return false;
         }
 
-        $userAgent = $request->userAgent();
+        $userAgent = $request->userAgent() ?? '';
 
         return AnalyticsEvent::query()->insertOrIgnore([
             'event_uuid' => $fields['event_uuid'] ?? (string) Str::uuid(),
@@ -45,7 +45,7 @@ class AnalyticsEventRecorder
             'image_id' => $fields['image_id'] ?? null,
             'image_position' => $fields['image_position'] ?? null,
             'filter' => $fields['filter'] ?? null,
-            'referrer_host' => $this->referrerHost($fields['referrer'] ?? null, $request),
+            'referrer_host' => isset($fields['referrer']) ? $this->referrerHost($fields['referrer'], $request) : null,
             'device_class' => $this->classifier->deviceClass($userAgent),
             'is_bot' => $this->classifier->isBot($userAgent),
         ]) === 1;
@@ -55,9 +55,9 @@ class AnalyticsEventRecorder
      * Only the referring site's host (no path or query, which can hold
      * search terms and tracking ids), and none for links within this site.
      */
-    private function referrerHost(?string $referrer, Request $request): ?string
+    private function referrerHost(string $referrer, Request $request): ?string
     {
-        $host = is_string($referrer) ? parse_url($referrer, PHP_URL_HOST) : null;
+        $host = parse_url($referrer, PHP_URL_HOST);
 
         if (! is_string($host) || $host === '') {
             return null;

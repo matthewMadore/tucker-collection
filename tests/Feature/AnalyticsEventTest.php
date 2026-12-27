@@ -13,8 +13,8 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebK
 /**
  * A valid browser event, with any fields replaced.
  *
- * @param  array<string, mixed>  $overrides
- * @return array<string, mixed>
+ * @param  array<string, string|int|bool|null>  $overrides
+ * @return array<string, string|int|bool|null>
  */
 function browserEvent(array $overrides = []): array
 {
@@ -49,6 +49,12 @@ test('a page view is stored, anonymously, with only the referring host and devic
             'is_bot' => false,
             'schema_version' => 1,
         ]);
+});
+
+test('an event without a user agent is marked as a bot', function () {
+    $this->withHeader('User-Agent', '')->postJson(route('events.store'), browserEvent())->assertNoContent();
+
+    expect(AnalyticsEvent::sole()->is_bot)->toBeTrue();
 });
 
 test('links within the site have no referrer, and crawlers are kept but marked as bots', function () {

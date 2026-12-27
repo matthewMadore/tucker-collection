@@ -27,8 +27,7 @@ class ArtPieceImageController extends Controller
 
     public function store(StoreArtPieceImagesRequest $request, ArtPiece $artPiece): RedirectResponse
     {
-        /** @var list<UploadedFile> $uploadedImages */
-        $uploadedImages = array_values($request->file('images'));
+        $uploadedImages = $request->uploadedImages();
 
         /** @var list<string> $storedPaths */
         $storedPaths = [];
@@ -39,7 +38,8 @@ class ArtPieceImageController extends Controller
             }
 
             DB::transaction(function () use ($artPiece, $storedPaths): void {
-                $nextPosition = ($artPiece->images()->max('position') ?? -1) + 1;
+                $lastPosition = $artPiece->images()->max('position');
+                $nextPosition = is_int($lastPosition) ? $lastPosition + 1 : 0;
 
                 foreach ($storedPaths as $offset => $path) {
                     $artPiece->images()->create(['path' => $path, 'position' => $nextPosition + $offset]);

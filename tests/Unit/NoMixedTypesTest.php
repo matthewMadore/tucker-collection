@@ -1,0 +1,39 @@
+<?php
+
+/**
+ * The one place `mixed` is allowed: Laravel's ValidationRule interface
+ * declares validate()'s $value as mixed (it's raw request input), and PHP
+ * doesn't let an implementation narrow a parameter type. The rule checks
+ * the value's type before using it.
+ */
+const ALLOWED_MIXED = [
+    'app/Rules/MaxTotalFileSize.php' => 'public function validate(string $attribute, mixed $value, Closure $fail): void',
+];
+
+test('no PHP file declares a mixed type, apart from interface signatures that require it', function () {
+    $root = dirname(__DIR__, 2);
+    $found = [];
+
+    foreach (['app', 'bootstrap', 'config', 'database', 'routes', 'tests'] as $directory) {
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$directory}", FilesystemIterator::SKIP_DOTS));
+
+        foreach ($files as $file) {
+            if (! $file instanceof SplFileInfo || $file->getExtension() !== 'php' || str_contains($file->getPathname(), '/bootstrap/cache/')) {
+                continue;
+            }
+
+            $path = substr($file->getPathname(), strlen($root) + 1);
+            $lines = file($file->getPathname(), FILE_IGNORE_NEW_LINES) ?: [];
+
+            foreach ($lines as $number => $line) {
+                $allowed = isset(ALLOWED_MIXED[$path]) && trim($line) === ALLOWED_MIXED[$path];
+
+                if (preg_match('/\bmixed\b/', $line) === 1 && ! $allowed && $path !== 'tests/Unit/NoMixedTypesTest.php') {
+                    $found[] = "{$path}:".($number + 1).': '.trim($line);
+                }
+            }
+        }
+    }
+
+    expect($found)->toBe([]);
+});

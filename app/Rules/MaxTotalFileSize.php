@@ -26,10 +26,13 @@ class MaxTotalFileSize implements ValidationRule
             return;
         }
 
-        $totalBytes = array_sum(array_map(
-            fn (mixed $file): int => $file instanceof UploadedFile ? (int) $file->getSize() : 0,
-            $value,
-        ));
+        $totalBytes = 0;
+
+        foreach ($value as $file) {
+            if ($file instanceof UploadedFile) {
+                $totalBytes += (int) $file->getSize();
+            }
+        }
 
         if ($totalBytes > $this->maxKilobytes * 1024) {
             $fail(__('The :field may not total more than :megabytes MB.', [

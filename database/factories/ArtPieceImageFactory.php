@@ -14,7 +14,7 @@ class ArtPieceImageFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array{art_piece_id: ArtPieceFactory, path: string, position: int}
      */
     public function definition(): array
     {

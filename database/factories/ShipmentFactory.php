@@ -14,7 +14,7 @@ class ShipmentFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array{order_id: OrderFactory, carrier: string, status: string}
      */
     public function definition(): array
     {

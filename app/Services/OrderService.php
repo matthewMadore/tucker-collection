@@ -86,7 +86,7 @@ class OrderService
             $item->update(['voided_at' => now()]);
 
             if (! $hasShipped) {
-                $item->artPiece->transitionTo(ArtPieceStatus::Published);
+                $item->artPiece?->transitionTo(ArtPieceStatus::Published);
             }
         }
     }

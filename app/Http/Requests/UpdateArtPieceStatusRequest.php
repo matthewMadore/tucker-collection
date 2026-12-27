@@ -14,7 +14,7 @@ class UpdateArtPieceStatusRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, list<string|ValidationRule|\Illuminate\Contracts\Validation\Rule|\Stringable>|string>
      */
     public function rules(): array
     {
@@ -39,7 +39,7 @@ class UpdateArtPieceStatusRequest extends FormRequest
 
                     return;
                 }
-                $to = ArtPieceStatus::tryFrom((string) $this->input('status'));
+                $to = ArtPieceStatus::tryFrom($this->string('status')->value());
 
                 if ($artPiece instanceof ArtPiece && $to !== null && ! $artPiece->status->canTransitionTo($to)) {
                     $validator->errors()->add('status', __("Can't change status from :from to :to.", [

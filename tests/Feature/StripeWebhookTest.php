@@ -33,7 +33,7 @@ beforeEach(function () {
      * Send an event to the webhook, signed the way Stripe signs it:
      * "t=<time>,v1=<HMAC-SHA256 of '<time>.<body>'>".
      *
-     * @param  array<string, mixed>  $event
+     * @param  array<string, string|int|bool|null|array<string, string|int|bool|null|array<string, string|int|bool|null>>>  $event  the event as Stripe's JSON
      */
     $this->deliver = function (array $event, ?string $secret = 'whsec_test', ?int $signedAt = null): TestResponse {
         $body = json_encode($event);
@@ -47,8 +47,8 @@ beforeEach(function () {
     };
 
     /**
-     * @param  array<string, mixed>  $overrides  fields of the PaymentIntent
-     * @return array<string, mixed>
+     * @param  array<string, string|int|null>  $overrides  fields of the PaymentIntent
+     * @return array<string, string|int|bool|null|array<string, string|int|bool|null|array<string, string|int|bool|null>>>
      */
     $this->succeeded = fn (string $eventId = 'evt_1', array $overrides = []): array => [
         'id' => $eventId,
@@ -226,7 +226,7 @@ describe('refunds and disputes made outside the app', function () {
         ($this->deliver)(($this->succeeded)('evt_paid'))->assertOk();
         Mail::fake();
 
-        /** @param array<string, mixed> $object */
+        /** @param array<string, string|int|bool|null|array<string, int>> $object */
         $this->event = fn (string $id, string $type, array $object): array => [
             'id' => $id, 'object' => 'event', 'type' => $type, 'data' => ['object' => $object],
         ];
@@ -250,6 +250,15 @@ describe('refunds and disputes made outside the app', function () {
             ->and($this->payment->fresh()->status)->toBe(PaymentStatus::Refunded)
             ->and($this->piece->fresh()->status)->toBe(ArtPieceStatus::Published);
         Mail::assertQueued(OrderUpdated::class, fn (OrderUpdated $mail) => $mail->hasTo($this->order->buyer_email) && $mail->status === OrderStatus::Refunded);
+    });
+
+    test('a refund or dispute for a charge with no payment intent (not this shop\'s) changes nothing', function () {
+        ($this->deliver)(($this->event)('evt_r', 'charge.refunded', ($this->charge)(['payment_intent' => null])))->assertOk();
+        ($this->deliver)(($this->event)('evt_d', 'charge.dispute.created', ($this->dispute)('needs_response', ['payment_intent' => null])))->assertOk();
+
+        expect($this->order->fresh()->status)->toBe(OrderStatus::Paid)
+            ->and($this->payment->fresh()->status)->toBe(PaymentStatus::Succeeded);
+        Mail::assertNothingQueued();
     });
 
     test('the refund event for a refund the app made changes nothing and emails no one', function () {

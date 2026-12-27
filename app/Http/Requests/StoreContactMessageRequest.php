@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 class StoreContactMessageRequest extends FormRequest
 {
     /**
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, list<string|ValidationRule|\Illuminate\Contracts\Validation\Rule|\Stringable>|string>
      */
     public function rules(): array
     {

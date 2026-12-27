@@ -15,7 +15,7 @@ class PaymentFactory extends Factory
     /**
      * Define the model's default state. The amount matches the order total.
      *
-     * @return array<string, mixed>
+     * @return array{order_id: OrderFactory, stripe_payment_intent_id: string, status: string, amount_cents: \Closure(array{order_id: int}): int, currency: string}
      */
     public function definition(): array
     {

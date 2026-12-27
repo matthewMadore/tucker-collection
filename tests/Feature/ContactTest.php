@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Mail;
 /**
  * A valid contact form submission, with any fields replaced.
  *
- * @param  array<string, mixed>  $overrides
- * @return array<string, mixed>
+ * @param  array<string, string|int|null>  $overrides
+ * @return array<string, string|int|null>
  */
 function contactForm(array $overrides = []): array
 {

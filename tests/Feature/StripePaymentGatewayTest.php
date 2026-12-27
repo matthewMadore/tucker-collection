@@ -16,10 +16,10 @@ use Stripe\StripeClient;
  */
 class RecordingStripeHttpClient implements ClientInterface
 {
-    /** @var list<array{method: string, url: string, headers: list<string>, params: array<string, mixed>}> */
+    /** @var list<array{method: string, url: string, headers: list<string>, params: array<string, string|int|bool|array<string, string|int|bool>>}> */
     public array $requests = [];
 
-    /** @param list<array{0: int, 1: array<string, mixed>}> $responses */
+    /** @param list<array{0: int, 1: array<string, string|int|bool|null>}> $responses */
     public function __construct(private array $responses) {}
 
     public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array

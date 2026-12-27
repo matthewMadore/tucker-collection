@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\PipelineRunTrigger;
 use App\Services\PipelineRunRequester;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -18,7 +17,7 @@ class RequestAnalyticsRun extends Command
 {
     public function handle(PipelineRunRequester $requester): int
     {
-        $run = $requester->request(PipelineRunTrigger::Schedule);
+        $run = $requester->requestScheduled();
 
         $this->info($run === null
             ? 'A run is already requested or running.'

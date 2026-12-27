@@ -78,7 +78,7 @@ test('marking an order shipped saves the tracking number and emails the buyer', 
     Mail::assertQueued(OrderUpdated::class, fn (OrderUpdated $mail) => $mail->hasTo($sale->buyer_email) && $mail->status === OrderStatus::Fulfilled);
 });
 
-test('the tracking number is validated', function (mixed $trackingNumber) {
+test('the tracking number is validated', function (string $trackingNumber) {
     $this->actingAs(User::factory()->create());
     $sale = ($this->sale)();
 

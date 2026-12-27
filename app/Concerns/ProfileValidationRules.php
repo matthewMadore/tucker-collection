@@ -11,20 +11,20 @@ trait ProfileValidationRules
     /**
      * Get the validation rules used to validate user profiles.
      *
-     * @return array<string, array<int, ValidationRule|array<mixed>|string>>
+     * @return array<string, list<string|ValidationRule|\Illuminate\Contracts\Validation\Rule|\Stringable>>
      */
-    protected function profileRules(?int $userId = null): array
+    protected function profileRules(User $user): array
     {
         return [
             'name' => $this->nameRules(),
-            'email' => $this->emailRules($userId),
+            'email' => $this->emailRules($user),
         ];
     }
 
     /**
      * Get the validation rules used to validate user names.
      *
-     * @return array<int, ValidationRule|array<mixed>|string>
+     * @return list<string|ValidationRule|\Illuminate\Contracts\Validation\Rule|\Stringable>
      */
     protected function nameRules(): array
     {
@@ -32,20 +32,19 @@ trait ProfileValidationRules
     }
 
     /**
-     * Get the validation rules used to validate user emails.
+     * Get the validation rules used to validate user emails: unique, except
+     * for the user's own address.
      *
-     * @return array<int, ValidationRule|array<mixed>|string>
+     * @return list<string|ValidationRule|\Illuminate\Contracts\Validation\Rule|\Stringable>
      */
-    protected function emailRules(?int $userId = null): array
+    protected function emailRules(User $user): array
     {
         return [
             'required',
             'string',
             'email',
             'max:255',
-            $userId === null
-                ? Rule::unique(User::class)
-                : Rule::unique(User::class)->ignore($userId),
+            Rule::unique(User::class)->ignore($user->id),
         ];
     }
 }

@@ -210,7 +210,7 @@ class ArtPieceImageFiles
             $imagick->setImagePage(0, 0, 0, 0);
         }
 
-        if ($colorProfile !== null) {
+        if (is_string($colorProfile)) {
             $imagick->profileImage('icc', $colorProfile);
         }
 

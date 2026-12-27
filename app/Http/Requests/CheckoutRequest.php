@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -14,7 +15,7 @@ class CheckoutRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, list<string|ValidationRule|Rule|\Stringable>|string>
      */
     public function rules(): array
     {
@@ -47,6 +48,26 @@ class CheckoutRequest extends FormRequest
             'shipping_address.state' => 'state',
             'shipping_address.postal_code' => 'ZIP / postal code',
             'shipping_address.country' => 'country',
+        ];
+    }
+
+    /**
+     * The validated address; line 2 only when given, as before.
+     *
+     * @return array{name: string, line1: string, line2?: string, city: string, state: string, postal_code: string, country: string}
+     */
+    public function shippingAddress(): array
+    {
+        $field = fn (string $name): string => $this->string("shipping_address.{$name}")->value();
+
+        return [
+            'name' => $field('name'),
+            'line1' => $field('line1'),
+            ...($this->filled('shipping_address.line2') ? ['line2' => $field('line2')] : []),
+            'city' => $field('city'),
+            'state' => $field('state'),
+            'postal_code' => $field('postal_code'),
+            'country' => $field('country'),
         ];
     }
 }

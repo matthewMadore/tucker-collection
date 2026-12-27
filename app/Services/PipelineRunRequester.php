@@ -21,23 +21,42 @@ class PipelineRunRequester
     public const string CHANNEL = 'analytics_run';
 
     /**
+     * The hourly schedule's request.
+     *
      * @return ?PipelineRun the new request, or null when a run is already
      *                      requested or running (it covers this request too)
      */
-    public function request(PipelineRunTrigger $trigger, ?User $requestedBy = null): ?PipelineRun
+    public function requestScheduled(): ?PipelineRun
+    {
+        return $this->submit(new PipelineRun(['trigger' => PipelineRunTrigger::Schedule]));
+    }
+
+    /**
+     * An admin's "Update analytics now", recorded with who asked.
+     *
+     * @return ?PipelineRun the new request, or null when a run is already
+     *                      requested or running (it covers this request too)
+     */
+    public function requestByAdmin(User $admin): ?PipelineRun
+    {
+        $run = new PipelineRun(['trigger' => PipelineRunTrigger::Admin]);
+        $run->requestedBy()->associate($admin);
+
+        return $this->submit($run);
+    }
+
+    /**
+     * Save the request, unless a run is already requested or running.
+     */
+    private function submit(PipelineRun $run): ?PipelineRun
     {
         try {
-            return DB::transaction(function () use ($trigger, $requestedBy): ?PipelineRun {
+            return DB::transaction(function () use ($run): ?PipelineRun {
                 if (PipelineRun::active()->exists()) {
                     return null;
                 }
 
-                $run = PipelineRun::create([
-                    'trigger' => $trigger,
-                    'requested_by_user_id' => $requestedBy?->id,
-                    'status' => PipelineRunStatus::Requested,
-                    'requested_at' => now(),
-                ]);
+                $run->fill(['status' => PipelineRunStatus::Requested, 'requested_at' => now()])->save();
 
                 // Delivered when the transaction commits.
                 DB::statement('notify '.self::CHANNEL);

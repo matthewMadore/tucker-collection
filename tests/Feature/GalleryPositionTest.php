@@ -90,7 +90,7 @@ test('reranking does not count as an edit, so the Sold list keeps its order', fu
         ->and($pieces['D']->fresh()->updated_at->equalTo($before))->toBeTrue();
 });
 
-test('a rank must be a whole number from 1', function (mixed $value) {
+test('a rank must be a whole number from 1', function (int|float|string $value) {
     $pieces = rankedPieces();
 
     $this->patch(route('art-pieces.gallery-position.update', $pieces['D']), ['gallery_position' => $value])

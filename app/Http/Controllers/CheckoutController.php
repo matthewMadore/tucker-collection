@@ -23,8 +23,8 @@ class CheckoutController extends Controller
 
         ['order' => $order, 'clientSecret' => $clientSecret, 'shipping' => $shipping] = $checkout->checkout(
             $artPiece,
-            $request->validated('email'),
-            $request->validated('shipping_address'),
+            $request->string('email')->value(),
+            $request->shippingAddress(),
         );
 
         return response()->json([
@@ -50,6 +50,9 @@ class CheckoutController extends Controller
             ->where('stripe_payment_intent_id', (string) $request->query('payment_intent'))
             ->firstOrFail();
 
-        return redirect($payment->order->viewUrl());
+        // Every payment belongs to an order (order_id is required).
+        $order = $payment->order ?? abort(404);
+
+        return redirect($order->viewUrl());
     }
 }

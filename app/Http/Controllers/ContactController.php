@@ -40,12 +40,18 @@ class ContactController extends Controller
 
     public function store(StoreContactMessageRequest $request, AnalyticsEventRecorder $analytics): RedirectResponse
     {
-        $message = ContactMessage::create($request->safe()->only(['name', 'email', 'topic', 'art_piece_id', 'message']));
+        $message = ContactMessage::create([
+            'name' => $request->string('name')->value(),
+            'email' => $request->string('email')->value(),
+            'topic' => ContactTopic::from($request->string('topic')->value()),
+            'art_piece_id' => $request->filled('art_piece_id') ? $request->integer('art_piece_id') : null,
+            'message' => $request->string('message')->value(),
+        ]);
 
         // Only that a message was sent (and about which piece): no name,
         // email or text goes into analytics.
         $analytics->record($request, AnalyticsEventType::ContactSent, [
-            'visitor_id' => $request->validated('visitor_id'),
+            'visitor_id' => $request->filled('visitor_id') ? $request->string('visitor_id')->value() : null,
             'path' => '/contact',
             'art_piece_id' => $message->art_piece_id,
         ]);

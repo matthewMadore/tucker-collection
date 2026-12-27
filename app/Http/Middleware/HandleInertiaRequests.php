@@ -2,7 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Config;
+use Inertia\AlwaysProp;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -31,15 +35,19 @@ class HandleInertiaRequests extends Middleware
      *
      * @see https://inertiajs.com/shared-data
      *
-     * @return array<string, mixed>
+     * The same as the page's sharedPageProps type (resources/js/types/
+     * global.d.ts). Inertia's own share() only adds the validation errors,
+     * so they're added here directly, keeping every prop's type exact.
+     *
+     * @return array{errors: AlwaysProp, name: string, shopEnabled: bool, underConstruction: bool, auth: array{user: User|null}}
      */
     public function share(Request $request): array
     {
         return [
-            ...parent::share($request),
-            'name' => config('app.name'),
-            'shopEnabled' => (bool) config('shop.enabled'),
-            'underConstruction' => (bool) config('shop.under_construction'),
+            'errors' => Inertia::always($this->resolveValidationErrors($request)),
+            'name' => Config::string('app.name'),
+            'shopEnabled' => Config::boolean('shop.enabled'),
+            'underConstruction' => Config::boolean('shop.under_construction'),
             'auth' => [
                 'user' => $request->user(),
             ],

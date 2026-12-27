@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->address = ['name' => 'Ada Lovelace', 'line1' => '1 Analytical Engine Way', 'city' => 'Portland', 'state' => 'OR', 'postal_code' => '97201', 'country' => 'US'];
 
     $this->token = Http::response(['access_token' => 'token-abc', 'expires_in' => '14399', 'token_type' => 'Bearer']);
-    /** @param array<string, mixed> $rated */
+    /** @param array<string, array<string, string>> $rated */
     $this->rate = fn (array $rated) => Http::response(['RateResponse' => [
         'Response' => ['ResponseStatus' => ['Code' => '1', 'Description' => 'Success']],
         'RatedShipment' => [$rated],

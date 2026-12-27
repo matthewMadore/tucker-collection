@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A request to run the analytics pipeline, and how it went. The store
@@ -35,6 +36,16 @@ class PipelineRun extends Model
         'trigger', 'requested_by_user_id', 'status', 'requested_at', 'started_at', 'finished_at',
         'watermark_from', 'watermark_to', 'events_read', 'events_loaded', 'failed_check', 'error',
     ];
+
+    /**
+     * The admin who pressed "Update analytics now" (none for the hourly run).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function requestedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requested_by_user_id');
+    }
 
     /**
      * @return array<string, string>

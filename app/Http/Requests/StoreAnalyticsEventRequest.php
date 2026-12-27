@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
 class StoreAnalyticsEventRequest extends FormRequest
 {
     /**
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, list<string|ValidationRule|\Illuminate\Contracts\Validation\Rule|\Stringable>|string>
      */
     public function rules(): array
     {
@@ -49,11 +49,33 @@ class StoreAnalyticsEventRequest extends FormRequest
                 Rule::in([
                     'all',
                     'sold',
-                    ...Series::pluck('slug')->all(),
-                    ...Character::pluck('slug')->map(fn (string $slug) => "character:{$slug}")->all(),
+                    ...Series::all(['slug'])->map(fn (Series $series): string => $series->slug)->all(),
+                    ...Character::all(['slug'])->map(fn (Character $character): string => "character:{$character->slug}")->all(),
                 ]),
             ],
             'referrer' => ['nullable', 'string', 'max:2048'],
+        ];
+    }
+
+    /**
+     * The validated fields the recorder stores, typed (null when not sent).
+     *
+     * @return array{event_uuid: string, visitor_id: string, path: string, art_piece_id: ?int, image_id: ?int, image_position: ?int, filter: ?string, referrer: ?string}
+     */
+    public function eventFields(): array
+    {
+        $integer = fn (string $key): ?int => $this->filled($key) ? $this->integer($key) : null;
+        $string = fn (string $key): ?string => $this->filled($key) ? $this->string($key)->value() : null;
+
+        return [
+            'event_uuid' => $this->string('event_uuid')->value(),
+            'visitor_id' => $this->string('visitor_id')->value(),
+            'path' => $this->string('path')->value(),
+            'art_piece_id' => $integer('art_piece_id'),
+            'image_id' => $integer('image_id'),
+            'image_position' => $integer('image_position'),
+            'filter' => $string('filter'),
+            'referrer' => $string('referrer'),
         ];
     }
 }

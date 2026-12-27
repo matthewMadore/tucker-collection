@@ -12,7 +12,25 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * The numbers the Stats page shows, published by one successful pipeline
  * run after its data-quality checks passed.
  *
- * @property array<string, mixed> $payload
+ * The payload is the pipeline's JSON (analytics/.../snapshot_builder.py),
+ * the serving contract with the Stats page (its Stats type):
+ *
+ * @property array{
+ *     schema_version: int,
+ *     period_days: int,
+ *     period_start: string,
+ *     period_end: string,
+ *     totals: array{visitors: int, visits: int, page_views: int, pages_per_visit: float|null},
+ *     orders: int,
+ *     daily: list<array{date: string, page_views: int, visitors: int}>,
+ *     funnel: list<array{step: string, visitors: int}>,
+ *     pieces: list<array{piece_id: int, name: string, series: string|null, views: int, visitors: int, photo_opens: int, asks: int, messages: int, sold: bool, browse_rate: float|null, ask_rate: float|null}>,
+ *     series: list<array{name: string, views: int, visitors: int}>,
+ *     filters: list<array{label: string, uses: int}>,
+ *     referrers: list<array{source: string, visits: int}>,
+ *     devices: list<array{device: string, visitors: int, share: float}>,
+ *     cover_candidates: list<array{piece_id: int, name: string, position: int, share: float, photo_opens: int}>,
+ * } $payload
  * @property CarbonImmutable $published_at
  */
 class StatsSnapshot extends Model

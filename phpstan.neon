@@ -10,4 +10,6 @@ parameters:
         - database/
         - routes/
 
-    level: 7
+    # The strictest level: mixed (an unknown type) can't be used without a
+    # check, so values from requests, config and APIs are narrowed first.
+    level: 10

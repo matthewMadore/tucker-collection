@@ -34,7 +34,7 @@ class PaymentDisputed extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        $piece = $this->order->items()->value('name_snapshot');
+        $piece = $this->pieceName();
 
         return new Envelope(subject: match ($this->outcome) {
             'won' => "Dispute won: {$piece}",
@@ -46,8 +46,13 @@ class PaymentDisputed extends Mailable implements ShouldQueue
     public function content(): Content
     {
         return new Content(markdown: 'mail.payment-disputed', with: [
-            'pieceName' => $this->order->items()->value('name_snapshot'),
+            'pieceName' => $this->pieceName(),
             'disputeUrl' => "https://dashboard.stripe.com/disputes/{$this->disputeId}",
         ]);
+    }
+
+    private function pieceName(): string
+    {
+        return $this->order->items()->first()->name_snapshot ?? '';
     }
 }

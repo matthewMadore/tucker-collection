@@ -13,11 +13,12 @@ trait FindsOrCreatesByName
     /**
      * The record with this name, created if it's new. Names match by slug,
      * so "the simpsons" and "The Simpsons " are the same (the first spelling
-     * saved is kept). A blank name means none.
+     * saved is kept). Null when the name has nothing a slug can keep
+     * (blank, or only symbols like "!!!").
      */
-    public static function findOrCreateByName(?string $name): ?static
+    public static function findOrCreateByName(string $name): ?static
     {
-        $name = trim((string) $name);
+        $name = trim($name);
         $slug = Str::slug($name);
 
         if ($slug === '') {

@@ -17,6 +17,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Stripe\Charge;
+use Stripe\Dispute;
+use Stripe\PaymentIntent;
+use Stripe\StripeObject;
 
 /**
  * Applies verified Stripe events. The webhook, not the buyer's browser, is
@@ -36,9 +40,12 @@ class StripeWebhookHandler
      * runs it again. (An earlier version recorded first, so a failed attempt
      * made every retry a silent no-op.)
      *
-     * @param  array<string, mixed>  $object  the event's data.object
+     * The object is the event's data.object, which Stripe's SDK has already
+     * turned into its typed class (a PaymentIntent, Charge or Dispute).
+     * An event whose object isn't the expected class is recorded and
+     * otherwise ignored.
      */
-    public function handle(string $eventId, string $type, array $object): void
+    public function handle(string $eventId, string $type, StripeObject $object): void
     {
         DB::transaction(function () use ($eventId, $type, $object): void {
             $isFirstDelivery = DB::table('stripe_events_processed')->insertOrIgnore([
@@ -50,22 +57,19 @@ class StripeWebhookHandler
                 return;
             }
 
-            match ($type) {
-                'payment_intent.succeeded' => $this->paymentSucceeded($eventId, $object),
-                'charge.refunded' => $this->chargeRefunded($eventId, $object),
-                'charge.dispute.created' => $this->disputeCreated($eventId, $object),
-                'charge.dispute.closed' => $this->disputeClosed($eventId, $object),
+            match (true) {
+                $type === 'payment_intent.succeeded' && $object instanceof PaymentIntent => $this->paymentSucceeded($eventId, $object),
+                $type === 'charge.refunded' && $object instanceof Charge => $this->chargeRefunded($eventId, $object),
+                $type === 'charge.dispute.created' && $object instanceof Dispute => $this->disputeCreated($eventId, $object),
+                $type === 'charge.dispute.closed' && $object instanceof Dispute => $this->disputeClosed($eventId, $object),
                 default => null,
             };
         });
     }
 
-    /**
-     * @param  array<string, mixed>  $intent
-     */
-    private function paymentSucceeded(string $eventId, array $intent): void
+    private function paymentSucceeded(string $eventId, PaymentIntent $intent): void
     {
-        $payment = $this->findPayment($eventId, $intent['id'] ?? null);
+        $payment = $this->findPayment($eventId, $intent->id);
 
         if ($payment === null) {
             return;
@@ -100,8 +104,8 @@ class StripeWebhookHandler
 
         // The charge must match what we asked for, or the order is flagged
         // for review instead of paid.
-        $amountMatches = ($intent['amount'] ?? null) === $payment->amount_cents;
-        $currencyMatches = strtoupper((string) ($intent['currency'] ?? '')) === $payment->currency;
+        $amountMatches = $intent->amount === $payment->amount_cents;
+        $currencyMatches = strtoupper($intent->currency) === $payment->currency;
 
         if (! $amountMatches || ! $currencyMatches) {
             Log::error('Stripe payment does not match the order; not marking it paid.', [
@@ -109,7 +113,7 @@ class StripeWebhookHandler
                 'payment_id' => $payment->id,
                 'order_id' => $payment->order_id,
                 'expected' => [$payment->amount_cents, $payment->currency],
-                'received' => [$intent['amount'] ?? null, $intent['currency'] ?? null],
+                'received' => [$intent->amount, $intent->currency],
             ]);
 
             return;
@@ -123,7 +127,7 @@ class StripeWebhookHandler
         $order->transitionTo(OrderStatus::Paid, ['placed_at' => now()]);
 
         foreach ($order->items as $item) {
-            $item->artPiece->transitionTo(ArtPieceStatus::Sold, ['held_until' => null]);
+            $item->artPiece?->transitionTo(ArtPieceStatus::Sold, ['held_until' => null]);
         }
 
         // Both are queued to send after this transaction commits.
@@ -135,22 +139,21 @@ class StripeWebhookHandler
      * A refund made outside the app (in Stripe's dashboard). The app's own
      * refunds also produce this event; their order is already refunded, so
      * it's skipped, as is the late-payment refund of a cancelled order.
-     *
-     * @param  array<string, mixed>  $charge
      */
-    private function chargeRefunded(string $eventId, array $charge): void
+    private function chargeRefunded(string $eventId, Charge $charge): void
     {
-        if (($charge['refunded'] ?? false) !== true) {
+        if (! $charge->refunded) {
             Log::warning('Partial refund made in Stripe; the app only records full refunds.', [
                 'event' => $eventId,
-                'intent' => $charge['payment_intent'] ?? null,
-                'amount_refunded' => $charge['amount_refunded'] ?? null,
+                'intent' => self::intentId($charge->payment_intent),
+                'amount_refunded' => $charge->amount_refunded,
             ]);
 
             return;
         }
 
-        $order = $this->lockOrderFor($eventId, $charge['payment_intent'] ?? null);
+        $intentId = self::intentId($charge->payment_intent);
+        $order = $intentId === null ? null : $this->lockOrderFor($eventId, $intentId);
 
         if ($order === null || ! $order->status->canTransitionTo(OrderStatus::Refunded)) {
             return;
@@ -163,12 +166,11 @@ class StripeWebhookHandler
     /**
      * The buyer asked their bank to reverse the charge. Stripe has already
      * taken the money back while the dispute is open.
-     *
-     * @param  array<string, mixed>  $dispute
      */
-    private function disputeCreated(string $eventId, array $dispute): void
+    private function disputeCreated(string $eventId, Dispute $dispute): void
     {
-        $order = $this->lockOrderFor($eventId, $dispute['payment_intent'] ?? null);
+        $intentId = self::intentId($dispute->payment_intent);
+        $order = $intentId === null ? null : $this->lockOrderFor($eventId, $intentId);
 
         if ($order === null) {
             return;
@@ -182,26 +184,25 @@ class StripeWebhookHandler
 
         $order->payment->transitionTo(PaymentStatus::Disputed);
 
-        $dueBy = $dispute['evidence_details']['due_by'] ?? null;
-        $this->emailOwners($order, $dispute, 'open', is_int($dueBy) ? CarbonImmutable::createFromTimestamp($dueBy) : null);
+        $dueBy = $dispute->evidence_details->due_by;
+        $this->emailOwners($order, $dispute, 'open', $dueBy === null ? null : CarbonImmutable::createFromTimestamp($dueBy));
     }
 
     /**
      * Lost: the money stays with the buyer, so the order is recorded as
      * refunded. Won (or an inquiry closed without a chargeback): the
      * payment is ours again.
-     *
-     * @param  array<string, mixed>  $dispute
      */
-    private function disputeClosed(string $eventId, array $dispute): void
+    private function disputeClosed(string $eventId, Dispute $dispute): void
     {
-        $order = $this->lockOrderFor($eventId, $dispute['payment_intent'] ?? null);
+        $intentId = self::intentId($dispute->payment_intent);
+        $order = $intentId === null ? null : $this->lockOrderFor($eventId, $intentId);
 
         if ($order === null || $order->payment?->status !== PaymentStatus::Disputed) {
             return;
         }
 
-        $lost = ($dispute['status'] ?? null) === 'lost';
+        $lost = $dispute->status === 'lost';
 
         if ($lost) {
             $this->orders->recordRefund($order);
@@ -213,21 +214,25 @@ class StripeWebhookHandler
     }
 
     /**
-     * @param  array<string, mixed>  $dispute
      * @param  'open'|'won'|'lost'  $outcome
      */
-    private function emailOwners(Order $order, array $dispute, string $outcome, ?CarbonImmutable $respondBy = null): void
+    private function emailOwners(Order $order, Dispute $dispute, string $outcome, ?CarbonImmutable $respondBy = null): void
     {
-        Mail::to(User::all())->queue(new PaymentDisputed(
-            $order,
-            (string) ($dispute['id'] ?? ''),
-            $outcome,
-            (string) ($dispute['reason'] ?? ''),
-            $respondBy,
-        ));
+        Mail::to(User::all())->queue(new PaymentDisputed($order, $dispute->id, $outcome, $dispute->reason, $respondBy));
     }
 
-    private function findPayment(string $eventId, mixed $intentId): ?Payment
+    /**
+     * A charge or dispute names its PaymentIntent by id, or (when expanded)
+     * as the object itself, or not at all (a charge made without one, so
+     * not one of this shop's). Null is handled here, once: everything
+     * after takes a real id.
+     */
+    private static function intentId(PaymentIntent|string|null $intent): ?string
+    {
+        return $intent instanceof PaymentIntent ? $intent->id : $intent;
+    }
+
+    private function findPayment(string $eventId, string $intentId): ?Payment
     {
         $payment = Payment::query()->where('stripe_payment_intent_id', $intentId)->first();
 
@@ -242,7 +247,7 @@ class StripeWebhookHandler
      * Locked like staff actions lock it, so a dashboard refund or dispute
      * can't interleave with a refund or shipment from the Sales page.
      */
-    private function lockOrderFor(string $eventId, mixed $intentId): ?Order
+    private function lockOrderFor(string $eventId, string $intentId): ?Order
     {
         $payment = $this->findPayment($eventId, $intentId);
 

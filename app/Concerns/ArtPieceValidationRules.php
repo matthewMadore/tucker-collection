@@ -2,8 +2,14 @@
 
 namespace App\Concerns;
 
+use App\Data\ArtPieceDetails;
+use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * @phpstan-require-extends FormRequest
+ */
 trait ArtPieceValidationRules
 {
     /**
@@ -12,7 +18,7 @@ trait ArtPieceValidationRules
      * controller converts it to cents. The series and characters are names:
      * existing ones, or new ones created on save.
      *
-     * @return array<string, array<int, ValidationRule|array<mixed>|string>>
+     * @return array<string, list<string|ValidationRule|Rule|\Stringable>>
      */
     protected function artPieceDetailRules(): array
     {
@@ -25,5 +31,19 @@ trait ArtPieceValidationRules
             // 60, so "character:<slug>" fits the events' 80-character filter.
             'characters.*' => ['nullable', 'string', 'max:60'],
         ];
+    }
+
+    /**
+     * The validated details, typed. Price arrives in dollars ("49.99").
+     */
+    public function artPieceDetails(): ArtPieceDetails
+    {
+        return new ArtPieceDetails(
+            name: $this->string('name')->value(),
+            description: $this->string('description')->value(),
+            seriesName: $this->filled('series') ? $this->string('series')->value() : null,
+            priceCents: (int) round($this->float('price') * 100),
+            characterNames: array_values(array_filter($this->array('characters'), is_string(...))),
+        );
     }
 }

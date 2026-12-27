@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\ReadsUploadedImages;
 use App\Models\ArtPiece;
 use App\Rules\MaxTotalFileSize;
+use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\File;
@@ -15,8 +17,10 @@ use Illuminate\Validation\Validator;
  */
 class StoreArtPieceImagesRequest extends FormRequest
 {
+    use ReadsUploadedImages;
+
     /**
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, list<string|ValidationRule|Rule|\Stringable>|string>
      */
     public function rules(): array
     {

@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 trait TransitionsStatus
 {
     /**
-     * @param  array<string, mixed>  $attributes  other columns saved with the move
+     * @param  array<string, \DateTimeInterface|string|null>  $attributes  other columns saved with the move
      *
      * @throws DomainException
      */

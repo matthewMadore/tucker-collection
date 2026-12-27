@@ -12,10 +12,12 @@ use App\Http\Controllers\SalesController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Inertia\Response;
 
 Route::get('/', [GalleryController::class, 'index'])->name('home');
 Route::get('art/{artPiece}', [GalleryController::class, 'show'])->name('gallery.show');
-Route::inertia('about', 'gallery/About')->name('about');
+Route::get('about', fn (): Response => Inertia::render('gallery/About'))->name('about');
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
 Route::post('contact', [ContactController::class, 'store'])
     ->middleware('throttle:contact')

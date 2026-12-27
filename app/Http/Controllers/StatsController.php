@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PipelineRunStatus;
-use App\Enums\PipelineRunTrigger;
 use App\Models\PipelineRun;
 use App\Models\StatsSnapshot;
+use App\Models\User;
 use App\Services\PipelineRunRequester;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -49,9 +50,9 @@ class StatsController extends Controller
      * "Update analytics now". If a run is already requested or running,
      * that one covers it, so nothing is added.
      */
-    public function refresh(Request $request, PipelineRunRequester $requester): RedirectResponse
+    public function refresh(#[CurrentUser] User $admin, PipelineRunRequester $requester): RedirectResponse
     {
-        $requester->request(PipelineRunTrigger::Admin, $request->user());
+        $requester->requestByAdmin($admin);
 
         return redirect()->route('stats');
     }

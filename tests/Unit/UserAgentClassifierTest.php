@@ -14,7 +14,7 @@ test('devices are classed as mobile, tablet or desktop', function (string $userA
     'no user agent' => ['', 'desktop'],
 ]);
 
-test('crawlers, previewers, scripts and missing user agents are bots', function (?string $userAgent, bool $isBot) {
+test('crawlers, previewers, scripts and empty user agents are bots', function (string $userAgent, bool $isBot) {
     expect((new UserAgentClassifier)->isBot($userAgent))->toBe($isBot);
 })->with([
     'Googlebot' => ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', true],
@@ -22,7 +22,6 @@ test('crawlers, previewers, scripts and missing user agents are bots', function 
     'headless Chrome' => ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/131.0', true],
     'curl' => ['curl/8.7.1', true],
     'empty' => ['', true],
-    'missing' => [null, true],
     'Safari on iPhone' => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148', false],
     'Chrome on Windows' => ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36', false],
 ]);

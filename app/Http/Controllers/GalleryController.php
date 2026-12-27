@@ -9,6 +9,7 @@ use App\Models\ArtPieceImage;
 use App\Models\Character;
 use App\Models\Series;
 use App\Services\CheckoutService;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -39,7 +40,7 @@ class GalleryController extends Controller
         $artPieces = ($soldOnly ? ArtPiece::where('status', ArtPieceStatus::Sold) : ArtPiece::inGallery())
             ->when($selected !== null, fn ($query) => $query->where('series_id', $selected?->id))
             ->when($character !== null, fn ($query) => $query->whereRelation('characters', 'characters.id', $character?->id))
-            ->with(['images' => fn ($query) => $query->orderBy('position')])
+            ->with(['images' => fn (Relation $query) => $query->orderBy('position')])
             ->when($sort === GallerySort::MostViewed, fn ($query) => $query->mostViewed())
             ->when(
                 $soldOnly,
@@ -93,7 +94,7 @@ class GalleryController extends Controller
     {
         abort_unless($artPiece->status->isPublic(), 404);
 
-        $artPiece->load(['images' => fn ($query) => $query->orderBy('position'), 'characters']);
+        $artPiece->load(['images' => fn (Relation $query) => $query->orderBy('position'), 'characters']);
 
         return Inertia::render('gallery/Show', [
             'artPiece' => [

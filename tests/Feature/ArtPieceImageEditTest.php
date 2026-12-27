@@ -174,7 +174,7 @@ test('rotating left turns the photo counterclockwise', function () {
     expect([$size[0], $size[1]])->toBe([300, 400]);
 });
 
-test('only a quarter turn left or right is accepted', function (mixed $degrees) {
+test('only a quarter turn left or right is accepted', function (int|string|null $degrees) {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
     $image = storedImage($piece);

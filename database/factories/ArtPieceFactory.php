@@ -13,12 +13,12 @@ class ArtPieceFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array{name: string, description: string, price_cents: int, status: string}
      */
     public function definition(): array
     {
         return [
-            'name' => fake()->words(3, true),
+            'name' => rtrim(fake()->sentence(3), '.'),
             'description' => fake()->sentence(),
             'price_cents' => fake()->numberBetween(1000, 100000),
             'status' => 'draft',

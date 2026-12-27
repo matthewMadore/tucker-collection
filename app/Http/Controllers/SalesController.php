@@ -49,7 +49,7 @@ class SalesController extends Controller
     public function ship(ShipOrderRequest $request, Order $order, OrderService $orders): RedirectResponse
     {
         return $this->attempt(
-            fn () => $orders->ship($order, $request->validated('tracking_number')),
+            fn () => $orders->ship($order, $request->string('tracking_number')->value()),
             'Marked shipped. The buyer has been emailed the tracking number.',
         );
     }

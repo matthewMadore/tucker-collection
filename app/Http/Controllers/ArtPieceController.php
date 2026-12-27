@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Data\ArtPieceDetails;
 use App\Enums\ArtPieceStatus;
 use App\Http\Requests\StoreArtPieceRequest;
 use App\Http\Requests\UpdateArtPieceRequest;
@@ -12,8 +13,8 @@ use App\Models\ArtPieceImage;
 use App\Models\Character;
 use App\Models\Series;
 use App\Services\ArtPieceImageFiles;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,7 +25,7 @@ class ArtPieceController extends Controller
     public function index(): Response
     {
         // The gallery's order, so a piece's rank matches its place here.
-        $artPieces = ArtPiece::with(['images' => fn ($query) => $query->orderBy('position')])
+        $artPieces = ArtPiece::with(['images' => fn (Relation $query) => $query->orderBy('position')])
             ->inGalleryOrder()
             ->paginate(24)
             ->through(fn (ArtPiece $artPiece) => [
@@ -46,7 +47,7 @@ class ArtPieceController extends Controller
 
     public function show(ArtPiece $artPiece): Response
     {
-        $artPiece->load(['images' => fn ($query) => $query->orderBy('position')]);
+        $artPiece->load(['images' => fn (Relation $query) => $query->orderBy('position')]);
         $hasOpenOrder = $artPiece->hasOpenOrder();
 
         return Inertia::render('art-pieces/Show', [
@@ -72,7 +73,7 @@ class ArtPieceController extends Controller
 
     public function updateStatus(UpdateArtPieceStatusRequest $request, ArtPiece $artPiece): RedirectResponse
     {
-        $artPiece->transitionTo($request->enum('status', ArtPieceStatus::class));
+        $artPiece->transitionTo(ArtPieceStatus::from($request->string('status')->value()));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Status changed to :status.', [
             'status' => $artPiece->status->label(),
@@ -83,7 +84,12 @@ class ArtPieceController extends Controller
 
     public function updateGalleryPosition(UpdateGalleryPositionRequest $request, ArtPiece $artPiece): RedirectResponse
     {
-        $artPiece->moveToGalleryPosition($request->validated('gallery_position'));
+        // An empty box unranks it.
+        if ($request->filled('gallery_position')) {
+            $artPiece->moveToGalleryPosition($request->integer('gallery_position'));
+        } else {
+            $artPiece->removeFromGalleryRanking();
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $artPiece->gallery_position === null
             ? __(':name is no longer ranked.', ['name' => $artPiece->name])
@@ -94,16 +100,16 @@ class ArtPieceController extends Controller
 
     public function update(UpdateArtPieceRequest $request, ArtPiece $artPiece): RedirectResponse
     {
-        $validated = $request->validated();
+        $details = $request->artPieceDetails();
 
-        DB::transaction(function () use ($artPiece, $validated) {
+        DB::transaction(function () use ($artPiece, $details): void {
             $artPiece->update([
-                'name' => $validated['name'],
-                'description' => $validated['description'] ?? '',
-                'series_id' => Series::findOrCreateByName($validated['series'] ?? null)?->id,
-                'price_cents' => (int) round($validated['price'] * 100),
+                'name' => $details->name,
+                'description' => $details->description,
+                'series_id' => $this->seriesId($details),
+                'price_cents' => $details->priceCents,
             ]);
-            $artPiece->syncCharacterNames(array_values(array_filter($validated['characters'] ?? [], 'is_string')));
+            $artPiece->syncCharacterNames($details->characterNames);
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Art piece updated.')]);
@@ -138,30 +144,25 @@ class ArtPieceController extends Controller
 
     public function store(StoreArtPieceRequest $request, ArtPieceImageFiles $files): RedirectResponse
     {
-        $validated = $request->validated();
-
-        /** @var list<UploadedFile> $uploadedImages */
-        $uploadedImages = array_values($validated['images'] ?? []);
+        $details = $request->artPieceDetails();
+        $rotations = $request->imageRotations();
 
         /** @var list<string> $storedPaths */
         $storedPaths = [];
 
-        /** @var array<int, int> $rotations */
-        $rotations = array_values($validated['rotations'] ?? []);
-
         try {
-            foreach ($uploadedImages as $index => $image) {
-                $storedPaths[] = $files->store($image, (int) ($rotations[$index] ?? 0));
+            foreach ($request->uploadedImages() as $index => $image) {
+                $storedPaths[] = $files->store($image, $rotations[$index] ?? 0);
             }
 
-            DB::transaction(function () use ($validated, $storedPaths) {
+            DB::transaction(function () use ($details, $storedPaths): void {
                 $artPiece = ArtPiece::create([
-                    'name' => $validated['name'],
-                    'description' => $validated['description'] ?? '',
-                    'series_id' => Series::findOrCreateByName($validated['series'] ?? null)?->id,
-                    'price_cents' => (int) round($validated['price'] * 100),
+                    'name' => $details->name,
+                    'description' => $details->description,
+                    'series_id' => $this->seriesId($details),
+                    'price_cents' => $details->priceCents,
                 ]);
-                $artPiece->syncCharacterNames(array_values(array_filter($validated['characters'] ?? [], 'is_string')));
+                $artPiece->syncCharacterNames($details->characterNames);
 
                 foreach ($storedPaths as $position => $path) {
                     $artPiece->images()->create([
@@ -179,5 +180,13 @@ class ArtPieceController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Art piece added.')]);
 
         return redirect()->back();
+    }
+
+    /**
+     * The series typed in the form (created if new), or none.
+     */
+    private function seriesId(ArtPieceDetails $details): ?int
+    {
+        return $details->seriesName === null ? null : Series::findOrCreateByName($details->seriesName)?->id;
     }
 }

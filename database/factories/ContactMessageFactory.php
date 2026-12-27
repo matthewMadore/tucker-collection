@@ -14,14 +14,14 @@ class ContactMessageFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array{name: string, email: string, topic: ContactTopic, message: string}
      */
     public function definition(): array
     {
         return [
             'name' => fake()->name(),
             'email' => fake()->safeEmail(),
-            'topic' => fake()->randomElement(ContactTopic::cases()),
+            'topic' => collect(ContactTopic::cases())->random(),
             'message' => fake()->paragraph(),
         ];
     }

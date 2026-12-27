@@ -13,7 +13,7 @@ class OrderFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array{buyer_email: string, status: string, subtotal_cents: int, shipping_cents: int, total_cents: int, currency: string, shipping_address: array<string, string>}
      */
     public function definition(): array
     {
@@ -31,7 +31,7 @@ class OrderFactory extends Factory
                 'name' => fake()->name(),
                 'line1' => fake()->streetAddress(),
                 'city' => fake()->city(),
-                'state' => fake()->randomElement(['CA', 'NY', 'TX', 'WA']),
+                'state' => collect(['CA', 'NY', 'TX', 'WA'])->random(),
                 'postal_code' => fake()->postcode(),
                 'country' => 'US',
             ],
