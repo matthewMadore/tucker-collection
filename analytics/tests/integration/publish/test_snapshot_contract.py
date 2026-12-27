@@ -48,7 +48,7 @@ def same_shape(actual: Shape, expected: Shape) -> bool:
             same_shape(actual[key], expected[key]) for key in actual
         )
     if isinstance(actual, list) and isinstance(expected, list):
-        return len(actual) == len(expected) and all(map(same_shape, actual, expected))
+        return len(actual) == len(expected) and all(map(same_shape, actual, expected, strict=True))
     return actual == expected
 
 

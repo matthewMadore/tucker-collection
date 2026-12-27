@@ -7,7 +7,7 @@ name = "tucker-analytics"
 version = "0.1.0"
 description = "Turns The Tucker Collection's views and clicks into its public Stats page."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = ["psycopg[binary]>=3.3"]
 
 [project.scripts]
@@ -21,7 +21,7 @@ packages = ["src/tucker_analytics"]
 
 [tool.ruff]
 line-length = 99
-target-version = "py312"
+target-version = "py314"
 src = ["src"]
 
 [tool.ruff.lint]
@@ -37,7 +37,7 @@ max-doc-length = 72
 convention = "google"
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 strict = true
 mypy_path = "src"
 files = ["src", "tests"]

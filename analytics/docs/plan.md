@@ -145,7 +145,7 @@ analytics/
 
 Standards, the same as pharmacy-feeds:
 
-- Python 3.12+, **uv**, hatchling, `src/` layout, `py.typed`.
+- Python 3.14+ (moved from 3.12 on 2026-12-27: 3.12 gets security fixes only now; 3.14 is the mature, fully supported release, not the newest), **uv**, hatchling, `src/` layout, `py.typed`.
 - **ruff** with `E W F I N B UP ANN D G LOG`, Google docstrings, 99
   character lines, 72 character docstrings; `ruff format`.
 - **mypy strict** on `src` and `tests`.
@@ -161,7 +161,7 @@ Standards, the same as pharmacy-feeds:
 ### Deploy
 
 - `analytics` service in `compose.prod.yaml`: built from
-  `analytics/Dockerfile` (python:3.12-slim + uv), runs
+  `analytics/Dockerfile` (python:3.14-slim + uv), runs
   `tucker-analytics worker`, `mem_limit: 256m`, `restart: unless-stopped`.
 - `scripts/deploy.sh` also runs `tucker-analytics migrate`.
 - A 2 GB swap file on the server, as a safety net (one-time, by hand).

@@ -1,6 +1,6 @@
 # The pipeline's image. The "live" target runs on the server next to the
 # store (compose.prod.yaml); the "test" target runs the checks and tests.
-FROM python:3.12-slim AS base
+FROM python:3.14-slim AS base
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH"
 
