@@ -1,15 +1,18 @@
 """Tests for tucker_analytics.marts.mart_builder."""
 
-from tests.helpers import WINDOW, insert_event, load_facts
+from tests.helpers import WINDOW, column, insert_event, load_facts
 from tucker_analytics.marts import ALL_MARTS, MartBuilder, SiteTotalsMart
 from tucker_analytics.types import Connection
 
 
 def tables(conn: Connection) -> set[str]:
-    rows = conn.execute(
-        "select table_name from information_schema.tables where table_schema = 'analytics'"
+    return set(
+        column(
+            conn,
+            str,
+            "select table_name from information_schema.tables where table_schema = 'analytics'",
+        )
     )
-    return {row["table_name"] for row in rows}
 
 
 def test_every_mart_is_built_into_its_build_table(conn: Connection) -> None:

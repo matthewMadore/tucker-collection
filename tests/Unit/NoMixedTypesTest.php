@@ -12,6 +12,9 @@ declare(strict_types=1);
  * - Factories' definition() returns array<string, mixed>, as Laravel's
  *   own Factory does. Factories only run in tests, where a wrong value
  *   fails a test at once, so an exact type there buys little.
+ * - Validation rules() return Laravel's own rule-list type,
+ *   array<mixed> included: a rule can be a string, a Rule object or a
+ *   nested array, and writing every class out instead was just noise.
  */
 const ALLOWED_MIXED = [
     'app/Rules/MaxTotalFileSize.php' => 'public function validate(string $attribute, mixed $value, Closure $fail): void',
@@ -20,6 +23,13 @@ const ALLOWED_MIXED = [
 const FACTORIES = 'database/factories/';
 
 const FACTORY_RETURN_TYPE = '* @return array<string, mixed>';
+
+const RULE_LIST_TYPES = [
+    '* @return array<string, ValidationRule|array<mixed>|string>',
+    '* @return array<string, array<int, ValidationRule|array<mixed>|string>>',
+    '* @return array<int, ValidationRule|array<mixed>|string>',
+    '* @return array<int, Password|ValidationRule|array<mixed>|string>',
+];
 
 test('no PHP file declares a mixed type, apart from interface signatures that require it', function () {
     $root = dirname(__DIR__, 2);
@@ -38,7 +48,8 @@ test('no PHP file declares a mixed type, apart from interface signatures that re
 
             foreach ($lines as $number => $line) {
                 $allowed = (isset(ALLOWED_MIXED[$path]) && trim($line) === ALLOWED_MIXED[$path])
-                    || (str_starts_with($path, FACTORIES) && trim($line) === FACTORY_RETURN_TYPE);
+                    || (str_starts_with($path, FACTORIES) && trim($line) === FACTORY_RETURN_TYPE)
+                    || (str_starts_with($path, 'app/') && in_array(trim($line), RULE_LIST_TYPES, true));
 
                 if (preg_match('/\bmixed\b/', $line) === 1 && ! $allowed && $path !== 'tests/Unit/NoMixedTypesTest.php') {
                     $found[] = "{$path}:".($number + 1).': '.trim($line);

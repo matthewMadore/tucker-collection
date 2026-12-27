@@ -4,9 +4,11 @@ import logging
 from pathlib import Path
 
 import psycopg
-from psycopg.rows import dict_row
+from psycopg.abc import QueryNoTemplate as Query
+from psycopg.rows import RowMaker, class_row, dict_row
 
-from tucker_analytics.types import Connection, Row
+from tucker_analytics.rows import MigrationName
+from tucker_analytics.types import Connection, Params, Row
 
 MIGRATIONS = Path(__file__).parent / "migrations"
 
@@ -26,18 +28,42 @@ def connect(url: str) -> Connection:
     Returns:
         The open connection.
     """
-    return psycopg.connect(url, row_factory=dict_row, autocommit=True)
+    return psycopg.connect(url, row_factory=object_row, autocommit=True)
 
 
-def require_row(row: Row | None) -> Row:
-    """Return the row, or raise if there is none.
+def object_row(cursor: psycopg.Cursor[Row]) -> RowMaker[Row]:
+    """Make rows dictionaries of objects (psycopg types the values Any).
+
+    A value read this way has to be checked before it's used, so code
+    that uses values reads them as dataclasses (fetch_one, fetch_all).
+    """
+    return dict_row(cursor)
+
+
+def fetch_all[T](conn: Connection, row: type[T], query: Query, params: Params = ()) -> list[T]:
+    """Return every row of a query as ``row``, a dataclass."""
+    with conn.cursor(row_factory=class_row(row)) as cursor:
+        return cursor.execute(query, params).fetchall()
+
+
+def fetch_optional[T](
+    conn: Connection, row: type[T], query: Query, params: Params = ()
+) -> T | None:
+    """Return a query's one row as ``row``, or None if none."""
+    with conn.cursor(row_factory=class_row(row)) as cursor:
+        return cursor.execute(query, params).fetchone()
+
+
+def fetch_one[T](conn: Connection, row: type[T], query: Query, params: Params = ()) -> T:
+    """Return a query's one row as ``row``.
 
     Raises:
-        LookupError: There was no row.
+        LookupError: The query returned no row.
     """
-    if row is None:
+    found = fetch_optional(conn, row, query, params)
+    if found is None:
         raise LookupError("expected one row")
-    return row
+    return found
 
 
 def run_migrations(conn: Connection) -> list[str]:
@@ -60,7 +86,10 @@ def run_migrations(conn: Connection) -> list[str]:
                    name text primary key,
                    applied_at timestamptz not null default now())"""
         )
-        done = {row["name"] for row in conn.execute("select name from analytics.migrations")}
+        done = {
+            row.name
+            for row in fetch_all(conn, MigrationName, "select name from analytics.migrations")
+        }
         for path in sorted(MIGRATIONS.glob("*.sql")):
             if path.name not in done:
                 conn.execute(path.read_bytes())

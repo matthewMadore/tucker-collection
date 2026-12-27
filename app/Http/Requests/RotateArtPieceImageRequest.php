@@ -7,8 +7,6 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\File;
-use Illuminate\Validation\Rules\Password;
 
 /**
  * A quarter turn: 90 is clockwise (right), -90 counterclockwise (left).
@@ -17,7 +15,7 @@ use Illuminate\Validation\Rules\Password;
 class RotateArtPieceImageRequest extends FormRequest
 {
     /**
-     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {

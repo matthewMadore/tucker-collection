@@ -9,8 +9,6 @@ use App\Enums\ContactTopic;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\File;
-use Illuminate\Validation\Rules\Password;
 
 /**
  * The public contact form. Anyone can send it, so besides the rate limit
@@ -20,7 +18,7 @@ use Illuminate\Validation\Rules\Password;
 class StoreContactMessageRequest extends FormRequest
 {
     /**
-     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {

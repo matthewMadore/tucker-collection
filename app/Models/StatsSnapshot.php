@@ -15,7 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * run after its data-quality checks passed.
  *
  * The payload is the pipeline's JSON (analytics/.../snapshot_builder.py),
- * the serving contract with the Stats page (its Stats type):
+ * passed to the Stats page as is; the contract is checked by the
+ * pipeline's tests and resources/js/types/stats-contract.ts:
  *
  * @property array{
  *     schema_version: int,

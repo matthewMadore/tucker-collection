@@ -6,8 +6,6 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\File;
-use Illuminate\Validation\Rules\Password;
 
 /**
  * Guest checkout. Deliberately has no amount field: the price is always
@@ -18,7 +16,7 @@ class CheckoutRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {

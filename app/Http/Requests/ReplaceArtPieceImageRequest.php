@@ -7,7 +7,6 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\File;
-use Illuminate\Validation\Rules\Password;
 
 /**
  * Swapping one photo for a new file, keeping its place in the order.
@@ -15,7 +14,7 @@ use Illuminate\Validation\Rules\Password;
 class ReplaceArtPieceImageRequest extends FormRequest
 {
     /**
-     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {

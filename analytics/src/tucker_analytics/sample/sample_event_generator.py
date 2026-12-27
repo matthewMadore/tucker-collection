@@ -3,29 +3,15 @@
 import random
 import uuid
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import datetime, timedelta
-from typing import Any
 
 from tucker_analytics.sample.catalog import Catalog, SamplePiece
+from tucker_analytics.sample.sample_event import SampleEvent, SampleVisitor
 from tucker_analytics.types import Connection
 
-COLUMNS = (
-    "event_uuid",
-    "event_type",
-    "occurred_at",
-    "visitor_id",
-    "path",
-    "art_piece_id",
-    "image_id",
-    "image_position",
-    "filter",
-    "referrer_host",
-    "device_class",
-    "is_bot",
-)
-
-DEVICES = (("mobile", 60), ("desktop", 35), ("tablet", 5))
-REFERRERS = (
+DEVICES: tuple[tuple[str, int], ...] = (("mobile", 60), ("desktop", 35), ("tablet", 5))
+REFERRERS: tuple[tuple[str | None, int], ...] = (
     (None, 45),
     ("www.ebay.com", 25),
     ("www.google.com", 15),
@@ -38,8 +24,6 @@ RETURN_SHARE = 0.25
 FILTER_SHARE = 0.3
 ASK_SHARE = 0.05
 MESSAGE_SHARE = 0.4
-
-type Event = dict[str, Any]
 
 
 class SampleEventGenerator:
@@ -56,10 +40,10 @@ class SampleEventGenerator:
     Never for the live site: the CLI refuses in production.
     """
 
-    def __init__(self, conn: Connection, seed: int | None = None) -> None:
-        """Set the connection and the random seed."""
+    def __init__(self, conn: Connection, rng: random.Random) -> None:
+        """Set the connection and the random source."""
         self._conn = conn
-        self._rng = random.Random(seed)
+        self._rng = rng
 
     def generate(self, visitors: int, days: int, now: datetime) -> int:
         """Write visits from ``visitors`` people over the last ``days``.
@@ -79,13 +63,14 @@ class SampleEventGenerator:
             event
             for _ in range(visitors)
             for event in self._visitor(catalog, appeal, start, now)
-            if event["occurred_at"] <= now
+            if event.occurred_at <= now
         ]
-        events.sort(key=lambda event: event["occurred_at"])
+        events.sort(key=lambda event: event.occurred_at)
+        columns = ", ".join(SampleEvent.columns())
         with self._conn.cursor() as cursor:
-            with cursor.copy(f"copy public.events ({', '.join(COLUMNS)}) from stdin") as copy:
+            with cursor.copy(f"copy public.events ({columns}) from stdin") as copy:
                 for event in events:
-                    copy.write_row(tuple(event[column] for column in COLUMNS))
+                    copy.write_row(event.values())
         return len(events)
 
     def _appeal(self, pieces: tuple[SamplePiece, ...]) -> list[float]:
@@ -96,13 +81,13 @@ class SampleEventGenerator:
 
     def _visitor(
         self, catalog: Catalog, appeal: list[float], start: datetime, now: datetime
-    ) -> Iterator[Event]:
+    ) -> Iterator[SampleEvent]:
         """Yield one person's visits (a bot's, sometimes)."""
-        person: Event = {
-            "visitor_id": self._uuid(),
-            "device_class": self._pick(DEVICES),
-            "is_bot": self._rng.random() < BOT_SHARE,
-        }
+        person = SampleVisitor(
+            visitor_id=self._uuid(),
+            device_class=self._pick(DEVICES),
+            is_bot=self._rng.random() < BOT_SHARE,
+        )
         visits = 1 + (self._rng.randint(1, 3) if self._rng.random() < RETURN_SHARE else 0)
         at = self._moment(start, now)
         for number in range(visits):
@@ -110,8 +95,13 @@ class SampleEventGenerator:
             at += timedelta(hours=self._rng.uniform(2, 24 * 5))
 
     def _visit(
-        self, catalog: Catalog, appeal: list[float], person: Event, at: datetime, first: bool
-    ) -> Iterator[Event]:
+        self,
+        catalog: Catalog,
+        appeal: list[float],
+        person: SampleVisitor,
+        at: datetime,
+        first: bool,
+    ) -> Iterator[SampleEvent]:
         """Yield one visit: the gallery, maybe a filter, then pieces."""
         referrer = self._pick(REFERRERS) if first else None
         yield self._event(person, at, "page_view", "/", referrer_host=referrer)
@@ -120,18 +110,14 @@ class SampleEventGenerator:
             yield self._event(
                 person, at, "filter_used", "/", filter=self._rng.choice(catalog.filters)
             )
-        opened = self._rng.randint(1, 12 if person["is_bot"] else 4)
+        opened = self._rng.randint(1, 12 if person.is_bot else 4)
         for piece in self._rng.choices(catalog.pieces, weights=appeal, k=opened):
             at = self._later(at)
             path = f"/art/{piece.id}"
             view = self._event(person, at, "page_view", path, art_piece_id=piece.id)
             yield view
             if self._rng.random() < DOUBLE_FIRE_SHARE:
-                yield {
-                    **view,
-                    "event_uuid": self._uuid(),
-                    "occurred_at": at + timedelta(seconds=1),
-                }
+                yield replace(view, event_uuid=self._uuid(), occurred_at=at + timedelta(seconds=1))
             for position in self._photos_opened(piece):
                 at = self._later(at, most=20)
                 yield self._event(
@@ -160,22 +146,33 @@ class SampleEventGenerator:
         return [self._rng.randrange(len(piece.image_ids)) for _ in range(opens)]
 
     def _event(
-        self, person: Event, at: datetime, event_type: str, path: str, **fields: Any
-    ) -> Event:
-        """Return one event row."""
-        return {
-            "event_uuid": self._uuid(),
-            "event_type": event_type,
-            "occurred_at": at,
-            "path": path,
-            "art_piece_id": None,
-            "image_id": None,
-            "image_position": None,
-            "filter": None,
-            "referrer_host": None,
-            **person,
-            **fields,
-        }
+        self,
+        person: SampleVisitor,
+        at: datetime,
+        event_type: str,
+        path: str,
+        *,
+        art_piece_id: int | None = None,
+        image_id: int | None = None,
+        image_position: int | None = None,
+        filter: str | None = None,
+        referrer_host: str | None = None,
+    ) -> SampleEvent:
+        """Return one of the person's events, with its own fields."""
+        return SampleEvent(
+            event_uuid=self._uuid(),
+            event_type=event_type,
+            occurred_at=at,
+            visitor_id=person.visitor_id,
+            path=path,
+            device_class=person.device_class,
+            is_bot=person.is_bot,
+            art_piece_id=art_piece_id,
+            image_id=image_id,
+            image_position=image_position,
+            filter=filter,
+            referrer_host=referrer_host,
+        )
 
     def _uuid(self) -> uuid.UUID:
         """Return a random id from the seeded generator (repeatable)."""
@@ -189,7 +186,7 @@ class SampleEventGenerator:
         """Return a few seconds after ``at`` (the next click)."""
         return at + timedelta(seconds=self._rng.uniform(5, most))
 
-    def _pick(self, options: tuple[tuple[Any, int], ...]) -> Any:
+    def _pick[T](self, options: tuple[tuple[T, int], ...]) -> T:
         """Return one option, chosen by weight."""
         values = [value for value, _ in options]
         weights = [weight for _, weight in options]

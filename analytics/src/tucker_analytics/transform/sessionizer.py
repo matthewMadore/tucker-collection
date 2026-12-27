@@ -1,6 +1,7 @@
 """Groups each visitor's events into visits."""
 
-from tucker_analytics.database import require_row
+from tucker_analytics.database import fetch_one
+from tucker_analytics.rows import Count
 from tucker_analytics.types import Connection
 
 
@@ -70,19 +71,17 @@ class Sessionizer:
 
     def _count_new_visits(self) -> int:
         """Return how many staged visits are new, not continued."""
-        row = require_row(
-            self._conn.execute(
-                """select count(*) as started from (
-                       select distinct s.visitor_id, s.session_number
-                       from analytics.stg_events s
-                       left join analytics.visitor_sessions v using (visitor_id)
-                       where s.excluded_reason is null
-                         and s.session_number is distinct from v.session_number
-                   ) as visits"""
-            ).fetchone()
-        )
-        started: int = row["started"]
-        return started
+        return fetch_one(
+            self._conn,
+            Count,
+            """select count(*) as n from (
+                   select distinct s.visitor_id, s.session_number
+                   from analytics.stg_events s
+                   left join analytics.visitor_sessions v using (visitor_id)
+                   where s.excluded_reason is null
+                     and s.session_number is distinct from v.session_number
+               ) as visits""",
+        ).n
 
     def _remember_last_visits(self) -> None:
         """Save each visitor's last event and visit for the next run."""

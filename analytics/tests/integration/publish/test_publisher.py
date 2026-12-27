@@ -2,17 +2,20 @@
 
 from datetime import timedelta
 
-from tests.helpers import NOON, build_all, insert_event, insert_run
+from tests.helpers import NOON, build_all, column, insert_event, insert_run, snapshots
 from tucker_analytics.marts import ALL_MARTS
 from tucker_analytics.publish import Publisher
 from tucker_analytics.types import Connection
 
 
 def analytics_tables(conn: Connection) -> set[str]:
-    rows = conn.execute(
-        "select table_name from information_schema.tables where table_schema = 'analytics'"
+    return set(
+        column(
+            conn,
+            str,
+            "select table_name from information_schema.tables where table_schema = 'analytics'",
+        )
     )
-    return {row["table_name"] for row in rows}
 
 
 def test_build_tables_become_the_live_marts_and_a_snapshot_is_stored(conn: Connection) -> None:
@@ -25,12 +28,9 @@ def test_build_tables_become_the_live_marts_and_a_snapshot_is_stored(conn: Conne
     tables = analytics_tables(conn)
     assert {mart.name for mart in ALL_MARTS} <= tables
     assert not {name for name in tables if name.startswith("build_")}
-    row = conn.execute(
-        "select * from public.stats_snapshots where id = %s", (snapshot_id,)
-    ).fetchone()
-    assert row is not None
-    assert row["published_at"] == NOON
-    assert row["payload"]["totals"]["page_views"] == 1
+    (stored,) = snapshots(conn)
+    assert (stored.id, stored.published_at) == (snapshot_id, NOON)
+    assert stored.payload["totals"]["page_views"] == 1
 
 
 def test_publishing_again_replaces_the_live_marts_and_prunes_snapshots(conn: Connection) -> None:

@@ -17,12 +17,12 @@ def test_each_mart_is_read_in_the_order_the_page_shows(conn: Connection) -> None
     go_live(conn)
     marts = MartRepository(conn)
 
-    assert marts.totals()["page_views"] == 4
-    assert [row["date"] for row in marts.daily()][-1] == date(2026, 12, 20)
-    assert [row["step"] for row in marts.funnel()][0] == "viewed_piece"
-    assert [row["name"] for row in marts.pieces(limit=1)] == ["Busy"]
+    assert marts.totals().page_views == 4
+    assert [day.date for day in marts.daily()][-1] == date(2026, 12, 20)
+    assert [step.step for step in marts.funnel()][0] == "viewed_piece"
+    assert [piece.name for piece in marts.pieces(limit=1)] == ["Busy"]
     assert marts.series() == []
-    assert [row["label"] for row in marts.filters()] == ["Sold"]
-    assert [row["source"] for row in marts.referrers(limit=10)] == ["www.ebay.com", "Direct"]
-    assert [row["device_class"] for row in marts.devices()] == ["desktop"]
+    assert [choice.label for choice in marts.filters()] == ["Sold"]
+    assert [site.source for site in marts.referrers(limit=10)] == ["www.ebay.com", "Direct"]
+    assert [device.device_class for device in marts.devices()] == ["desktop"]
     assert marts.cover_candidates() == []

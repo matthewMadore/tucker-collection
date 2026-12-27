@@ -7,8 +7,6 @@ namespace App\Concerns;
 use App\Data\ArtPieceDetails;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\File;
-use Illuminate\Validation\Rules\Password;
 
 /**
  * @phpstan-require-extends FormRequest
@@ -21,7 +19,7 @@ trait ArtPieceValidationRules
      * controller converts it to cents. The series and characters are names:
      * existing ones, or new ones created on save.
      *
-     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>>
+     * @return array<string, array<int, ValidationRule|array<mixed>|string>>
      */
     protected function artPieceDetailRules(): array
     {

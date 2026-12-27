@@ -2,14 +2,13 @@
 
 from datetime import UTC, date, datetime
 
-from tests.helpers import insert_event, stage
-from tucker_analytics.database import require_row
+from tests.helpers import column, insert_event, one_row, stage
 from tucker_analytics.transform import DateDimensionBuilder
 from tucker_analytics.types import Connection
 
 
 def days(conn: Connection) -> list[date]:
-    return [row["date"] for row in conn.execute("select date from analytics.dim_date order by 1")]
+    return column(conn, date, "select date from analytics.dim_date order by 1")
 
 
 def test_the_whole_period_is_filled_so_quiet_days_exist(conn: Connection) -> None:
@@ -43,7 +42,7 @@ def test_days_are_in_the_stores_time_zone(conn: Connection) -> None:
 def test_each_day_has_its_calendar_attributes(conn: Connection) -> None:
     DateDimensionBuilder(conn, "UTC").build(today=date(2026, 12, 20), period_days=1)
 
-    row = require_row(conn.execute("select * from analytics.dim_date").fetchone())
+    row = one_row(conn.execute("select * from analytics.dim_date").fetchone())
     assert row == {
         "date_key": 20261220,
         "date": date(2026, 12, 20),

@@ -52,11 +52,11 @@ class RunExecutor:
         try:
             summary = Pipeline(self._conn, self._settings).run(run, self._clock())
         except QualityGateError as error:
-            self._runs.fail(run.id, error.failed.name, str(error))
+            self._runs.fail_at_check(run.id, error.failed.name, str(error))
             logger.error("run %d stopped by check %s", run.id, error.failed.name)
             return RunStatus.FAILED
         except Exception as error:
-            self._runs.fail(run.id, None, f"{type(error).__name__}: {error}")
+            self._runs.fail_with_error(run.id, f"{type(error).__name__}: {error}")
             logger.exception("run %d failed", run.id)
             return RunStatus.FAILED
         self._runs.succeed(run.id, summary)

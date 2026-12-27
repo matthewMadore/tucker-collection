@@ -5,7 +5,7 @@ from typing import ClassVar
 
 import pytest
 
-from tests.helpers import NOON, insert_event, insert_piece, running_run
+from tests.helpers import NOON, insert_event, insert_piece, running_run, snapshots, value
 from tucker_analytics.models import CheckContext, CheckResult, RunSummary
 from tucker_analytics.pipeline import Pipeline
 from tucker_analytics.quality import ALL_CHECKS, Check, QualityGateError
@@ -15,10 +15,7 @@ from tucker_analytics.types import Connection
 
 
 def count(conn: Connection, table: str) -> int:
-    row = conn.execute(f"select count(*) as n from {table}").fetchone()
-    assert row is not None
-    n: int = row["n"]
-    return n
+    return value(conn, int, f"select count(*) from {table}")
 
 
 def test_a_run_goes_from_new_events_to_a_published_snapshot(
@@ -35,12 +32,10 @@ def test_a_run_goes_from_new_events_to_a_published_snapshot(
     assert summary == RunSummary(
         watermark_from=0, watermark_to=last, events_read=3, events_loaded=2
     )
-    snapshot = conn.execute("select * from public.stats_snapshots").fetchone()
-    assert snapshot is not None
-    assert snapshot["pipeline_run_id"] == run.id
-    assert snapshot["published_at"] == NOON
-    assert snapshot["payload"]["totals"]["page_views"] == 1
-    assert snapshot["payload"]["pieces"][0]["asks"] == 1
+    (snapshot,) = snapshots(conn)
+    assert (snapshot.pipeline_run_id, snapshot.published_at) == (run.id, NOON)
+    assert snapshot.payload["totals"]["page_views"] == 1
+    assert snapshot.payload["pieces"][0]["asks"] == 1
     views = conn.execute("select art_piece_id, views from public.art_piece_view_counts")
     assert [(row["art_piece_id"], row["views"]) for row in views] == [(owl, 1)]
 
@@ -57,10 +52,7 @@ def test_the_next_run_reads_only_new_events(conn: Connection, settings: Settings
 
     assert (summary.events_read, summary.watermark_to) == (1, newest)
     assert count(conn, "analytics.fact_event") == 2
-    totals = conn.execute(
-        "select payload from public.stats_snapshots order by published_at desc limit 1"
-    ).fetchone()
-    assert totals is not None and totals["payload"]["totals"]["page_views"] == 2
+    assert snapshots(conn)[-1].payload["totals"]["page_views"] == 2
 
 
 class AlwaysFails(Check):
@@ -107,6 +99,5 @@ def test_the_stores_time_zone_decides_the_period(conn: Connection, settings: Set
 
     Pipeline(conn, portland).run(running_run(conn), late_evening_in_portland)
 
-    snapshot = conn.execute("select payload from public.stats_snapshots").fetchone()
-    assert snapshot is not None
-    assert snapshot["payload"]["period_end"] == "2026-12-20"
+    (snapshot,) = snapshots(conn)
+    assert snapshot.payload["period_end"] == "2026-12-20"

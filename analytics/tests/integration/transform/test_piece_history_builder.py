@@ -1,17 +1,16 @@
 """Tests for tucker_analytics.transform.piece_history_builder."""
 
 from datetime import datetime, timedelta
-from typing import Any
 
 from tests.helpers import NOON, insert_piece, insert_series
 from tucker_analytics.models import HistoryChange
 from tucker_analytics.transform import PieceHistoryBuilder
-from tucker_analytics.types import Connection
+from tucker_analytics.types import Connection, Row
 
 LATER = NOON + timedelta(hours=1)
 
 
-def versions(conn: Connection, piece_id: int) -> list[dict[str, Any]]:
+def versions(conn: Connection, piece_id: int) -> list[Row]:
     rows = conn.execute(
         """select price_cents, status, valid_from, valid_to, is_current
            from analytics.dim_piece where piece_id = %s order by piece_key""",

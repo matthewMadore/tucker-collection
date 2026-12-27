@@ -1,13 +1,16 @@
 """Tests for tucker_analytics.transform.series_dimension_builder."""
 
-from tests.helpers import insert_series
+from tests.helpers import NameAndSlug, insert_series
+from tucker_analytics.database import fetch_all
 from tucker_analytics.transform import SeriesDimensionBuilder
 from tucker_analytics.types import Connection
 
 
 def series(conn: Connection) -> list[tuple[str, str]]:
-    rows = conn.execute("select name, slug from analytics.dim_series order by series_id")
-    return [(row["name"], row["slug"]) for row in rows]
+    rows = fetch_all(
+        conn, NameAndSlug, "select name, slug from analytics.dim_series order by series_id"
+    )
+    return [(row.name, row.slug) for row in rows]
 
 
 def test_new_series_are_added_and_renames_overwrite(conn: Connection) -> None:

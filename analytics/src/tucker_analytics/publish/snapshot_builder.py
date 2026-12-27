@@ -2,9 +2,9 @@
 
 from datetime import date
 from decimal import Decimal
-from typing import Any
 
 from tucker_analytics.repositories import MartRepository
+from tucker_analytics.stats_payload import StatsPayload
 
 SCHEMA_VERSION = 1
 TOP_PIECES = 20
@@ -16,93 +16,89 @@ def number(value: Decimal | None) -> float | None:
     return None if value is None else float(value)
 
 
+def iso(day: date) -> str:
+    """Return a date as YYYY-MM-DD."""
+    return day.isoformat()
+
+
 class SnapshotBuilder:
     """Turns the live marts into the JSON the Stats page shows.
 
-    This JSON is the serving contract with the store (its shape is the
-    ``Stats`` type in the store's pages/gallery/Stats.vue), so the
-    store never reads the pipeline's own tables. Decimals become
-    numbers and dates become ISO strings.
+    This JSON is the serving contract with the store (StatsPayload; the
+    store's type check reads the same example, tests/fixtures/
+    stats_snapshot.json), so the store never reads the pipeline's own
+    tables. Decimals become numbers and dates become ISO strings.
     """
 
     def __init__(self, marts: MartRepository) -> None:
         """Set where to read the marts."""
         self._marts = marts
 
-    def build(self) -> dict[str, Any]:
+    def build(self) -> StatsPayload:
         """Return the snapshot payload."""
         totals = self._marts.totals()
         return {
             "schema_version": SCHEMA_VERSION,
-            "period_days": (totals["period_end"] - totals["period_start"]).days + 1,
-            "period_start": iso(totals["period_start"]),
-            "period_end": iso(totals["period_end"]),
+            "period_days": (totals.period_end - totals.period_start).days + 1,
+            "period_start": iso(totals.period_start),
+            "period_end": iso(totals.period_end),
             "totals": {
-                "visitors": totals["visitors"],
-                "visits": totals["visits"],
-                "page_views": totals["page_views"],
-                "pages_per_visit": number(totals["pages_per_visit"]),
+                "visitors": totals.visitors,
+                "visits": totals.visits,
+                "page_views": totals.page_views,
+                "pages_per_visit": number(totals.pages_per_visit),
             },
-            "orders": totals["orders"],
+            "orders": totals.orders,
             "daily": [
-                {
-                    "date": iso(row["date"]),
-                    "page_views": row["page_views"],
-                    "visitors": row["visitors"],
-                }
-                for row in self._marts.daily()
+                {"date": iso(day.date), "page_views": day.page_views, "visitors": day.visitors}
+                for day in self._marts.daily()
             ],
             "funnel": [
-                {"step": row["step"], "visitors": row["visitors"]} for row in self._marts.funnel()
+                {"step": step.step, "visitors": step.visitors} for step in self._marts.funnel()
             ],
             "pieces": [
                 {
-                    "piece_id": row["piece_id"],
-                    "name": row["name"],
-                    "series": row["series_name"],
-                    "views": row["views"],
-                    "visitors": row["visitors"],
-                    "photo_opens": row["photo_opens"],
-                    "asks": row["asks"],
-                    "messages": row["messages"],
-                    "sold": row["sold"],
-                    "browse_rate": number(row["browse_rate"]),
-                    "ask_rate": number(row["ask_rate"]),
+                    "piece_id": piece.piece_id,
+                    "name": piece.name,
+                    "series": piece.series_name,
+                    "views": piece.views,
+                    "visitors": piece.visitors,
+                    "photo_opens": piece.photo_opens,
+                    "asks": piece.asks,
+                    "messages": piece.messages,
+                    "sold": piece.sold,
+                    "browse_rate": number(piece.browse_rate),
+                    "ask_rate": number(piece.ask_rate),
                 }
-                for row in self._marts.pieces(TOP_PIECES)
+                for piece in self._marts.pieces(TOP_PIECES)
             ],
             "series": [
-                {"name": row["name"], "views": row["views"], "visitors": row["visitors"]}
-                for row in self._marts.series()
+                {"name": series.name, "views": series.views, "visitors": series.visitors}
+                for series in self._marts.series()
             ],
             "filters": [
-                {"label": row["label"], "uses": row["uses"]} for row in self._marts.filters()
+                {"label": choice.label, "uses": choice.uses} for choice in self._marts.filters()
             ],
             "referrers": [
-                {"source": row["source"], "visits": row["visits"]}
-                for row in self._marts.referrers(TOP_REFERRERS)
+                {"source": site.source, "visits": site.visits}
+                for site in self._marts.referrers(TOP_REFERRERS)
             ],
             "devices": [
                 {
-                    "device": row["device_class"],
-                    "visitors": row["visitors"],
-                    "share": number(row["share"]),
+                    "device": device.device_class,
+                    "visitors": device.visitors,
+                    "share": float(device.share),
                 }
-                for row in self._marts.devices()
+                for device in self._marts.devices()
             ],
             "cover_candidates": [
                 {
-                    "piece_id": row["piece_id"],
-                    "name": row["name"],
-                    "position": row["image_position"],
-                    "share": number(row["share"]),
-                    "photo_opens": row["photo_opens"],
+                    "piece_id": candidate.piece_id,
+                    "name": candidate.name,
+                    "position": candidate.image_position,
+                    "share": float(candidate.share),
+                    "photo_opens": candidate.photo_opens,
                 }
-                for row in self._marts.cover_candidates()
+                for candidate in self._marts.cover_candidates()
             ],
         }
-
-
-def iso(day: date) -> str:
-    """Return a date as YYYY-MM-DD."""
-    return day.isoformat()

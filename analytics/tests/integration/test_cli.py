@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from tests.helpers import insert_event, insert_piece, insert_run
+from tests.helpers import insert_event, insert_piece, insert_run, value
 from tucker_analytics.cli import main
 from tucker_analytics.enums import RunStatus
 from tucker_analytics.pipeline import RunExecutor
@@ -123,8 +123,7 @@ def test_worker_migrates_then_runs_until_sigterm(
         signal.signal(signal.SIGTERM, previous[0])
         signal.signal(signal.SIGINT, previous[1])
 
-    migrated = store.execute("select count(*) as n from analytics.migrations").fetchone()
-    assert migrated is not None and migrated["n"] > 0
+    assert value(store, int, "select count(*) from analytics.migrations") > 0
 
 
 @pytest.mark.usefixtures("env")

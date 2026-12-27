@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Any, Self
+from typing import Self
 
 from tucker_analytics.settings import Settings
 
@@ -39,7 +39,7 @@ class MartWindow:
             min_cover_share=settings.min_cover_share,
         )
 
-    def params(self) -> dict[str, Any]:
+    def params(self) -> dict[str, date | int | float | str]:
         """Return the values the marts' SQL refers to by name."""
         return {
             "start_date": self.start,

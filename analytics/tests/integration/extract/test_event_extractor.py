@@ -2,15 +2,14 @@
 
 import pytest
 
-from tests.helpers import insert_event
+from tests.helpers import column, insert_event
 from tucker_analytics.extract import EventExtractor, UnsupportedSchemaError
 from tucker_analytics.models import ExtractResult
 from tucker_analytics.types import Connection
 
 
 def staged_ids(conn: Connection) -> list[int]:
-    rows = conn.execute("select event_id from analytics.stg_events order by event_id").fetchall()
-    return [row["event_id"] for row in rows]
+    return column(conn, int, "select event_id from analytics.stg_events order by event_id")
 
 
 def test_only_events_after_the_watermark_are_copied(conn: Connection) -> None:

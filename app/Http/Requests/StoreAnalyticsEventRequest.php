@@ -11,8 +11,6 @@ use App\Models\Series;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\File;
-use Illuminate\Validation\Rules\Password;
 
 /**
  * An event from a visitor's browser (navigator.sendBeacon). Checked
@@ -22,7 +20,7 @@ use Illuminate\Validation\Rules\Password;
 class StoreAnalyticsEventRequest extends FormRequest
 {
     /**
-     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {

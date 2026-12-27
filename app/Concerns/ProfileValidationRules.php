@@ -5,17 +5,15 @@ declare(strict_types=1);
 namespace App\Concerns;
 
 use App\Models\User;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\File;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Rules\Unique;
 
 trait ProfileValidationRules
 {
     /**
      * Get the validation rules used to validate user profiles.
      *
-     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>>
+     * @return array<string, array<int, Unique|string>>
      */
     protected function profileRules(User $user): array
     {
@@ -28,7 +26,7 @@ trait ProfileValidationRules
     /**
      * Get the validation rules used to validate user names.
      *
-     * @return list<string|ValidationRule|File|Password|\Stringable>
+     * @return array<int, string>
      */
     protected function nameRules(): array
     {
@@ -39,7 +37,7 @@ trait ProfileValidationRules
      * Get the validation rules used to validate user emails: unique, except
      * for the user's own address.
      *
-     * @return list<string|ValidationRule|File|Password|\Stringable>
+     * @return array<int, Unique|string>
      */
     protected function emailRules(User $user): array
     {

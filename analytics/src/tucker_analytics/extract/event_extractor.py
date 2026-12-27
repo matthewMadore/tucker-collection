@@ -1,8 +1,9 @@
 """Copies new events from the store into staging."""
 
-from tucker_analytics.database import require_row
+from tucker_analytics.database import fetch_one
 from tucker_analytics.extract.unsupported_schema_error import UnsupportedSchemaError
 from tucker_analytics.models import ExtractResult
+from tucker_analytics.rows import SchemaVersion, StagedRange
 from tucker_analytics.types import Connection
 
 SUPPORTED_SCHEMA_VERSION = 1
@@ -35,14 +36,16 @@ class EventExtractor:
             UnsupportedSchemaError: A new event uses a schema version
                 this pipeline doesn't know.
         """
-        newer = self._conn.execute(
+        newer = fetch_one(
+            self._conn,
+            SchemaVersion,
             """select min(schema_version) as v from public.events
                where id > %s and schema_version <> %s""",
             (after, SUPPORTED_SCHEMA_VERSION),
-        ).fetchone()
-        if newer is not None and newer["v"] is not None:
+        ).v
+        if newer is not None:
             raise UnsupportedSchemaError(
-                f"events use schema version {newer['v']}; this pipeline reads "
+                f"events use schema version {newer}; this pipeline reads "
                 f"version {SUPPORTED_SCHEMA_VERSION}"
             )
 
@@ -60,15 +63,15 @@ class EventExtractor:
                order by id""",
             (run_id, after),
         )
-        row = require_row(
-            self._conn.execute(
-                """select count(*) as events_read, coalesce(max(event_id), %s) as watermark_to
-                   from analytics.stg_events""",
-                (after,),
-            ).fetchone()
+        staged = fetch_one(
+            self._conn,
+            StagedRange,
+            """select count(*) as events_read, coalesce(max(event_id), %s) as watermark_to
+               from analytics.stg_events""",
+            (after,),
         )
         return ExtractResult(
             watermark_from=after,
-            watermark_to=row["watermark_to"],
-            events_read=row["events_read"],
+            watermark_to=staged.watermark_to,
+            events_read=staged.events_read,
         )

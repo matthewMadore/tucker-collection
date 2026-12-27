@@ -5,9 +5,10 @@ from collections.abc import Sequence
 import psycopg
 from psycopg import sql
 
-from tucker_analytics.database import require_row
+from tucker_analytics.database import fetch_one
 from tucker_analytics.marts.mart import Mart
 from tucker_analytics.models import MartWindow
+from tucker_analytics.rows import Count
 from tucker_analytics.types import Connection
 
 BUILD_PREFIX = "build_"
@@ -46,9 +47,8 @@ class MartBuilder:
                 sql.SQL("create table {} as {}").format(table, sql.SQL(mart.select())),
                 window.params(),
             )
-            row = self._conn.execute(
-                sql.SQL("select count(*) as n from {}").format(table)
-            ).fetchone()
-            counts[mart.name] = require_row(row)["n"]
+            counts[mart.name] = fetch_one(
+                self._conn, Count, sql.SQL("select count(*) as n from {}").format(table)
+            ).n
         cursor.close()
         return counts

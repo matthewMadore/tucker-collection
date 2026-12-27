@@ -6,8 +6,6 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\File;
-use Illuminate\Validation\Rules\Password;
 
 class UpdateGalleryPositionRequest extends FormRequest
 {
@@ -15,7 +13,7 @@ class UpdateGalleryPositionRequest extends FormRequest
      * Empty unranks the piece. A number past the last ranked piece puts it
      * last among them.
      *
-     * @return array<string, list<string|ValidationRule|File|Password|\Stringable>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {

@@ -1,9 +1,10 @@
 """The store's pipeline_runs table: request, claim and finish runs."""
 
-from tucker_analytics.database import require_row
+from tucker_analytics.database import fetch_all, fetch_one, fetch_optional
 from tucker_analytics.enums import RunStatus, RunTrigger
 from tucker_analytics.models import PipelineRun, RunSummary
-from tucker_analytics.types import Connection, Row
+from tucker_analytics.rows import InsertedId, PipelineRunRow, RunRecord, Watermark
+from tucker_analytics.types import Connection
 
 CHANNEL = "analytics_run"
 """The NOTIFY channel that wakes the worker (the store uses it too)."""
@@ -31,19 +32,20 @@ class RunRepository:
             or running (it covers this request too).
         """
         with self._conn.transaction():
-            row = self._conn.execute(
+            inserted = fetch_optional(
+                self._conn,
+                InsertedId,
                 """insert into public.pipeline_runs (trigger, status, requested_at)
                    values (%s, %s, now())
                    on conflict do nothing
                    returning id""",
                 (trigger, RunStatus.REQUESTED),
-            ).fetchone()
-            if row is None:
+            )
+            if inserted is None:
                 return None
             # Delivered when the transaction commits.
             self._conn.execute(f"notify {CHANNEL}")
-        run_id: int = row["id"]
-        return run_id
+        return inserted.id
 
     def claim_next(self) -> PipelineRun | None:
         """Mark the oldest requested run as running and return it.
@@ -54,7 +56,9 @@ class RunRepository:
         Returns:
             The claimed run, or None when nothing is requested.
         """
-        row = self._conn.execute(
+        row = fetch_optional(
+            self._conn,
+            PipelineRunRow,
             f"""update public.pipeline_runs set status = %s, started_at = now()
                 where id = (
                     select id from public.pipeline_runs
@@ -64,7 +68,7 @@ class RunRepository:
                     for update skip locked)
                 returning {RUN_COLUMNS}""",
             (RunStatus.RUNNING, RunStatus.REQUESTED),
-        ).fetchone()
+        )
         return None if row is None else PipelineRun.from_row(row)
 
     def fail_stale(self, minutes: int) -> int:
@@ -80,42 +84,40 @@ class RunRepository:
         Returns:
             How many runs were failed.
         """
-        rows = self._conn.execute(
+        return self._conn.execute(
             """update public.pipeline_runs
                set status = %s, finished_at = now(), error = %s
-               where status = %s and started_at < now() - make_interval(mins => %s)
-               returning id""",
+               where status = %s and started_at < now() - make_interval(mins => %s)""",
             (
                 RunStatus.FAILED,
                 f"interrupted: still running after {minutes} minutes",
                 RunStatus.RUNNING,
                 minutes,
             ),
-        ).fetchall()
-        return len(rows)
+        ).rowcount
 
     def last_watermark(self) -> int:
         """Return the last event id a successful run loaded, or 0."""
-        row = require_row(
-            self._conn.execute(
-                """select coalesce(max(watermark_to), 0) as watermark
-                   from public.pipeline_runs where status = %s""",
-                (RunStatus.SUCCEEDED,),
-            ).fetchone()
-        )
-        watermark: int = row["watermark"]
-        return watermark
+        return fetch_one(
+            self._conn,
+            Watermark,
+            """select coalesce(max(watermark_to), 0) as watermark
+               from public.pipeline_runs where status = %s""",
+            (RunStatus.SUCCEEDED,),
+        ).watermark
 
-    def recent(self, limit: int) -> list[Row]:
+    def recent(self, limit: int) -> list[RunRecord]:
         """Return the newest runs, newest first, with their outcomes."""
-        return self._conn.execute(
+        return fetch_all(
+            self._conn,
+            RunRecord,
             """select id, trigger, status, requested_at, finished_at,
                       events_read, events_loaded, failed_check, error
                from public.pipeline_runs
                order by requested_at desc, id desc
                limit %s""",
             (limit,),
-        ).fetchall()
+        )
 
     def succeed(self, run_id: int, summary: RunSummary) -> None:
         """Record that a running run finished and published.
@@ -136,14 +138,13 @@ class RunRepository:
             ),
         )
 
-    def fail(self, run_id: int, failed_check: str | None, error: str) -> None:
-        """Record that a running run failed, and why.
+    def fail_at_check(self, run_id: int, check: str, error: str) -> None:
+        """Record that a data-quality check stopped a running run.
 
         Args:
             run_id: The run.
-            failed_check: The data-quality check that stopped it, if one
-                did.
-            error: What went wrong (no personal data); cut to 1,000
+            check: The check's name.
+            error: What it found (no personal data); cut to 1,000
                 characters.
 
         Raises:
@@ -152,16 +153,28 @@ class RunRepository:
         self._finish(
             run_id,
             "status = %s, failed_check = %s, error = %s",
-            (RunStatus.FAILED, failed_check, error[:1000]),
+            (RunStatus.FAILED, check, error[:1000]),
         )
+
+    def fail_with_error(self, run_id: int, error: str) -> None:
+        """Record that a running run failed with an error (no check).
+
+        Args:
+            run_id: The run.
+            error: What went wrong (no personal data); cut to 1,000
+                characters.
+
+        Raises:
+            LookupError: The run isn't running.
+        """
+        self._finish(run_id, "status = %s, error = %s", (RunStatus.FAILED, error[:1000]))
 
     def _finish(self, run_id: int, assignments: str, values: tuple[object, ...]) -> None:
         """Set a running run's outcome and its finish time."""
-        rows = self._conn.execute(
+        updated = self._conn.execute(
             f"""update public.pipeline_runs set {assignments}, finished_at = now()
-                where id = %s and status = %s
-                returning id""",
+                where id = %s and status = %s""",
             (*values, run_id, RunStatus.RUNNING),
-        ).fetchall()
-        if not rows:
+        ).rowcount
+        if updated == 0:
             raise LookupError(f"run {run_id} is not running")

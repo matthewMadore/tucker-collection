@@ -1,13 +1,16 @@
 """Tests for tucker_analytics.transform.character_dimension_builder."""
 
-from tests.helpers import insert_character
+from tests.helpers import NameAndSlug, insert_character
+from tucker_analytics.database import fetch_all
 from tucker_analytics.transform import CharacterDimensionBuilder
 from tucker_analytics.types import Connection
 
 
 def characters(conn: Connection) -> list[tuple[str, str]]:
-    rows = conn.execute("select name, slug from analytics.dim_character order by character_id")
-    return [(row["name"], row["slug"]) for row in rows]
+    rows = fetch_all(
+        conn, NameAndSlug, "select name, slug from analytics.dim_character order by character_id"
+    )
+    return [(row.name, row.slug) for row in rows]
 
 
 def test_characters_are_added_renamed_and_kept_after_deletion(conn: Connection) -> None:

@@ -26,7 +26,6 @@ src = ["src"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "N", "B", "UP", "ANN", "D", "G", "LOG"]
-ignore = ["ANN401"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["N803", "D103"]
@@ -42,6 +41,11 @@ python_version = "3.12"
 strict = true
 mypy_path = "src"
 files = ["src", "tests"]
+# No Any written anywhere, in the pipeline or its tests: rows are typed
+# dataclasses (rows.py), and unknown values are object until checked.
+disallow_any_explicit = true
+disallow_any_decorated = true
+disallow_any_unimported = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

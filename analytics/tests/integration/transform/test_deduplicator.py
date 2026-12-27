@@ -14,7 +14,7 @@ def at(seconds: float) -> dict[str, object]:
     return {"visitor_id": VISITOR, "occurred_at": NOON + timedelta(seconds=seconds)}
 
 
-def excluded(conn: Connection) -> list[str | None]:
+def excluded(conn: Connection) -> list[object]:
     return [row["excluded_reason"] for row in staged(conn).values()]
 
 

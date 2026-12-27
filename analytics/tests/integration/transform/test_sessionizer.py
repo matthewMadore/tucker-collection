@@ -3,8 +3,7 @@
 import uuid
 from datetime import timedelta
 
-from tests.helpers import NOON, insert_event, stage, staged
-from tucker_analytics.database import require_row
+from tests.helpers import NOON, insert_event, one_row, stage, staged
 from tucker_analytics.transform import BotFilter, Sessionizer
 from tucker_analytics.types import Connection
 
@@ -15,7 +14,7 @@ def at(minutes: float, visitor: uuid.UUID = VISITOR, **columns: object) -> dict[
     return {"visitor_id": visitor, "occurred_at": NOON + timedelta(minutes=minutes), **columns}
 
 
-def sessions(conn: Connection) -> list[int | None]:
+def sessions(conn: Connection) -> list[object]:
     return [row["session_number"] for row in staged(conn).values()]
 
 
@@ -88,7 +87,7 @@ def test_each_visitors_last_event_and_visit_are_remembered(conn: Connection) -> 
 
     Sessionizer(conn, gap_minutes=30).apply()
 
-    row = require_row(
+    row = one_row(
         conn.execute(
             "select * from analytics.visitor_sessions where visitor_id = %s", (VISITOR,)
         ).fetchone()

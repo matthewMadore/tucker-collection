@@ -1,11 +1,12 @@
 """The store's stats_snapshots table: what the Stats page shows."""
 
 from datetime import datetime
-from typing import Any
 
 from psycopg.types.json import Jsonb
 
-from tucker_analytics.database import require_row
+from tucker_analytics.database import fetch_one
+from tucker_analytics.rows import InsertedId
+from tucker_analytics.stats_payload import StatsPayload
 from tucker_analytics.types import Connection
 
 
@@ -20,15 +21,15 @@ class SnapshotRepository:
         """Set the connection."""
         self._conn = conn
 
-    def add(self, run_id: int, payload: dict[str, Any], published_at: datetime) -> int:
+    def add(self, run_id: int, payload: StatsPayload, published_at: datetime) -> int:
         """Store a snapshot and return its id."""
-        row = self._conn.execute(
+        return fetch_one(
+            self._conn,
+            InsertedId,
             """insert into public.stats_snapshots (pipeline_run_id, payload, published_at)
                values (%s, %s, %s) returning id""",
             (run_id, Jsonb(payload), published_at),
-        ).fetchone()
-        snapshot_id: int = require_row(row)["id"]
-        return snapshot_id
+        ).id
 
     def prune(self, keep: int) -> int:
         """Delete all but the newest ``keep``; return how many."""

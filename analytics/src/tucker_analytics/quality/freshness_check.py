@@ -3,9 +3,11 @@
 from datetime import timedelta
 from typing import ClassVar
 
+from tucker_analytics.database import fetch_one
 from tucker_analytics.enums import CheckSeverity
 from tucker_analytics.models import CheckContext, CheckResult
 from tucker_analytics.quality.check import Check
+from tucker_analytics.rows import NewestEvent
 from tucker_analytics.types import Connection
 
 
@@ -22,10 +24,9 @@ class FreshnessCheck(Check):
 
     def run(self, conn: Connection, context: CheckContext) -> CheckResult:
         """Compare the newest fact's time with the run's."""
-        row = conn.execute(
-            "select max(occurred_at) as newest from analytics.fact_event"
-        ).fetchone()
-        newest = None if row is None else row["newest"]
+        newest = fetch_one(
+            conn, NewestEvent, "select max(occurred_at) as newest from analytics.fact_event"
+        ).newest
         if newest is None:
             return self.result(False, "no events yet")
         age = context.now - newest

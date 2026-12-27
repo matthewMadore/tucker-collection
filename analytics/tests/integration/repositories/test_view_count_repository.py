@@ -2,14 +2,17 @@
 
 from datetime import timedelta
 
-from tests.helpers import NOON, go_live, insert_event, insert_piece
+from tests.helpers import NOON, go_live, insert_event, insert_piece, int_value
 from tucker_analytics.repositories import ViewCountRepository
 from tucker_analytics.types import Connection
 
 
 def counts(conn: Connection) -> dict[int, tuple[int, int]]:
-    rows = conn.execute("select * from public.art_piece_view_counts")
-    return {row["art_piece_id"]: (row["views"], row["visitors"]) for row in rows}
+    rows = conn.execute("select art_piece_id, views, visitors from public.art_piece_view_counts")
+    return {
+        int_value(row["art_piece_id"]): (int_value(row["views"]), int_value(row["visitors"]))
+        for row in rows
+    }
 
 
 def test_counts_are_replaced_with_the_live_marts(conn: Connection) -> None:

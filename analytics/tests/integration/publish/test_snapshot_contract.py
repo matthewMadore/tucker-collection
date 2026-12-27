@@ -1,9 +1,10 @@
-"""The snapshot matches the contract the store reads (Stats page, PHP).
+"""The snapshot matches the contract the Stats page reads.
 
 tests/fixtures/stats_snapshot.json is the one example of the payload
-both sides test against: this test checks the real builder's output has
-exactly its shape, and the store's tests (StatsSnapshotContractTest)
-read the same file. Change it, the builder and the store together.
+both sides check: this test checks the real builder's output has exactly
+its shape, and the store's type check (resources/js/types/
+stats-contract.ts) checks it fits the page's Stats type. Change it, the
+builder and the page together.
 """
 
 import json

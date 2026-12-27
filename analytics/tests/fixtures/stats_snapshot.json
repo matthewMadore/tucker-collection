@@ -3,7 +3,12 @@
     "period_days": 30,
     "period_start": "2026-11-27",
     "period_end": "2026-12-26",
-    "totals": { "visitors": 277, "visits": 382, "page_views": 1325, "pages_per_visit": 3.47 },
+    "totals": {
+        "visitors": 277,
+        "visits": 382,
+        "page_views": 1325,
+        "pages_per_visit": 3.47
+    },
     "orders": 0,
     "daily": [{ "date": "2026-12-26", "page_views": 41, "visitors": 12 }],
     "funnel": [{ "step": "viewed_piece", "visitors": 276 }],
@@ -27,6 +32,12 @@
     "referrers": [{ "source": "www.ebay.com", "visits": 96 }],
     "devices": [{ "device": "mobile", "visitors": 166, "share": 0.5993 }],
     "cover_candidates": [
-        { "piece_id": 10, "name": "Extended scene- Sideshow Bob", "position": 3, "share": 0.4412, "photo_opens": 68 }
+        {
+            "piece_id": 10,
+            "name": "Extended scene- Sideshow Bob",
+            "position": 3,
+            "share": 0.4412,
+            "photo_opens": 68
+        }
     ]
 }

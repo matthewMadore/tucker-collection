@@ -110,12 +110,25 @@ def test_succeeding_records_the_summary(conn: Connection) -> None:
 def test_failing_records_the_check_and_a_shortened_error(conn: Connection) -> None:
     run_id = insert_run(conn, status="running", started_at=NOON)
 
-    RunRepository(conn).fail(run_id, "row_count", "x" * 2000)
+    RunRepository(conn).fail_at_check(run_id, "row_count", "x" * 2000)
 
     row = run_row(conn, run_id)
     assert row["status"] == "failed"
     assert row["failed_check"] == "row_count"
-    assert len(row["error"]) == 1000
+    assert row["error"] == "x" * 1000
+
+
+def test_failing_with_an_error_records_no_check(conn: Connection) -> None:
+    run_id = insert_run(conn, status="running", started_at=NOON)
+
+    RunRepository(conn).fail_with_error(run_id, "RuntimeError: disk full")
+
+    row = run_row(conn, run_id)
+    assert (row["status"], row["failed_check"], row["error"]) == (
+        "failed",
+        None,
+        "RuntimeError: disk full",
+    )
 
 
 def test_only_a_running_run_can_be_finished(conn: Connection) -> None:
@@ -125,7 +138,7 @@ def test_only_a_running_run_can_be_finished(conn: Connection) -> None:
     with pytest.raises(LookupError, match="not running"):
         runs.succeed(run_id, RunSummary(0, 0, 0, 0))
     with pytest.raises(LookupError, match="not running"):
-        runs.fail(run_id, None, "boom")
+        runs.fail_with_error(run_id, "boom")
 
 
 def test_recent_runs_come_newest_first_with_their_outcomes(conn: Connection) -> None:
@@ -133,8 +146,8 @@ def test_recent_runs_come_newest_first_with_their_outcomes(conn: Connection) -> 
     newer = insert_run(conn, status="succeeded", requested_at=NOON + timedelta(hours=1))
     runs = RunRepository(conn)
 
-    assert [row["id"] for row in runs.recent(limit=1)] == [newer]
-    assert [(row["id"], row["failed_check"]) for row in runs.recent(limit=5)] == [
+    assert [run.id for run in runs.recent(limit=1)] == [newer]
+    assert [(run.id, run.failed_check) for run in runs.recent(limit=5)] == [
         (newer, None),
         (older, "keys"),
     ]

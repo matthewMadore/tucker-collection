@@ -33,23 +33,31 @@ class Worker:
         """Finish the current run, if any, then stop (on SIGTERM)."""
         self._stopping = True
 
-    def run(self, max_cycles: int | None = None) -> None:
-        """Handle requests until stopped.
-
-        Args:
-            max_cycles: Stop after this many checks for requests (for
-                tests); None runs until ``stop``.
-        """
-        self._conn.execute(f"listen {CHANNEL}")
-        logger.info("worker listening on %s", CHANNEL)
-        cycles = 0
+    def run(self) -> None:
+        """Handle requests until stopped."""
+        self._listen()
         while not self._stopping:
             self._executor.process_pending()
-            cycles += 1
-            if max_cycles is not None and cycles >= max_cycles:
-                break
             self._wait()
         logger.info("worker stopped")
+
+    def run_cycles(self, count: int) -> None:
+        """Check for requests ``count`` times, or until stopped.
+
+        For tests: the real worker uses run().
+        """
+        self._listen()
+        for cycle in range(count):
+            if self._stopping:
+                break
+            self._executor.process_pending()
+            if cycle < count - 1:
+                self._wait()
+
+    def _listen(self) -> None:
+        """Start receiving the store's run notifications."""
+        self._conn.execute(f"listen {CHANNEL}")
+        logger.info("worker listening on %s", CHANNEL)
 
     def _wait(self) -> None:
         """Wait for a notification, the poll interval, or a stop."""

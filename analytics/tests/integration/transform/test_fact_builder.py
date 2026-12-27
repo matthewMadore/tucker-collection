@@ -2,7 +2,6 @@
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
 
 from tests.helpers import NOON, insert_event, insert_piece, insert_series, stage
 from tucker_analytics.transform import (
@@ -12,7 +11,7 @@ from tucker_analytics.transform import (
     PieceHistoryBuilder,
     Sessionizer,
 )
-from tucker_analytics.types import Connection
+from tucker_analytics.types import Connection, Row
 
 
 def prepare(conn: Connection, timezone: str = "UTC", now: datetime = NOON) -> None:
@@ -24,7 +23,7 @@ def prepare(conn: Connection, timezone: str = "UTC", now: datetime = NOON) -> No
     PieceHistoryBuilder(conn).build(now)
 
 
-def facts(conn: Connection) -> list[dict[str, Any]]:
+def facts(conn: Connection) -> list[Row]:
     return list(conn.execute("select * from analytics.fact_event order by event_id"))
 
 
