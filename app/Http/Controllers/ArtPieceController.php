@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Data\AdminArtPiece;
 use App\Data\ArtPieceDetails;
+use App\Data\DashboardCard;
 use App\Enums\ArtPieceStatus;
 use App\Enums\AuditAction;
 use App\Http\Requests\StoreArtPieceRequest;
@@ -32,48 +34,22 @@ final class ArtPieceController extends Controller
         $artPieces = ArtPiece::with(['images' => fn (Relation $query) => $query->orderBy('position')])
             ->inGalleryOrder()
             ->paginate(24)
-            ->through(fn (ArtPiece $artPiece) => [
-                'id' => $artPiece->id,
-                'name' => $artPiece->name,
-                'price_cents' => $artPiece->price_cents,
-                'status' => $artPiece->status->value,
-                'gallery_position' => $artPiece->gallery_position,
-                'images' => $artPiece->images->pluck('thumbnail_url')->all(),
-            ]);
+            ->through(fn (ArtPiece $artPiece): DashboardCard => DashboardCard::fromArtPiece($artPiece));
 
         return Inertia::render('Dashboard', [
             'artPieces' => $artPieces,
-            'imageUploadLimits' => StoreArtPieceRequest::imageUploadLimits(),
-            'seriesNames' => Series::orderBy('name')->pluck('name'),
-            'characterNames' => Character::orderBy('name')->pluck('name'),
+            ...$this->formChoices(),
         ]);
     }
 
     public function show(ArtPiece $artPiece): Response
     {
         $artPiece->load(['images' => fn (Relation $query) => $query->orderBy('position')]);
-        $hasOpenOrder = $artPiece->hasOpenOrder();
 
         return Inertia::render('art-pieces/Show', [
-            'artPiece' => [
-                'id' => $artPiece->id,
-                'name' => $artPiece->name,
-                'description' => $artPiece->description,
-                'series' => $artPiece->series?->name,
-                'is_scene' => $artPiece->is_scene,
-                'characters' => $artPiece->characters->pluck('name')->all(),
-                'price_cents' => $artPiece->price_cents,
-                'status' => $artPiece->status->value,
-                'allowed_statuses' => $hasOpenOrder ? [] : array_map(fn (ArtPieceStatus $status) => $status->value, $artPiece->status->allowedTransitions()),
-                'has_open_order' => $hasOpenOrder,
-                'can_delete' => ! $artPiece->orderItems()->exists(),
-                'public_url' => $artPiece->publicUrl(),
-                'images' => $artPiece->images->map(fn (ArtPieceImage $image) => $image->toDisplayArray())->all(),
-            ],
+            'artPiece' => AdminArtPiece::fromArtPiece($artPiece),
             'statuses' => ArtPieceStatus::options(),
-            'seriesNames' => Series::orderBy('name')->pluck('name'),
-            'characterNames' => Character::orderBy('name')->pluck('name'),
-            'imageUploadLimits' => StoreArtPieceRequest::imageUploadLimits(),
+            ...$this->formChoices(),
         ]);
     }
 
@@ -245,5 +221,20 @@ final class ArtPieceController extends Controller
     private static function rank(ArtPiece $artPiece): ?string
     {
         return $artPiece->gallery_position === null ? null : '#'.$artPiece->gallery_position;
+    }
+
+    /**
+     * What the add and edit forms offer: existing series and characters to
+     * suggest, and the photo upload limits.
+     *
+     * @return array{seriesNames: list<string>, characterNames: list<string>, imageUploadLimits: array{max_images: int, max_image_bytes: int, max_total_bytes: int, accepted_extensions: list<string>}}
+     */
+    private function formChoices(): array
+    {
+        return [
+            'seriesNames' => array_values(Series::orderBy('name')->get()->map(fn (Series $series): string => $series->name)->all()),
+            'characterNames' => array_values(Character::orderBy('name')->get()->map(fn (Character $character): string => $character->name)->all()),
+            'imageUploadLimits' => StoreArtPieceRequest::imageUploadLimits(),
+        ];
     }
 }

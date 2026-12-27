@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Data\SaleRow;
 use App\Enums\AuditAction;
 use App\Enums\OrderStatus;
-use App\Enums\PaymentStatus;
 use App\Http\Requests\ShipOrderRequest;
 use App\Models\Order;
 use App\Services\AuditLog;
@@ -29,23 +29,7 @@ final class SalesController extends Controller
             ->whereNotIn('status', [OrderStatus::Pending, OrderStatus::Cancelled])
             ->latest('placed_at')
             ->paginate(20)
-            ->through(fn (Order $order) => [
-                // The bank holds the money until the dispute closes; it's
-                // answered in Stripe, and the app blocks shipping and refunds.
-                'disputed' => $order->payment?->status === PaymentStatus::Disputed,
-                'id' => $order->id,
-                'status' => $order->status->value,
-                'placed_at' => $order->placed_at?->toIso8601String(),
-                'piece_name' => $order->items->first()?->name_snapshot,
-                'total_cents' => $order->total_cents,
-                'shipping_cents' => $order->shipping_cents,
-                'buyer_email' => $order->buyer_email,
-                'shipping_address' => $order->shipping_address,
-                'service_level' => $order->shipment?->service_level,
-                'tracking_number' => $order->shipment?->tracking_number,
-                'can_ship' => $order->status->canTransitionTo(OrderStatus::Fulfilled) && $order->payment?->status !== PaymentStatus::Disputed,
-                'can_refund' => $order->status->canTransitionTo(OrderStatus::Refunded) && $order->payment?->status !== PaymentStatus::Disputed,
-            ]);
+            ->through(fn (Order $order): SaleRow => SaleRow::fromOrder($order));
 
         return Inertia::render('sales/Index', ['orders' => $orders]);
     }

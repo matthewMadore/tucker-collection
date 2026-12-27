@@ -6,10 +6,10 @@ namespace App\Http\Controllers;
 
 use App\Data\GalleryCard;
 use App\Data\Option;
+use App\Data\PublicArtPiece;
 use App\Enums\ArtPieceStatus;
 use App\Enums\GallerySort;
 use App\Models\ArtPiece;
-use App\Models\ArtPieceImage;
 use App\Models\Character;
 use App\Models\Series;
 use App\Services\CheckoutService;
@@ -119,26 +119,14 @@ final class GalleryController extends Controller
         }
 
         $artPiece->load(['images' => fn (Relation $query) => $query->orderBy('position'), 'characters']);
-        // The photo the page opens on: what a visitor sees first.
-        $mainPhoto = $artPiece->images->get($this->photoIndex($request, $artPiece->images->count()));
+        // The photo the page opens on (?photo=3 is the third): what a visitor
+        // sees first.
+        $photoIndex = $this->photoIndex($request, $artPiece->images->count());
+        $mainPhoto = $artPiece->images->get($photoIndex);
 
         return Inertia::render('gallery/Show', [
-            'artPiece' => [
-                'id' => $artPiece->id,
-                'name' => $artPiece->name,
-                'description' => $artPiece->description,
-                'price_cents' => $artPiece->price_cents,
-                'status' => $artPiece->status->value,
-                'status_label' => $artPiece->status->label(),
-                'is_scene' => $artPiece->is_scene,
-                'images' => $artPiece->images->map(fn (ArtPieceImage $image) => $image->toDisplayArray())->all(),
-                // Each links to the gallery filtered to that character.
-                'characters' => $artPiece->characters
-                    ->map(fn (Character $character): Option => new Option($character->slug, $character->name))
-                    ->all(),
-            ],
-            // Photo numbers start at 1; out of range opens the cover.
-            'initialPhotoIndex' => $this->photoIndex($request, $artPiece->images->count()),
+            'artPiece' => PublicArtPiece::fromArtPiece($artPiece),
+            'initialPhotoIndex' => $photoIndex,
             'holdMinutes' => CheckoutService::HOLD_MINUTES,
         ])->withViewData('preloadImages', $mainPhoto === null ? [] : [['href' => $mainPhoto->large_url, 'srcset' => '', 'sizes' => '']]);
     }
