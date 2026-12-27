@@ -94,13 +94,7 @@ final class ArtPieceController extends Controller
         $before = self::auditedDetails($artPiece);
 
         DB::transaction(function () use ($artPiece, $details): void {
-            $artPiece->update([
-                'name' => $details->name,
-                'description' => $details->description,
-                'series_id' => $this->seriesId($details),
-                'is_scene' => $details->isScene,
-                'price_cents' => $details->priceCents,
-            ]);
+            $artPiece->update($this->columns($details));
             $artPiece->syncCharacterNames($details->characterNames);
         });
 
@@ -155,13 +149,7 @@ final class ArtPieceController extends Controller
             }
 
             $artPiece = DB::transaction(function () use ($details, $storedPaths): ArtPiece {
-                $artPiece = ArtPiece::create([
-                    'name' => $details->name,
-                    'description' => $details->description,
-                    'series_id' => $this->seriesId($details),
-                    'is_scene' => $details->isScene,
-                    'price_cents' => $details->priceCents,
-                ]);
+                $artPiece = ArtPiece::create($this->columns($details));
                 $artPiece->syncCharacterNames($details->characterNames);
 
                 foreach ($storedPaths as $position => $path) {
@@ -221,6 +209,23 @@ final class ArtPieceController extends Controller
     private static function rank(ArtPiece $artPiece): ?string
     {
         return $artPiece->gallery_position === null ? null : '#'.$artPiece->gallery_position;
+    }
+
+    /**
+     * The piece's columns from the add or edit form (characters and photos
+     * are saved separately).
+     *
+     * @return array{name: string, description: string, series_id: ?int, is_scene: bool, price_cents: int}
+     */
+    private function columns(ArtPieceDetails $details): array
+    {
+        return [
+            'name' => $details->name,
+            'description' => $details->description,
+            'series_id' => $this->seriesId($details),
+            'is_scene' => $details->isScene,
+            'price_cents' => $details->priceCents,
+        ];
     }
 
     /**

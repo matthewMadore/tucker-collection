@@ -11,23 +11,13 @@ use Illuminate\Support\Facades\Storage;
 /**
  * A real JPEG of the given size stored on the fake disk, attached to the piece.
  */
-function storedImage(ArtPiece $piece, int $position = 0, int $width = 400, int $height = 300): ArtPieceImage
-{
-    $image = ArtPieceImage::factory()->for($piece)->create(['position' => $position]);
-    // Keep the fake file in a variable: its temp file is removed once it's unreferenced.
-    $file = UploadedFile::fake()->image('photo.jpg', $width, $height);
-    Storage::disk('public')->put($image->path, file_get_contents($file->getRealPath()));
-
-    return $image;
-}
-
 beforeEach(function () {
     Storage::fake('public');
 });
 
 test('guests cannot add, replace, rotate or remove photos', function () {
     $piece = ArtPiece::factory()->create();
-    $image = storedImage($piece);
+    $image = storedPhoto($piece);
 
     $this->post(route('art-pieces.images.store', $piece), ['images' => [UploadedFile::fake()->image('a.jpg')]])
         ->assertRedirect(route('login'));
@@ -45,8 +35,8 @@ test('guests cannot add, replace, rotate or remove photos', function () {
 test('added photos go after the existing ones', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
-    storedImage($piece, position: 0);
-    storedImage($piece, position: 1);
+    storedPhoto($piece, position: 0);
+    storedPhoto($piece, position: 1);
 
     $this->from(route('art-pieces.show', $piece))
         ->post(route('art-pieces.images.store', $piece), [
@@ -97,7 +87,7 @@ test('adding requires image files', function () {
 test('replacing a photo keeps its place, stores the new file and deletes the old one', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
-    $image = storedImage($piece, position: 3);
+    $image = storedPhoto($piece, position: 3);
     $oldPath = $image->path;
 
     $this->post(route('art-pieces.images.replace', [$piece, $image]), ['image' => UploadedFile::fake()->image('new.png', 50, 60)])
@@ -114,7 +104,7 @@ test('replacing a photo keeps its place, stores the new file and deletes the old
 test('replacing rejects a file that isn\'t an accepted image', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
-    $image = storedImage($piece);
+    $image = storedPhoto($piece);
 
     $this->post(route('art-pieces.images.replace', [$piece, $image]), ['image' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')])
         ->assertSessionHasErrors('image');
@@ -126,7 +116,7 @@ test('replacing rejects a file that isn\'t an accepted image', function () {
 test('if saving a replaced photo fails, the new file is deleted and the old one kept', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
-    $image = storedImage($piece);
+    $image = storedPhoto($piece);
     ArtPieceImage::updating(fn () => throw new RuntimeException('database down'));
 
     $this->post(route('art-pieces.images.replace', [$piece, $image]), ['image' => UploadedFile::fake()->image('new.jpg')])
@@ -167,7 +157,7 @@ test('rotating right turns the photo clockwise into a new file and deletes the o
 test('rotating left turns the photo counterclockwise', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
-    $image = storedImage($piece, width: 400, height: 300);
+    $image = storedPhoto($piece, width: 400, height: 300);
 
     $this->post(route('art-pieces.images.rotate', [$piece, $image]), ['degrees' => -90])
         ->assertSessionHasNoErrors();
@@ -179,7 +169,7 @@ test('rotating left turns the photo counterclockwise', function () {
 test('only a quarter turn left or right is accepted', function (int|string|null $degrees) {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
-    $image = storedImage($piece);
+    $image = storedPhoto($piece);
 
     $this->post(route('art-pieces.images.rotate', [$piece, $image]), ['degrees' => $degrees])
         ->assertSessionHasErrors('degrees');
@@ -196,8 +186,8 @@ test('only a quarter turn left or right is accepted', function (int|string|null 
 test('removing a photo deletes its row and file and leaves the others', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
-    $keep = storedImage($piece, position: 0);
-    $remove = storedImage($piece, position: 1);
+    $keep = storedPhoto($piece, position: 0);
+    $remove = storedPhoto($piece, position: 1);
 
     $this->delete(route('art-pieces.images.destroy', [$piece, $remove]))
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Photo removed.']);
@@ -210,7 +200,7 @@ test('removing a photo deletes its row and file and leaves the others', function
 test('a photo can only be edited through its own piece', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
-    $otherImage = storedImage(ArtPiece::factory()->create());
+    $otherImage = storedPhoto(ArtPiece::factory()->create());
 
     $this->post(route('art-pieces.images.replace', [$piece, $otherImage]), ['image' => UploadedFile::fake()->image('a.jpg')])
         ->assertNotFound();

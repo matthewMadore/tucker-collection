@@ -22,20 +22,6 @@ function storedImageSize(string $path): array
     return [$size[0], $size[1]];
 }
 
-/**
- * A photo row whose original file exists, with no smaller copies yet (like
- * one uploaded before copies existed).
- */
-function photoWithoutSizes(ArtPiece $piece, int $width = 400, int $height = 300): ArtPieceImage
-{
-    $image = ArtPieceImage::factory()->for($piece)->create();
-    // Keep the fake file in a variable: its temp file is removed once it's unreferenced.
-    $file = UploadedFile::fake()->image('photo.jpg', $width, $height);
-    Storage::disk('public')->put($image->path, file_get_contents($file->getRealPath()));
-
-    return $image;
-}
-
 beforeEach(function () {
     Storage::fake('public');
 });
@@ -156,8 +142,8 @@ test('if making the copies fails, the upload fails and leaves no files', functio
 
 test('app:make-photo-sizes makes copies only for photos missing them', function () {
     $piece = ArtPiece::factory()->create();
-    $missing = photoWithoutSizes($piece, 1600, 1200);
-    $done = photoWithoutSizes($piece);
+    $missing = storedPhoto($piece, 0, 1600, 1200);
+    $done = storedPhoto($piece);
     app(ArtPieceImageFiles::class)->makeSizes($done->path);
     $doneThumbnail = ArtPieceImageFiles::sizedPath($done->path, 'thumbnail');
     Storage::disk('public')->put($doneThumbnail, 'already made');
@@ -187,7 +173,7 @@ test('app:make-photo-sizes reports a photo whose file is missing and fails', fun
 
 test('a card offers no choices until its copies are made, and falls back to one image', function () {
     $piece = ArtPiece::factory()->create(['status' => 'published']);
-    photoWithoutSizes($piece);
+    storedPhoto($piece);
 
     $this->get(route('home'))->assertInertia(fn ($page) => $page->where('artPieces.data.0.cover_srcset', ''));
 });

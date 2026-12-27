@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Models\ArtPiece;
+use App\Models\ArtPieceImage;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /*
@@ -73,4 +77,18 @@ function preloadHints(string $html): array
 
         return array_combine($pairs[1], array_map(html_entity_decode(...), $pairs[2]));
     }, $links[1]);
+}
+
+/**
+ * A photo row whose original file is really on the (faked) public disk,
+ * with no smaller copies yet (like one uploaded before copies existed).
+ */
+function storedPhoto(ArtPiece $piece, int $position = 0, int $width = 400, int $height = 300): ArtPieceImage
+{
+    $image = ArtPieceImage::factory()->for($piece)->create(['position' => $position]);
+    // Keep the fake file in a variable: its temp file is removed once it's unreferenced.
+    $file = UploadedFile::fake()->image('photo.jpg', $width, $height);
+    Storage::disk('public')->put($image->path, (string) file_get_contents($file->getRealPath()));
+
+    return $image;
 }

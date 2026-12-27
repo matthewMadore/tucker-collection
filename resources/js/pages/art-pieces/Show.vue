@@ -77,24 +77,22 @@ const statusForm = useForm({
 
 const editing = ref(false);
 
-const detailsForm = useForm({
-    name: props.artPiece.name,
-    price: priceInput(props.artPiece.price_cents),
-    description: props.artPiece.description,
-    series: props.artPiece.series ?? '',
-    is_scene: props.artPiece.is_scene,
-    characters: [...props.artPiece.characters],
-});
-
-function startEditing(): void {
-    detailsForm.defaults({
+/** The edit form's fields as the piece is now (after a save, the new values). */
+function currentDetails() {
+    return {
         name: props.artPiece.name,
         price: priceInput(props.artPiece.price_cents),
         description: props.artPiece.description,
         series: props.artPiece.series ?? '',
         is_scene: props.artPiece.is_scene,
         characters: [...props.artPiece.characters],
-    });
+    };
+}
+
+const detailsForm = useForm(currentDetails());
+
+function startEditing(): void {
+    detailsForm.defaults(currentDetails());
     detailsForm.reset();
     detailsForm.clearErrors();
     editing.value = true;

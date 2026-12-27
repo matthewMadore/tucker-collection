@@ -154,8 +154,7 @@ final class StripeWebhookHandler
             return;
         }
 
-        $intentId = self::intentId($charge->payment_intent);
-        $order = $intentId === null ? null : $this->lockOrderFor($eventId, $intentId);
+        $order = $this->lockOrderForIntent($eventId, $charge->payment_intent);
 
         if ($order === null || ! $order->status->canTransitionTo(OrderStatus::Refunded)) {
             return;
@@ -171,8 +170,7 @@ final class StripeWebhookHandler
      */
     private function disputeCreated(string $eventId, Dispute $dispute): void
     {
-        $intentId = self::intentId($dispute->payment_intent);
-        $order = $intentId === null ? null : $this->lockOrderFor($eventId, $intentId);
+        $order = $this->lockOrderForIntent($eventId, $dispute->payment_intent);
 
         if ($order === null) {
             return;
@@ -197,8 +195,7 @@ final class StripeWebhookHandler
      */
     private function disputeClosed(string $eventId, Dispute $dispute): void
     {
-        $intentId = self::intentId($dispute->payment_intent);
-        $order = $intentId === null ? null : $this->lockOrderFor($eventId, $intentId);
+        $order = $this->lockOrderForIntent($eventId, $dispute->payment_intent);
 
         if ($order === null || $order->payment?->status !== PaymentStatus::Disputed) {
             return;
@@ -243,6 +240,17 @@ final class StripeWebhookHandler
         }
 
         return $payment;
+    }
+
+    /**
+     * The locked order a charge or dispute's payment belongs to, or null if
+     * it has no payment intent or none of ours.
+     */
+    private function lockOrderForIntent(string $eventId, PaymentIntent|string|null $intent): ?Order
+    {
+        $intentId = self::intentId($intent);
+
+        return $intentId === null ? null : $this->lockOrderFor($eventId, $intentId);
     }
 
     /**
