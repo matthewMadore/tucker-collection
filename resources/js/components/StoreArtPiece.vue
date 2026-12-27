@@ -3,8 +3,6 @@ import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { store } from '@/actions/App/Http/Controllers/ArtPieceController';
 import InputError from '@/components/InputError.vue';
-import SuggestInput from '@/components/SuggestInput.vue';
-import NamesInput from '@/components/NamesInput.vue';
 import {
     Dialog,
     DialogContent,
@@ -15,12 +13,9 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { listError } from '@/lib/utils';
 import type { ImageUploadLimits } from '@/types';
-import { Textarea } from '@/components/ui/textarea';
+import ArtPieceDetailsFields from '@/components/ArtPieceDetailsFields.vue';
 
 const props = defineProps<{
     /**
@@ -282,78 +277,12 @@ function handleSubmit() {
             </DialogHeader>
 
             <form class="grid gap-4" @submit.prevent="handleSubmit">
-                <div class="grid gap-2">
-                    <Label for="name">Name</Label>
-                    <Input id="name" type="text" v-model="form.name" />
-                    <InputError :message="form.errors.name" />
-                </div>
-
-                <div class="grid gap-2">
-                    <Label for="price">Price</Label>
-                    <Input
-                        id="price"
-                        type="text"
-                        inputmode="decimal"
-                        placeholder="0.00"
-                        v-model="form.price"
-                    />
-                    <InputError :message="form.errors.price" />
-                </div>
-
-                <div class="grid gap-2">
-                    <Label for="series">Series</Label>
-                    <SuggestInput
-                        id="series"
-                        v-model="form.series"
-                        :suggestions="seriesNames"
-                        placeholder="e.g. The Simpsons (or a new one)"
-                    />
-                    <InputError :message="form.errors.series" />
-                </div>
-
-                <!-- The whole row is the tap target (phones). -->
-                <Label
-                    for="is_scene"
-                    class="flex cursor-pointer items-start gap-3 rounded-md border p-3 font-normal"
-                >
-                    <Checkbox
-                        id="is_scene"
-                        v-model="form.is_scene"
-                        class="mt-0.5"
-                        data-test="is-scene"
-                    />
-                    <span class="grid gap-0.5">
-                        <span class="font-medium">This is a scene</span>
-                        <span class="text-muted-foreground text-sm"
-                            >Several drawings from one scene, as one listing.
-                            Shows a "Scene" label and the Scenes filter.</span
-                        >
-                    </span>
-                </Label>
-
-                <div class="grid gap-2">
-                    <Label for="characters">Characters</Label>
-                    <NamesInput
-                        id="characters"
-                        v-model="form.characters"
-                        :suggestions="characterNames"
-                        placeholder="e.g. Sideshow Bob, then Enter"
-                    />
-                    <InputError
-                        :message="listError(form.errors, 'characters')"
-                    />
-                </div>
-
-                <div class="grid gap-2">
-                    <Label for="description">Description</Label>
-                    <Textarea
-                        id="description"
-                        v-model="form.description"
-                        rows="3"
-                        class="md:text-sm"
-                    />
-                    <InputError :message="form.errors.description" />
-                </div>
+                <ArtPieceDetailsFields
+                    :form="form"
+                    :series-names="seriesNames"
+                    :character-names="characterNames"
+                    :description-rows="3"
+                />
 
                 <div class="grid gap-2">
                     <Label for="images">Images</Label>
