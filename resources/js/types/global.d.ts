@@ -1,20 +1,17 @@
+import type { createHeadManager, Page, Router } from '@inertiajs/core';
 import type { Auth } from '@/types/auth';
+import type { FlashToast } from '@/types/ui';
 
-// Extend ImportMeta interface for Vite...
-declare module 'vite/client' {
+// The app's own Vite variables (set in .env).
+declare global {
     interface ImportMetaEnv {
-        readonly VITE_APP_NAME: string;
-        [key: string]: string | boolean | undefined;
-    }
-
-    interface ImportMeta {
-        readonly env: ImportMetaEnv;
-        readonly glob: <T>(pattern: string) => Record<string, () => Promise<T>>;
+        readonly VITE_APP_NAME?: string;
     }
 }
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
+        /** Shared with every page by HandleInertiaRequests::share(). */
         sharedPageProps: {
             name: string;
             /** Off: gallery only (no Buy button, no Sales menu). */
@@ -22,14 +19,17 @@ declare module '@inertiajs/core' {
             /** Show the "Site under construction" banner. */
             underConstruction: boolean;
             auth: Auth;
-            [key: string]: unknown;
+        };
+        /** Flashed by Inertia::flash() for one response. */
+        flashDataType: {
+            toast?: FlashToast;
         };
     }
 }
 
 declare module 'vue' {
     interface ComponentCustomProperties {
-        $inertia: typeof Router;
+        $inertia: Router;
         $page: Page;
         $headManager: ReturnType<typeof createHeadManager>;
     }

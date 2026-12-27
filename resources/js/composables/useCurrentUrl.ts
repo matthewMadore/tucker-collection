@@ -15,11 +15,11 @@ export type UseCurrentUrlReturn = {
         urlToCheck: NonNullable<InertiaLinkProps['href']>,
         currentUrl?: string,
     ) => boolean;
-    whenCurrentUrl: <T, F = null>(
+    whenCurrentUrl: <Current, Other = null>(
         urlToCheck: NonNullable<InertiaLinkProps['href']>,
-        ifTrue: T,
-        ifFalse?: F,
-    ) => T | F;
+        ifTrue: Current,
+        ifFalse?: Other,
+    ) => Current | Other | null;
 };
 
 const page = usePage();
@@ -65,12 +65,13 @@ export function useCurrentUrl(): UseCurrentUrlReturn {
         return isCurrentUrl(urlToCheck, currentUrl, true);
     }
 
-    function whenCurrentUrl(
+    /** ifTrue on the current page, otherwise ifFalse (null by default). */
+    function whenCurrentUrl<Current, Other = null>(
         urlToCheck: NonNullable<InertiaLinkProps['href']>,
-        ifTrue: any,
-        ifFalse: any = null,
-    ) {
-        return isCurrentUrl(urlToCheck) ? ifTrue : ifFalse;
+        ifTrue: Current,
+        ifFalse?: Other,
+    ): Current | Other | null {
+        return isCurrentUrl(urlToCheck) ? ifTrue : (ifFalse ?? null);
     }
 
     return {

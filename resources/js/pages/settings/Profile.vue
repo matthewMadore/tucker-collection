@@ -23,6 +23,12 @@ defineOptions({
     },
 });
 
+defineProps<{
+    mustVerifyEmail: boolean;
+    /** 'verification-link-sent' after resending the email. */
+    status: string | null;
+}>();
+
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 </script>
@@ -39,7 +45,9 @@ const user = computed(() => page.props.auth.user);
             description="Update your name and email address"
         />
 
+        <!-- Settings pages are for logged-in admins only. -->
         <Form
+            v-if="user"
             v-bind="ProfileController.update.form()"
             class="space-y-6"
             v-slot="{ errors, processing }"
@@ -73,7 +81,7 @@ const user = computed(() => page.props.auth.user);
                 <InputError class="mt-2" :message="errors.email" />
             </div>
 
-            <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">
+            <div v-if="mustVerifyEmail && !user.email_verified_at">
                 <p class="text-muted-foreground -mt-4 text-sm">
                     Your email address is unverified.
                     <Link
@@ -86,7 +94,7 @@ const user = computed(() => page.props.auth.user);
                 </p>
 
                 <div
-                    v-if="page.props.status === 'verification-link-sent'"
+                    v-if="status === 'verification-link-sent'"
                     class="mt-2 text-sm font-medium text-green-600"
                 >
                     A new verification link has been sent to your email address.

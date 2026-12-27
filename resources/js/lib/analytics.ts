@@ -6,7 +6,6 @@
  * Logged-in admins aren't tracked, so Gina's own browsing doesn't count.
  */
 import { router } from '@inertiajs/vue3';
-import type { Page } from '@inertiajs/core';
 import { store } from '@/actions/App/Http/Controllers/AnalyticsEventController';
 
 export type BrowserEventType =
@@ -95,15 +94,28 @@ export function track(type: BrowserEventType, fields: EventFields = {}): void {
  * Record a page view for every public page (the gallery/ pages), on the
  * first load and on every Inertia navigation after it.
  */
+/**
+ * The piece's id on its public page: gallery/Show's artPiece prop, which
+ * the shared props' type doesn't know about, so it's checked here.
+ */
+function shownPieceId(props: object): number | null {
+    if (
+        !('artPiece' in props) ||
+        typeof props.artPiece !== 'object' ||
+        props.artPiece === null
+    ) {
+        return null;
+    }
+
+    const piece = props.artPiece;
+
+    return 'id' in piece && typeof piece.id === 'number' ? piece.id : null;
+}
+
 export function initializeAnalytics(): void {
     router.on('navigate', (event) => {
-        const page = (event as CustomEvent<{ page: Page }>).detail.page;
-        const props = page.props as {
-            auth?: { user?: unknown };
-            artPiece?: { id: number };
-        };
-
-        trackingEnabled = !props.auth?.user;
+        const page = event.detail.page;
+        trackingEnabled = page.props.auth.user === null;
 
         if (!page.component.startsWith('gallery/')) {
             return;
@@ -111,8 +123,10 @@ export function initializeAnalytics(): void {
 
         const fields: EventFields = {};
 
-        if (page.component === 'gallery/Show' && props.artPiece) {
-            fields.art_piece_id = props.artPiece.id;
+        const pieceId = shownPieceId(page.props);
+
+        if (page.component === 'gallery/Show' && pieceId !== null) {
+            fields.art_piece_id = pieceId;
         }
 
         if (!referrerSent && document.referrer) {

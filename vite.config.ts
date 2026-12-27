@@ -58,6 +58,16 @@ export default defineConfig({
             denyWarnings: true,
             typeAware: true,
         },
+        // No \`any\`, written or flowing in from untyped code: use real types
+        // (or \`unknown\` plus a check) instead.
+        rules: {
+            'typescript/no-explicit-any': 'error',
+            'typescript/no-unsafe-argument': 'error',
+            'typescript/no-unsafe-assignment': 'error',
+            'typescript/no-unsafe-call': 'error',
+            'typescript/no-unsafe-member-access': 'error',
+            'typescript/no-unsafe-return': 'error',
+        },
     },
     fmt: {
         printWidth: 80,
