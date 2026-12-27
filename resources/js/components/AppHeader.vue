@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
-    Folder,
+    Code,
     History,
     Images,
     LayoutGrid,
@@ -41,6 +41,7 @@ import {
 } from '@/components/ui/tooltip';
 import UserMenuContent from '@/components/UserMenuContent.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
+import { SOURCE_CODE_URL } from '@/lib/links';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
 import { index as activity } from '@/actions/App/Http/Controllers/AuditEntryController';
@@ -98,9 +99,9 @@ const mainNavItems: NavItem[] = [
 
 const rightNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/matthewMadore/tucker-collection',
-        icon: Folder,
+        title: 'Source code',
+        href: SOURCE_CODE_URL,
+        icon: Code,
     },
 ];
 </script>

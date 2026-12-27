@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { Code } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import { Button } from '@/components/ui/button';
+import { SOURCE_CODE_URL } from '@/lib/links';
 import { about, contact, dashboard, home, login, stats } from '@/routes';
 </script>
 
@@ -10,7 +12,7 @@ import { about, contact, dashboard, home, login, stats } from '@/routes';
     <div class="always-light bg-paper flex min-h-svh flex-col">
         <header class="border-sidebar-border/80 border-b">
             <div
-                class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4"
+                class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-2.5 min-[360px]:px-4 sm:gap-4"
             >
                 <!-- On phones only the logo shows (the name stays for screen readers). -->
                 <Link
@@ -21,7 +23,7 @@ import { about, contact, dashboard, home, login, stats } from '@/routes';
                 </Link>
                 <!-- Narrower buttons on phones, so all of them fit. -->
                 <nav
-                    class="flex items-center sm:gap-1 [&>*]:px-1 min-[360px]:[&>*]:px-1.5 sm:[&>*]:px-3"
+                    class="flex items-center sm:gap-1 [&>*]:px-0.5 min-[360px]:[&>*]:px-1.5 sm:[&>*]:px-3"
                     aria-label="Site"
                 >
                     <Button as-child variant="ghost" size="sm">
@@ -72,6 +74,23 @@ import { about, contact, dashboard, home, login, stats } from '@/routes';
                         >
                             Stats
                         </Link>
+                    </Button>
+                    <!--
+                        The site's source code, in a new tab. On phones just
+                        the </> icon (the word stays for screen readers), so
+                        the header still fits.
+                    -->
+                    <Button as-child variant="ghost" size="sm">
+                        <a
+                            :href="SOURCE_CODE_URL"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Source code on GitHub"
+                            data-test="source-code-link"
+                        >
+                            <Code class="size-4 sm:hidden" aria-hidden="true" />
+                            <span class="max-sm:sr-only">Code</span>
+                        </a>
                     </Button>
                     <Button
                         v-if="$page.props.auth.user"
