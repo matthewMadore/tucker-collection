@@ -10,6 +10,7 @@ use App\Gateways\StripePaymentGateway;
 use App\Gateways\UpsShippingRateProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -72,6 +73,13 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // Outside production, Eloquent mistakes throw instead of passing
+        // silently: lazy loading in a loop (an N+1 query), an attribute
+        // dropped by create()/fill() because it isn't fillable or is
+        // misspelled, and reading a column the query didn't select. In
+        // production they'd only be logged noise, so they're off there.
+        Model::shouldBeStrict(! app()->isProduction());
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
