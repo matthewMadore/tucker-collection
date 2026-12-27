@@ -21,6 +21,7 @@ erDiagram
         text description "NOT NULL, default ''"
         bigint series_id FK "nullable, ON DELETE SET NULL"
         int gallery_position UK "nullable, CHECK > 0, the admin's rank"
+        boolean is_scene "default false"
         bigint price_cents "NOT NULL, CHECK > 0"
         char currency "default USD"
         varchar status "default 'draft', CHECK in (draft, published, held, sold)"

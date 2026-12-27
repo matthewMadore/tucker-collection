@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
  * @property ArtPieceStatus $status
  * @property ?int $series_id
  * @property ?int $gallery_position
+ * @property bool $is_scene
  * @property ?CarbonImmutable $held_until
  */
 final class ArtPiece extends Model
@@ -31,7 +32,7 @@ final class ArtPiece extends Model
 
     private const int SLUG_LENGTH = 80;
 
-    protected $fillable = ['name', 'description', 'series_id', 'price_cents', 'currency', 'status', 'held_until'];
+    protected $fillable = ['name', 'description', 'series_id', 'is_scene', 'price_cents', 'currency', 'status', 'held_until'];
 
     /**
      * @return array<string, string>
@@ -40,6 +41,7 @@ final class ArtPiece extends Model
     {
         return [
             'status' => ArtPieceStatus::class,
+            'is_scene' => 'boolean',
             'held_until' => 'datetime',
         ];
     }
@@ -120,6 +122,17 @@ final class ArtPiece extends Model
     }
 
     /**
+     * Scene pieces (a set of drawings from one scene, as one listing).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function scenes(Builder $query): void
+    {
+        $query->where('is_scene', true);
+    }
+
+    /**
      * Pieces in the main gallery: for sale, or held while someone checks
      * out. Sold pieces have their own Sold filter instead.
      *
@@ -134,12 +147,17 @@ final class ArtPiece extends Model
     /**
      * The name as it reads in the piece's public URL: lowercase words joined
      * by hyphens ("extended-scene-sideshow-bob-the-simpsons"), cut at a
-     * whole word after 80 characters. Empty for a name with no letters or
+     * whole word after 80 characters. A scene starts with "scene-" unless
+     * its name already says scene. Empty for a name with no letters or
      * digits.
      */
     public function slug(): string
     {
         $slug = Str::slug($this->name);
+
+        if ($this->is_scene && ! in_array('scene', explode('-', $slug), true)) {
+            $slug = $slug === '' ? 'scene' : "scene-{$slug}";
+        }
 
         if (strlen($slug) <= self::SLUG_LENGTH) {
             return $slug;

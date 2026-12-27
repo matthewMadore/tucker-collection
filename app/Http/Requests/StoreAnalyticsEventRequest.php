@@ -51,6 +51,7 @@ final class StoreAnalyticsEventRequest extends FormRequest
                 Rule::in([
                     'all',
                     'sold',
+                    'scenes',
                     ...Series::all(['slug'])->map(fn (Series $series): string => $series->slug)->all(),
                     ...Character::all(['slug'])->map(fn (Character $character): string => "character:{$character->slug}")->all(),
                 ]),

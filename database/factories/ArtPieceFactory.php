@@ -24,6 +24,7 @@ final class ArtPieceFactory extends Factory
             'description' => fake()->sentence(),
             'price_cents' => fake()->numberBetween(1000, 100000),
             'status' => 'draft',
+            'is_scene' => false,
         ];
     }
 }

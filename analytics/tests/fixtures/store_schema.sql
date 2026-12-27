@@ -19,7 +19,8 @@ create table art_pieces (
     price_cents integer not null,
     status text not null default 'draft',
     series_id bigint references series on delete set null,
-    gallery_position integer
+    gallery_position integer,
+    is_scene boolean not null default false
 );
 
 create table characters (

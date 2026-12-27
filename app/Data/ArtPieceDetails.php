@@ -18,6 +18,7 @@ final readonly class ArtPieceDetails
         public string $name,
         public string $description,
         public ?string $seriesName,
+        public bool $isScene,
         public int $priceCents,
         public array $characterNames,
     ) {}

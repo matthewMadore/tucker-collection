@@ -12,6 +12,7 @@ def test_uses_per_filter_with_readable_labels(conn: Connection) -> None:
     for value in (
         "all",
         "sold",
+        "scenes",
         "the-simpsons",
         "the-simpsons",
         "gone-series",
@@ -27,6 +28,7 @@ def test_uses_per_filter_with_readable_labels(conn: Connection) -> None:
     assert {row["label"]: row["uses"] for row in rows} == {
         "All": 1,
         "Sold": 1,
+        "Scenes": 1,
         "The Simpsons": 2,
         "gone-series": 1,
         "SpongeBob SquarePants": 1,

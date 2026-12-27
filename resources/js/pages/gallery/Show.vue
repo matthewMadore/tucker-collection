@@ -14,6 +14,7 @@ defineProps<{
         price_cents: number;
         status: string;
         status_label: string;
+        is_scene: boolean;
         images: {
             id: number;
             url: string;
@@ -75,9 +76,14 @@ function rememberPhoto(index: number): void {
             <section class="grid content-start gap-3" aria-label="Details">
                 <div class="flex items-start justify-between gap-2">
                     <h1 class="text-xl font-semibold">{{ artPiece.name }}</h1>
-                    <Badge v-if="artPiece.status !== 'published'">
-                        {{ artPiece.status_label }}
-                    </Badge>
+                    <div class="flex shrink-0 gap-1">
+                        <Badge v-if="artPiece.is_scene" variant="secondary"
+                            >Scene</Badge
+                        >
+                        <Badge v-if="artPiece.status !== 'published'">
+                            {{ artPiece.status_label }}
+                        </Badge>
+                    </div>
                 </div>
                 <p class="text-lg">
                     ${{ (artPiece.price_cents / 100).toFixed(2) }}

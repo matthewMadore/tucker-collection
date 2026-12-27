@@ -15,6 +15,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { listError } from '@/lib/utils';
@@ -66,6 +67,7 @@ const form = useForm({
     price: '',
     description: '',
     series: '',
+    is_scene: false,
     characters: [] as string[],
     images: [] as File[],
     /**
@@ -307,6 +309,26 @@ function handleSubmit() {
                     />
                     <InputError :message="form.errors.series" />
                 </div>
+
+                <!-- The whole row is the tap target (phones). -->
+                <Label
+                    for="is_scene"
+                    class="flex cursor-pointer items-start gap-3 rounded-md border p-3 font-normal"
+                >
+                    <Checkbox
+                        id="is_scene"
+                        v-model="form.is_scene"
+                        class="mt-0.5"
+                        data-test="is-scene"
+                    />
+                    <span class="grid gap-0.5">
+                        <span class="font-medium">This is a scene</span>
+                        <span class="text-muted-foreground text-sm"
+                            >Several drawings from one scene, as one listing.
+                            Shows a "Scene" label and the Scenes filter.</span
+                        >
+                    </span>
+                </Label>
 
                 <div class="grid gap-2">
                     <Label for="characters">Characters</Label>

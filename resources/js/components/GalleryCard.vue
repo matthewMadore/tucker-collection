@@ -7,6 +7,7 @@
  */
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { Badge } from '@/components/ui/badge';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 
 const props = defineProps<{
@@ -15,6 +16,8 @@ const props = defineProps<{
         name: string;
         /** The piece\'s public page, /art/10/its-name. */
         url: string;
+        /** A set of drawings from one scene: shows a "Scene" tag. */
+        is_scene: boolean;
         price_cents: number;
         status: string;
         status_label: string;
@@ -51,6 +54,14 @@ const priceLine = computed(() => {
                 class="size-full object-cover"
             />
             <PlaceholderPattern v-else />
+            <Badge
+                v-if="piece.is_scene"
+                variant="secondary"
+                class="absolute top-2 left-2 bg-white/90"
+                data-test="scene-tag"
+            >
+                Scene
+            </Badge>
         </div>
         <div class="p-3">
             <p class="font-medium">{{ piece.name }}</p>

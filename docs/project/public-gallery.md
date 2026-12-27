@@ -137,6 +137,13 @@ accounts are created from the command line.
   reveals its name. `?photo=3` opens the page on the third photo, and
   the address bar follows the photo shown (without adding Back-button
   steps), so a copied link opens on the same drawing.
+- **Scenes:** a piece can be marked **This is a scene** in the add and
+  edit forms (a set of drawings from one scene, as one listing, with the
+  drawings as its photos). A scene shows a **Scene** tag on its card and
+  page, its URL says scene (`/art/10/scene-...`, unless its name already
+  does), and the Filter menu offers **Scenes** (`?show=scenes`) once a
+  gallery piece is one. It's only a label and a filter: pieces aren't
+  grouped together.
 - **No scenes:** an earlier version grouped pieces into scenes
   (storyboards) shown together; it was removed because entering each
   drawing of a scene as its own piece was too much work. Pieces stand

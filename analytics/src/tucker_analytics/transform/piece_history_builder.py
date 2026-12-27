@@ -7,8 +7,9 @@ from tucker_analytics.types import Connection
 
 CURRENT_PIECES = """
     select id as piece_id, name, series_id, price_cents, status, gallery_position,
+           is_scene,
            md5(json_build_array(
-               name, series_id, price_cents, status, gallery_position)::text)
+               name, series_id, price_cents, status, gallery_position, is_scene)::text)
                as row_hash
     from public.art_pieces"""
 """The store's pieces now, with a hash of the tracked columns."""
@@ -25,7 +26,7 @@ class PieceHistoryBuilder:
 
     Each run compares the store's pieces with their current versions,
     by a hash of the tracked columns (name, series, price, status,
-    gallery rank):
+    gallery rank, scene):
 
     - changed: the current version is closed (valid_to = now) and a new
       one opened (valid_from = now);
@@ -62,7 +63,7 @@ class PieceHistoryBuilder:
         opened = self._conn.execute(
             f"""insert into analytics.dim_piece (
                     piece_id, name, series_id, price_cents, status, gallery_position,
-                    row_hash,
+                    is_scene, row_hash,
                     valid_from, valid_to, is_current)
                 select current.*,
                        case when exists (

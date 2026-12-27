@@ -34,14 +34,16 @@ final class GalleryController extends Controller
     public function index(Request $request): Response
     {
         // ?series=the-simpsons shows one series, ?character=sideshow-bob the
-        // pieces a character is in, ?show=sold only sold pieces; anything
-        // else (or nothing) shows everything for sale.
+        // pieces a character is in, ?show=scenes only scenes, ?show=sold only
+        // sold pieces; anything else (or nothing) shows everything for sale.
         $selected = Series::where('slug', (string) $request->query('series', ''))->first();
         $character = Character::where('slug', (string) $request->query('character', ''))->first();
         $soldOnly = $request->query('show') === 'sold';
+        $scenesOnly = $request->query('show') === 'scenes';
         $sort = GallerySort::tryFrom((string) $request->query('sort')) ?? GallerySort::Featured;
 
         $artPieces = ($soldOnly ? ArtPiece::where('status', ArtPieceStatus::Sold) : ArtPiece::inGallery())
+            ->when($scenesOnly, fn (Builder $query) => $query->scenes())
             ->when($selected !== null, fn (Builder $query) => $query->where('series_id', $selected?->id))
             ->when($character !== null, fn (Builder $query) => $query->whereRelation('characters', 'characters.id', $character?->id))
             ->with(['images' => fn (Relation $query) => $query->orderBy('position')])
@@ -59,6 +61,7 @@ final class GalleryController extends Controller
                 'price_cents' => $artPiece->price_cents,
                 'status' => $artPiece->status->value,
                 'status_label' => $artPiece->status->label(),
+                'is_scene' => $artPiece->is_scene,
                 'cover_image_url' => $artPiece->images->first()?->thumbnail_url,
                 // Shown as a little stack of cards when there's more than one.
                 'image_count' => $artPiece->images->count(),
@@ -88,8 +91,11 @@ final class GalleryController extends Controller
                 ->all(),
             'selectedCharacter' => $character?->slug,
             'soldOnly' => $soldOnly,
-            // The Sold filter shows only once something has sold.
+            'scenesOnly' => $scenesOnly,
+            // The Sold filter shows only once something has sold, and Scenes
+            // once a gallery piece is a scene.
             'hasSold' => fn () => ArtPiece::where('status', ArtPieceStatus::Sold)->exists(),
+            'hasScenes' => fn () => ArtPiece::inGallery()->scenes()->exists(),
             'sort' => $sort->value,
             'sortOptions' => GallerySort::options(),
         ]);
@@ -121,6 +127,7 @@ final class GalleryController extends Controller
                 'price_cents' => $artPiece->price_cents,
                 'status' => $artPiece->status->value,
                 'status_label' => $artPiece->status->label(),
+                'is_scene' => $artPiece->is_scene,
                 'images' => $artPiece->images->map(fn (ArtPieceImage $image) => $image->toDisplayArray())->all(),
                 // Each links to the gallery filtered to that character.
                 'characters' => $artPiece->characters

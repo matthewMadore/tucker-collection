@@ -21,6 +21,7 @@ class FilterMart(Mart):
                    case facts.filter
                        when 'all' then 'All'
                        when 'sold' then 'Sold'
+                       when 'scenes' then 'Scenes'
                        else coalesce(series.name, person.name, facts.filter) end as label,
                    count(*) as uses
             from ({FACTS_IN_WINDOW}) as facts

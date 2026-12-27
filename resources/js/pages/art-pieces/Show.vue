@@ -13,6 +13,7 @@ import InputError from '@/components/InputError.vue';
 import SuggestInput from '@/components/SuggestInput.vue';
 import NamesInput from '@/components/NamesInput.vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogClose,
@@ -37,6 +38,7 @@ const props = defineProps<{
         description: string;
         /** The series name, or null. */
         series: string | null;
+        is_scene: boolean;
         /** Who appears in it, alphabetically. */
         characters: string[];
         price_cents: number;
@@ -82,6 +84,7 @@ const detailsForm = useForm({
     price: (props.artPiece.price_cents / 100).toFixed(2),
     description: props.artPiece.description,
     series: props.artPiece.series ?? '',
+    is_scene: props.artPiece.is_scene,
     characters: [...props.artPiece.characters],
 });
 
@@ -91,6 +94,7 @@ function startEditing(): void {
         price: (props.artPiece.price_cents / 100).toFixed(2),
         description: props.artPiece.description,
         series: props.artPiece.series ?? '',
+        is_scene: props.artPiece.is_scene,
         characters: [...props.artPiece.characters],
     });
     detailsForm.reset();
@@ -180,6 +184,26 @@ function changeStatus(status: string): void {
                     <InputError :message="detailsForm.errors.series" />
                 </div>
 
+                <!-- The whole row is the tap target (phones). -->
+                <Label
+                    for="is_scene"
+                    class="flex cursor-pointer items-start gap-3 rounded-md border p-3 font-normal"
+                >
+                    <Checkbox
+                        id="is_scene"
+                        v-model="detailsForm.is_scene"
+                        class="mt-0.5"
+                        data-test="is-scene"
+                    />
+                    <span class="grid gap-0.5">
+                        <span class="font-medium">This is a scene</span>
+                        <span class="text-muted-foreground text-sm"
+                            >Several drawings from one scene, as one listing.
+                            Shows a "Scene" label and the Scenes filter.</span
+                        >
+                    </span>
+                </Label>
+
                 <div class="grid gap-2">
                     <Label for="characters">Characters</Label>
                     <NamesInput
@@ -222,6 +246,7 @@ function changeStatus(status: string): void {
                 <h1 class="text-xl font-semibold">{{ artPiece.name }}</h1>
                 <p class="text-muted-foreground text-sm">
                     {{ artPiece.series ?? 'No series' }}
+                    <template v-if="artPiece.is_scene"> · Scene</template>
                 </p>
                 <p class="text-muted-foreground text-sm">
                     {{

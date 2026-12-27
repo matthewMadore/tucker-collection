@@ -75,6 +75,9 @@ def test_every_tracked_column_counts_as_a_change(conn: Connection) -> None:
     conn.execute("update public.art_pieces set gallery_position = 2 where id = %s", (piece,))
     assert builder.build(LATER + timedelta(hours=2)).opened == 1
 
+    conn.execute("update public.art_pieces set is_scene = true where id = %s", (piece,))
+    assert builder.build(LATER + timedelta(hours=3)).opened == 1
+
 
 def test_a_piece_deleted_in_the_store_is_closed_but_kept(conn: Connection) -> None:
     piece = insert_piece(conn)

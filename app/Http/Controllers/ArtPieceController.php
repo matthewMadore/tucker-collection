@@ -60,6 +60,7 @@ final class ArtPieceController extends Controller
                 'name' => $artPiece->name,
                 'description' => $artPiece->description,
                 'series' => $artPiece->series?->name,
+                'is_scene' => $artPiece->is_scene,
                 'characters' => $artPiece->characters->pluck('name')->all(),
                 'price_cents' => $artPiece->price_cents,
                 'status' => $artPiece->status->value,
@@ -121,6 +122,7 @@ final class ArtPieceController extends Controller
                 'name' => $details->name,
                 'description' => $details->description,
                 'series_id' => $this->seriesId($details),
+                'is_scene' => $details->isScene,
                 'price_cents' => $details->priceCents,
             ]);
             $artPiece->syncCharacterNames($details->characterNames);
@@ -181,6 +183,7 @@ final class ArtPieceController extends Controller
                     'name' => $details->name,
                     'description' => $details->description,
                     'series_id' => $this->seriesId($details),
+                    'is_scene' => $details->isScene,
                     'price_cents' => $details->priceCents,
                 ]);
                 $artPiece->syncCharacterNames($details->characterNames);
@@ -228,6 +231,7 @@ final class ArtPieceController extends Controller
             'name' => $artPiece->name,
             'price' => '$'.number_format($artPiece->price_cents / 100, 2),
             'series' => $artPiece->series?->name,
+            'scene' => $artPiece->is_scene ? 'Yes' : null,
             'characters' => $artPiece->characters->isEmpty()
                 ? null
                 : $artPiece->characters->map(fn (Character $character): string => $character->name)->join(', '),

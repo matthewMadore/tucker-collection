@@ -20,6 +20,7 @@ type GalleryPiece = {
     id: number;
     name: string;
     url: string;
+    is_scene: boolean;
     price_cents: number;
     status: string;
     status_label: string;
@@ -43,6 +44,10 @@ const props = defineProps<{
     soldOnly: boolean;
     /** Whether anything has sold, to offer the Sold filter. */
     hasSold: boolean;
+    /** Whether only scene pieces are shown. */
+    scenesOnly: boolean;
+    /** Whether any gallery piece is a scene, to offer the Scenes filter. */
+    hasScenes: boolean;
     /** The order: "featured" (the usual) or "most-viewed". */
     sort: string;
     sortOptions: { value: string; label: string }[];
@@ -57,6 +62,10 @@ const sortQuery = computed(() =>
 const filterQuery = computed(() => {
     if (props.soldOnly) {
         return { show: 'sold' };
+    }
+
+    if (props.scenesOnly) {
+        return { show: 'scenes' };
     }
 
     if (props.selectedSeries !== null) {
@@ -93,6 +102,10 @@ const currentSortLabel = computed(() => {
 });
 
 const filterLabel = computed(() => {
+    if (props.scenesOnly) {
+        return 'Scenes';
+    }
+
     if (props.soldOnly) {
         return 'Sold';
     }
@@ -112,7 +125,8 @@ const showingAll = computed(
     () =>
         props.selectedSeries === null &&
         props.selectedCharacter === null &&
-        !props.soldOnly,
+        !props.soldOnly &&
+        !props.scenesOnly,
 );
 </script>
 
@@ -271,7 +285,22 @@ const showingAll = computed(
                             {{ filter.label }}
                         </Link>
                     </DropdownMenuItem>
-                    <DropdownMenuSeparator v-if="hasSold" />
+                    <DropdownMenuSeparator v-if="hasScenes || hasSold" />
+                    <DropdownMenuItem v-if="hasScenes" as-child>
+                        <Link
+                            :href="
+                                home({
+                                    query: { show: 'scenes', ...sortQuery },
+                                })
+                            "
+                            class="w-full cursor-pointer"
+                            @click="track('filter_used', { filter: 'scenes' })"
+                            :aria-current="scenesOnly ? 'page' : undefined"
+                            :class="{ 'font-semibold': scenesOnly }"
+                        >
+                            Scenes
+                        </Link>
+                    </DropdownMenuItem>
                     <DropdownMenuItem v-if="hasSold" as-child>
                         <Link
                             :href="
