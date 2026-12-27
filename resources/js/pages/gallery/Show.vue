@@ -28,7 +28,6 @@ defineProps<{
     };
     /** ?photo=3 opens on the third photo (index 2). */
     initialPhotoIndex: number;
-    stripeKey: string | null;
     holdMinutes: number;
 }>();
 
@@ -125,7 +124,7 @@ function rememberPhoto(index: number): void {
                         :key="artPiece.id"
                         :art-piece-id="artPiece.id"
                         :price-cents="artPiece.price_cents"
-                        :stripe-key="stripeKey"
+                        :stripe-key="$page.props.stripeKey"
                         :hold-minutes="holdMinutes"
                     />
                 </template>

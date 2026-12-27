@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { Code, LayoutGrid } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import ChatWidget from '@/components/ChatWidget.vue';
 import { Button } from '@/components/ui/button';
 import { SOURCE_CODE_URL } from '@/lib/links';
+import { loadStripeWhenIdle } from '@/lib/stripe';
+import { onMounted } from 'vue';
 import { about, contact, dashboard, home, login, stats } from '@/routes';
+
+// Stripe's fraud signals cover the whole visit, so its script loads on
+// every public page, after the page itself (only when selling is on).
+onMounted(() => loadStripeWhenIdle(usePage().props.stripeKey));
 </script>
 
 <template>

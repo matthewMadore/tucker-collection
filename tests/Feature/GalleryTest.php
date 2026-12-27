@@ -107,14 +107,23 @@ test('a draft piece is not found on the public site', function () {
     $this->get($draft->publicUrl())->assertNotFound();
 });
 
-test('the piece page gives the card form the Stripe publishable key, and only that key', function () {
-    config(['services.stripe.key' => 'pk_test_123', 'services.stripe.secret' => 'sk_test_secret']);
+test('while selling is on, every page gets the Stripe publishable key, and only that key', function () {
+    config(['shop.enabled' => true, 'services.stripe.key' => 'pk_test_123', 'services.stripe.secret' => 'sk_test_secret']);
     $piece = ArtPiece::factory()->create(['status' => 'published']);
 
-    $response = $this->get($piece->publicUrl())
-        ->assertInertia(fn ($page) => $page->where('stripeKey', 'pk_test_123'));
+    foreach ([route('home'), $piece->publicUrl(), route('about')] as $url) {
+        $response = $this->get($url)->assertInertia(fn ($page) => $page->where('stripeKey', 'pk_test_123'));
 
-    expect($response->getContent())->not->toContain('sk_test_secret');
+        expect($response->getContent())->not->toContain('sk_test_secret');
+    }
+});
+
+test('with selling off, or no key, pages get no Stripe key, so Stripe.js never loads', function () {
+    config(['shop.enabled' => false, 'services.stripe.key' => 'pk_test_123']);
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where('stripeKey', null));
+
+    config(['shop.enabled' => true, 'services.stripe.key' => '']);
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where('stripeKey', null));
 });
 
 test('the under construction banner can be switched on and off, separately from selling', function () {

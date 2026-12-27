@@ -137,7 +137,6 @@ final class GalleryController extends Controller
             ],
             // Photo numbers start at 1; out of range opens the cover.
             'initialPhotoIndex' => $this->photoIndex($request, $artPiece->images->count()),
-            'stripeKey' => config('services.stripe.key'),
             'holdMinutes' => CheckoutService::HOLD_MINUTES,
         ])->withViewData('preloadImages', $mainPhoto === null ? [] : [$mainPhoto->large_url]);
     }

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { HttpResponse } from '@inertiajs/core';
 import { router, useHttp } from '@inertiajs/vue3';
-import { loadStripe } from '@stripe/stripe-js';
 import type { Stripe, StripeElements } from '@stripe/stripe-js';
 import { nextTick, ref } from 'vue';
 import {
@@ -12,6 +11,7 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { getStripe } from '@/lib/stripe';
 
 const props = defineProps<{
     artPieceId: number;
@@ -105,7 +105,7 @@ async function continueToPayment(): Promise<void> {
     step.value = 'payment';
 
     if (props.stripeKey) {
-        stripe = await loadStripe(props.stripeKey);
+        stripe = await getStripe(props.stripeKey);
         elements =
             stripe?.elements({ clientSecret: response.client_secret }) ?? null;
         await nextTick();

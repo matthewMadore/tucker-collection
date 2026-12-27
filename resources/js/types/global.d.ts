@@ -16,6 +16,8 @@ declare module '@inertiajs/core' {
             name: string;
             /** Off: gallery only (no Buy button, no Sales menu). */
             shopEnabled: boolean;
+            /** Stripe's publishable key while selling is on, else null. */
+            stripeKey: string | null;
             /** Whether the store has published a chat answer (shows the chat). */
             chatEnabled: boolean;
             /** Show the "Site under construction" banner. */

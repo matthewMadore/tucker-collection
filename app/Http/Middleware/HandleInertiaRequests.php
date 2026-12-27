@@ -53,11 +53,22 @@ final class HandleInertiaRequests extends Middleware
             'name' => Config::string('app.name'),
             'shopEnabled' => Config::boolean('shop.enabled'),
             'underConstruction' => Config::boolean('shop.under_construction'),
+            // Stripe's publishable key (public by design) while selling is on:
+            // public pages load Stripe.js with it for fraud signals, and the
+            // Buy form for payment. Null when selling is off: no Stripe.
+            'stripeKey' => $this->stripeKey(),
             // The chat button shows once the store has published an answer.
             'chatEnabled' => fn (): bool => FaqEntry::published()->exists(),
             'auth' => [
                 'user' => $request->user(),
             ],
         ];
+    }
+
+    private function stripeKey(): ?string
+    {
+        $key = config('services.stripe.key');
+
+        return Config::boolean('shop.enabled') && is_string($key) && $key !== '' ? $key : null;
     }
 }
