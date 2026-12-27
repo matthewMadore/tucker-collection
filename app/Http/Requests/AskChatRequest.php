@@ -20,6 +20,8 @@ final class AskChatRequest extends FormRequest
     {
         return [
             'question' => ['required', 'string', 'max:'.FaqMatcher::MAX_QUESTION_LENGTH],
+            // The piece whose page the chat was opened on.
+            'piece' => ['nullable', 'integer'],
         ];
     }
 }

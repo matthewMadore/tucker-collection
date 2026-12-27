@@ -53,6 +53,19 @@ enum ArtPieceStatus: string
     }
 
     /**
+     * How a visitor would put it ("for sale"), for the chat's catalog.
+     */
+    public function availability(): string
+    {
+        return match ($this) {
+            self::Draft => 'not public',
+            self::Published => 'for sale',
+            self::Held => 'on hold',
+            self::Sold => 'sold',
+        };
+    }
+
+    /**
      * @return list<self>
      */
     public static function publicCases(): array

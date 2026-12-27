@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use Anthropic\Client;
+use App\Contracts\ChatModel;
 use App\Contracts\PaymentGateway;
 use App\Contracts\ShippingRateProvider;
+use App\Gateways\AnthropicChatModel;
 use App\Gateways\FakeStripePaymentGateway;
 use App\Gateways\FlatRateShippingProvider;
+use App\Gateways\NullChatModel;
 use App\Gateways\StripePaymentGateway;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -41,6 +46,19 @@ final class AppServiceProvider extends ServiceProvider
         // that code is set aside on the keep/ups-shipping branch (see
         // docs/project/checkout.md, "Live UPS rates").
         $this->app->bind(ShippingRateProvider::class, FlatRateShippingProvider::class);
+
+        // The chat's AI step: Claude when there's a key, otherwise none (the
+        // chat offers the store instead), so a laptop never calls the API.
+        $this->app->bind(ChatModel::class, function (): ChatModel {
+            $key = Config::string('services.anthropic.key');
+
+            return $key !== ''
+                ? new AnthropicChatModel(
+                    new Client(apiKey: $key, requestOptions: ['timeout' => 20.0, 'maxRetries' => 1]),
+                    Config::string('chat.model'),
+                )
+                : new NullChatModel;
+        });
     }
 
     /**

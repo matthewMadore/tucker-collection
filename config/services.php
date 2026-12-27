@@ -30,6 +30,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // The chat's AI step (config/chat.php). Empty: no AI, the chat offers
+    // the store instead.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY', ''),
+    ],
+
     'stripe' => [
         // Publishable key (pk_test_... / pk_live_...) for the card form in the
         // browser. Safe to expose; the secret key below is not.

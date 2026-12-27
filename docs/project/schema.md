@@ -309,7 +309,24 @@ sequenceDiagram
   ([ChatController](../../app/Http/Controllers/ChatController.php),
   10 a minute and 60 an hour per visitor) and shows the matched answer
   as plain text. With no match it links to the contact page with the
-  question (and the piece, on a piece's page) filled in. No AI yet.
+  question (and the piece, on a piece's page) filled in.
+- Questions the FAQ doesn't answer go to the AI
+  ([ChatAssistant](../../app/Services/ChatAssistant.php)): Claude Haiku
+  ([AnthropicChatModel](../../app/Gateways/AnthropicChatModel.php)), given
+  only public information
+  ([ChatStoreInfo](../../app/Services/ChatStoreInfo.php): pieces visitors
+  can see, published FAQ answers, whether the shop is open), no tools, and
+  a reply of `HANDOFF` when the store should answer. Not for bots, and not
+  once the month's spending reaches `CHAT_MONTHLY_BUDGET` (default $5).
+  With no `ANTHROPIC_API_KEY`, `NullChatModel` is used: no AI, nothing
+  spent. Tests never see a key (`phpunit.xml`).
+
+### `chat_ai_calls` (the chat's AI spending)
+
+- One row per AI call: input, output, cache-write and cache-read tokens,
+  `cost_microdollars` (millionths of a dollar, from `config/chat.php`
+  prices) and whether it answered; the month's total is the budget check
+- No question or answer text
 
 ### `audit_entries` (the Activity page)
 

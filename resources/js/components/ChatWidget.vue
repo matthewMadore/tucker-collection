@@ -15,18 +15,34 @@ import {
 import { contact } from '@/routes';
 
 /**
- * The site's chat: answers come from the store's published FAQ answers.
- * A question none of them answers gets a link to send it to the store
- * (with the question filled in, and the piece when asked from a piece's
- * page). Answers are shown as plain text, never as HTML.
+ * The site's chat: the store's FAQ answers first, then the AI (from the
+ * store's public information), and otherwise a link to send the question
+ * to the store (with the question filled in, and the piece when asked
+ * from a piece's page). Answers are plain text, never HTML; the only
+ * links are this site's own piece pages (/art/...).
  */
 
-type Reply = { answer: string | null; matched_question: string | null };
+type Reply = {
+    answer: string | null;
+    source: 'faq' | 'ai' | 'store';
+    matched_question: string | null;
+};
 
 type Message =
     | { from: 'visitor'; text: string }
-    | { from: 'store'; text: string }
+    | { from: 'store'; text: string; byAi: boolean }
     | { from: 'handoff'; question: string; reason: 'unanswered' | 'busy' };
+
+/** A piece's path on this site, e.g. /art/10/sideshow-bob. */
+const PIECE_PATH = /(\/art\/\d+(?:\/[a-z0-9-]+)?)/;
+
+/** An answer split into text and this site's piece links. */
+function parts(text: string): { text: string; isLink: boolean }[] {
+    return text
+        .split(PIECE_PATH)
+        .filter((part) => part !== '')
+        .map((part) => ({ text: part, isLink: PIECE_PATH.test(part) }));
+}
 
 const page = usePage<{ artPiece?: { id: number; name: string } }>();
 
@@ -36,7 +52,10 @@ const piece = computed(() =>
 );
 
 const messages = ref<Message[]>([]);
-const http = useHttp<{ question: string }, Reply>({ question: '' });
+const http = useHttp<{ question: string; piece: number | null }, Reply>({
+    question: '',
+    piece: null,
+});
 const list = ref<HTMLElement | null>(null);
 
 async function scrollDown(): Promise<void> {
@@ -53,6 +72,7 @@ async function send(): Promise<void> {
 
     messages.value.push({ from: 'visitor', text: question });
     http.question = question;
+    http.piece = piece.value?.id ?? null;
     void scrollDown();
 
     try {
@@ -60,7 +80,11 @@ async function send(): Promise<void> {
         messages.value.push(
             reply.answer === null
                 ? { from: 'handoff', question, reason: 'unanswered' }
-                : { from: 'store', text: reply.answer },
+                : {
+                      from: 'store',
+                      text: reply.answer,
+                      byAi: reply.source === 'ai',
+                  },
         );
         http.question = '';
     } catch {
@@ -99,7 +123,7 @@ function contactUrl(question: string): string {
             <SheetHeader class="border-b p-4 pr-10">
                 <SheetTitle>Ask a question</SheetTitle>
                 <DialogDescription class="text-muted-foreground text-sm">
-                    Answers come from the store's FAQ.
+                    Answers come from the store's FAQ and an AI assistant.
                     <template v-if="piece">About “{{ piece.name }}”? </template>
                     For anything else, you can message the store.
                 </DialogDescription>
@@ -124,13 +148,34 @@ function contactUrl(question: string): string {
                     >
                         {{ message.text }}
                     </p>
-                    <p
+                    <div
                         v-else-if="message.from === 'store'"
-                        class="bg-muted max-w-[85%] rounded-2xl rounded-bl-sm px-3 py-2 whitespace-pre-line"
+                        class="bg-muted grid max-w-[85%] gap-1 rounded-2xl rounded-bl-sm px-3 py-2"
                         data-test="chat-answer"
                     >
-                        {{ message.text }}
-                    </p>
+                        <p class="whitespace-pre-line">
+                            <template
+                                v-for="(part, partIndex) in parts(message.text)"
+                                :key="partIndex"
+                            >
+                                <Link
+                                    v-if="part.isLink"
+                                    :href="part.text"
+                                    class="font-medium break-all underline underline-offset-4"
+                                    >{{ part.text }}</Link
+                                >
+                                <template v-else>{{ part.text }}</template>
+                            </template>
+                        </p>
+                        <p
+                            v-if="message.byAi"
+                            class="text-muted-foreground text-xs"
+                            data-test="chat-ai-note"
+                        >
+                            AI answer, may be wrong. Prices are confirmed on the
+                            piece's page.
+                        </p>
+                    </div>
                     <p
                         v-else
                         class="bg-muted max-w-[85%] rounded-2xl rounded-bl-sm px-3 py-2"

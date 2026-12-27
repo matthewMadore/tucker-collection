@@ -24,6 +24,8 @@
         <env name="APP_ENV" value="testing"/>
         <env name="APP_URL" value="http://localhost"/>
         <env name="STRIPE_SECRET" value="" force="true"/>
+        <!-- Tests never reach the real AI, whatever .env holds. -->
+        <env name="ANTHROPIC_API_KEY" value="" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
