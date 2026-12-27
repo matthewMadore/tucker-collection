@@ -13,6 +13,7 @@ use App\Models\Series;
 use App\Services\CheckoutService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -54,6 +55,7 @@ final class GalleryController extends Controller
             ->through(fn (ArtPiece $artPiece) => [
                 'id' => $artPiece->id,
                 'name' => $artPiece->name,
+                'url' => $artPiece->publicUrl(),
                 'price_cents' => $artPiece->price_cents,
                 'status' => $artPiece->status->value,
                 'status_label' => $artPiece->status->label(),
@@ -93,9 +95,21 @@ final class GalleryController extends Controller
         ]);
     }
 
-    public function show(ArtPiece $artPiece): Response
+    /**
+     * A public piece's page, always at its current URL: /art/10 or a
+     * renamed piece's old words redirect (301, keeping ?photo=) to
+     * /art/10/its-current-name. Drafts 404 before that, so a redirect
+     * never reveals a draft's name. ?photo=3 opens on the third photo.
+     */
+    public function show(Request $request, ArtPiece $artPiece, ?string $slug = null): Response|RedirectResponse
     {
         abort_unless($artPiece->status->isPublic(), 404);
+
+        if (($slug ?? '') !== $artPiece->slug()) {
+            $query = $request->getQueryString();
+
+            return redirect()->to($artPiece->publicUrl().($query === null ? '' : '?'.$query), 301);
+        }
 
         $artPiece->load(['images' => fn (Relation $query) => $query->orderBy('position'), 'characters']);
 
@@ -113,8 +127,20 @@ final class GalleryController extends Controller
                     ->map(fn (Character $character) => ['value' => $character->slug, 'label' => $character->name])
                     ->all(),
             ],
+            // Photo numbers start at 1; out of range opens the cover.
+            'initialPhotoIndex' => $this->photoIndex($request, $artPiece->images->count()),
             'stripeKey' => config('services.stripe.key'),
             'holdMinutes' => CheckoutService::HOLD_MINUTES,
         ]);
+    }
+
+    /**
+     * Which photo to open first: ?photo=3 is index 2; anything else, 0.
+     */
+    private function photoIndex(Request $request, int $photos): int
+    {
+        $photo = $request->integer('photo');
+
+        return $photo >= 1 && $photo <= $photos ? $photo - 1 : 0;
     }
 }

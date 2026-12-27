@@ -46,7 +46,7 @@ test('asking about a piece fills it in, but not a draft', function () {
     $draft = ArtPiece::factory()->create(['status' => 'draft']);
 
     $this->get(route('contact', ['piece' => $piece->id]))
-        ->assertInertia(fn ($page) => $page->where('piece', ['id' => $piece->id, 'name' => 'Owl Storyboard']));
+        ->assertInertia(fn ($page) => $page->where('piece', ['id' => $piece->id, 'name' => 'Owl Storyboard', 'url' => "/art/{$piece->id}/owl-storyboard"]));
 
     $this->get(route('contact', ['piece' => $draft->id]))
         ->assertInertia(fn ($page) => $page->where('piece', null));

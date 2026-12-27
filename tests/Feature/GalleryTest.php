@@ -56,7 +56,7 @@ test('a series with only sold pieces is not offered as a filter', function () {
 test('a sold piece still has its own page', function () {
     $sold = ArtPiece::factory()->create(['status' => 'sold']);
 
-    $this->get(route('gallery.show', $sold))
+    $this->get($sold->publicUrl())
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('artPiece.status_label', 'Sold'));
 });
@@ -85,7 +85,7 @@ test('guests can view a published piece with its images in position order', func
     $second = ArtPieceImage::factory()->for($piece)->create(['path' => 'art-pieces/second.jpg', 'position' => 1]);
     $first = ArtPieceImage::factory()->for($piece)->create(['path' => 'art-pieces/first.jpg', 'position' => 0]);
 
-    $this->get(route('gallery.show', $piece))
+    $this->get($piece->publicUrl())
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('gallery/Show')
@@ -104,14 +104,14 @@ test('guests can view a published piece with its images in position order', func
 test('a draft piece is not found on the public site', function () {
     $draft = ArtPiece::factory()->create(['status' => 'draft']);
 
-    $this->get(route('gallery.show', $draft))->assertNotFound();
+    $this->get($draft->publicUrl())->assertNotFound();
 });
 
 test('the piece page gives the card form the Stripe publishable key, and only that key', function () {
     config(['services.stripe.key' => 'pk_test_123', 'services.stripe.secret' => 'sk_test_secret']);
     $piece = ArtPiece::factory()->create(['status' => 'published']);
 
-    $response = $this->get(route('gallery.show', $piece))
+    $response = $this->get($piece->publicUrl())
         ->assertInertia(fn ($page) => $page->where('stripeKey', 'pk_test_123'));
 
     expect($response->getContent())->not->toContain('sk_test_secret');
@@ -136,7 +136,7 @@ test('in gallery-only mode, prices still show and the site says nothing is for s
             ->where('shopEnabled', false)
             ->where('artPieces.data.0.price_cents', 4999));
 
-    $this->get(route('gallery.show', $piece))
+    $this->get($piece->publicUrl())
         ->assertInertia(fn ($page) => $page
             ->where('shopEnabled', false)
             ->where('artPiece.price_cents', 4999));

@@ -23,9 +23,28 @@ defineProps<{
         /** Who appears in it; each links to the gallery filtered to them. */
         characters: { value: string; label: string }[];
     };
+    /** ?photo=3 opens on the third photo (index 2). */
+    initialPhotoIndex: number;
     stripeKey: string | null;
     holdMinutes: number;
 }>();
+
+/**
+ * Keep ?photo= in the address bar in step with the photo shown, so a
+ * copied link opens on that photo. The cover needs no ?photo.
+ */
+function rememberPhoto(index: number): void {
+    const url = new URL(window.location.href);
+
+    if (index === 0) {
+        url.searchParams.delete('photo');
+    } else {
+        url.searchParams.set('photo', String(index + 1));
+    }
+
+    // Inertia keeps its page in history.state, so pass that along.
+    window.history.replaceState(window.history.state, '', url);
+}
 </script>
 
 <template>
@@ -40,13 +59,16 @@ defineProps<{
             <ArtPieceImageGallery
                 :name="artPiece.name"
                 :images="artPiece.images"
+                :initial-index="initialPhotoIndex"
                 @select="
-                    (image, index) =>
+                    (image, index) => {
+                        rememberPhoto(index);
                         track('photo_view', {
                             art_piece_id: artPiece.id,
                             image_id: image.id,
                             image_position: index,
-                        })
+                        });
+                    }
                 "
             />
 

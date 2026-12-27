@@ -18,7 +18,9 @@ use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [GalleryController::class, 'index'])->name('home');
-Route::get('art/{artPiece}', [GalleryController::class, 'show'])->name('gallery.show');
+// /art/10 or /art/10/the-pieces-name: the number finds the piece, and any
+// other words redirect to its current ones.
+Route::get('art/{artPiece}/{slug?}', [GalleryController::class, 'show'])->name('gallery.show');
 Route::get('about', [AboutPageController::class, 'show'])->name('about');
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
 Route::post('contact', [ContactController::class, 'store'])

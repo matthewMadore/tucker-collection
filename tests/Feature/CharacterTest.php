@@ -113,7 +113,7 @@ test('a piece\'s page lists its characters as filter links', function () {
     $piece = ArtPiece::factory()->create(['status' => 'published']);
     $piece->syncCharacterNames(['Sideshow Bob']);
 
-    $this->get(route('gallery.show', $piece))
+    $this->get($piece->publicUrl())
         ->assertInertia(fn ($page) => $page->where('artPiece.characters', [
             ['value' => 'sideshow-bob', 'label' => 'Sideshow Bob'],
         ]));

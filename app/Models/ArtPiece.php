@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * @property ArtPieceStatus $status
@@ -27,6 +28,8 @@ final class ArtPiece extends Model
 {
     /** @use HasFactory<ArtPieceFactory> */
     use HasFactory, TransitionsStatus;
+
+    private const int SLUG_LENGTH = 80;
 
     protected $fillable = ['name', 'description', 'series_id', 'price_cents', 'currency', 'status', 'held_until'];
 
@@ -126,6 +129,37 @@ final class ArtPiece extends Model
     protected function inGallery(Builder $query): void
     {
         $query->whereIn('status', [ArtPieceStatus::Published->value, ArtPieceStatus::Held->value]);
+    }
+
+    /**
+     * The name as it reads in the piece's public URL: lowercase words joined
+     * by hyphens ("extended-scene-sideshow-bob-the-simpsons"), cut at a
+     * whole word after 80 characters. Empty for a name with no letters or
+     * digits.
+     */
+    public function slug(): string
+    {
+        $slug = Str::slug($this->name);
+
+        if (strlen($slug) <= self::SLUG_LENGTH) {
+            return $slug;
+        }
+
+        $cut = substr($slug, 0, self::SLUG_LENGTH + 1);
+
+        return str_contains($cut, '-') ? Str::beforeLast($cut, '-') : substr($slug, 0, self::SLUG_LENGTH);
+    }
+
+    /**
+     * The piece's public page: /art/10/extended-scene-sideshow-bob. The
+     * number finds the piece; the words are for people and search engines,
+     * and a renamed piece's old words redirect here.
+     */
+    public function publicUrl(): string
+    {
+        $slug = $this->slug();
+
+        return route('gallery.show', $slug === '' ? ['artPiece' => $this] : ['artPiece' => $this, 'slug' => $slug], absolute: false);
     }
 
     /**

@@ -12,6 +12,8 @@ const props = defineProps<{
         /** The photo as uploaded, full size. */
         original_url: string;
     }[];
+    /** Which photo to show first (0 is the cover). */
+    initialIndex?: number;
 }>();
 
 const emit = defineEmits<{
@@ -19,7 +21,7 @@ const emit = defineEmits<{
     select: [image: { id: number }, index: number];
 }>();
 
-const imageIndex = ref(0);
+const imageIndex = ref(props.initialIndex ?? 0);
 
 function selectImage(index: number) {
     imageIndex.value = index;

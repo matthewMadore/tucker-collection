@@ -311,7 +311,9 @@ function requestRefresh(): void {
                             >
                                 <td class="p-3">
                                     <Link
-                                        :href="show(piece.piece_id)"
+                                        :href="
+                                            show({ artPiece: piece.piece_id })
+                                        "
                                         class="underline underline-offset-4"
                                         >{{ piece.name }}</Link
                                     >
@@ -482,7 +484,7 @@ function requestRefresh(): void {
                         :key="candidate.piece_id"
                     >
                         <Link
-                            :href="show(candidate.piece_id)"
+                            :href="show({ artPiece: candidate.piece_id })"
                             class="underline underline-offset-4"
                             >{{ candidate.name }}</Link
                         >: photo {{ candidate.position + 1 }} gets

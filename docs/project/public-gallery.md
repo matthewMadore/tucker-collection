@@ -3,7 +3,8 @@
 The site has two sides backed by the same app and database:
 
 - **Public** (no login): a gallery of published pieces at `/` and a page
-  per piece at `/art/{artPiece}`.
+  per piece at `/art/{artPiece}/{slug}` (e.g.
+  `/art/10/extended-scene-sideshow-bob-the-simpsons`).
 - **Admin** (logged in): the dashboard, uploads and per-piece status
   controls, under `/dashboard` and `/art-pieces/...`.
 
@@ -124,6 +125,16 @@ accounts are created from the command line.
 - **Public piece page:** all images with a thumbnail strip, price and
   description. A draft returns 404, the same as a missing piece, so its
   existence isn't revealed.
+- **Piece URLs:** `/art/10/extended-scene-sideshow-bob-the-simpsons`. The
+  number finds the piece; the words are its name in lowercase, joined by
+  hyphens (the web's convention, and search engines read them as
+  separate words), cut at a whole word after 80 characters
+  (`ArtPiece::slug()`, `publicUrl()`). `/art/10` alone, or old words after
+  a rename, redirect permanently (301) to the current URL, so shared
+  links keep working; a draft returns 404 first, so a redirect never
+  reveals its name. `?photo=3` opens the page on the third photo, and
+  the address bar follows the photo shown (without adding Back-button
+  steps), so a copied link opens on the same drawing.
 - **No scenes:** an earlier version grouped pieces into scenes
   (storyboards) shown together; it was removed because entering each
   drawing of a scene as its own piece was too much work. Pieces stand
@@ -160,7 +171,7 @@ accounts are created from the command line.
 | Method | Path                            | Name                       | Access            | Handler                                                                                   |
 | ------ | ------------------------------- | -------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
 | GET    | `/`                             | `home`                     | public            | [GalleryController::index](../../app/Http/Controllers/GalleryController.php#L18)          |
-| GET    | `/art/{artPiece}`               | `gallery.show`             | public, non-draft | [GalleryController::show](../../app/Http/Controllers/GalleryController.php#L39)           |
+| GET    | `/art/{artPiece}/{slug?}`       | `gallery.show`             | public, non-draft | [GalleryController::show](../../app/Http/Controllers/GalleryController.php#L39)           |
 | GET    | `/art-pieces/{artPiece}`        | `art-pieces.show`          | auth + verified   | [ArtPieceController::show](../../app/Http/Controllers/ArtPieceController.php#L42)         |
 | PATCH  | `/art-pieces/{artPiece}`        | `art-pieces.update`        | auth + verified   | [ArtPieceController::update](../../app/Http/Controllers/ArtPieceController.php#L78)       |
 | DELETE | `/art-pieces/{artPiece}`        | `art-pieces.destroy`       | auth + verified   | [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L98)      |

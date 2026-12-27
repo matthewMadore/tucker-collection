@@ -7,7 +7,6 @@ import {
     update,
     updateStatus,
 } from '@/actions/App/Http/Controllers/ArtPieceController';
-import { show as publicShow } from '@/actions/App/Http/Controllers/GalleryController';
 import ArtPieceImageEditor from '@/components/ArtPieceImageEditor.vue';
 import ArtPieceImageGallery from '@/components/ArtPieceImageGallery.vue';
 import InputError from '@/components/InputError.vue';
@@ -45,6 +44,8 @@ const props = defineProps<{
         allowed_statuses: string[];
         has_open_order: boolean;
         can_delete: boolean;
+        /** Its public page, /art/10/its-name. */
+        public_url: string;
         images: {
             id: number;
             url: string;
@@ -299,7 +300,7 @@ function changeStatus(status: string): void {
                     <template v-else>
                         Visible in the public gallery.
                         <Link
-                            :href="publicShow(artPiece.id)"
+                            :href="artPiece.public_url"
                             class="text-foreground underline underline-offset-4"
                         >
                             View public page

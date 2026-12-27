@@ -59,7 +59,7 @@ test('an uploaded photo gets a thumbnail and a large WebP copy, and the pages sh
     $this->get(route('home'))->assertInertia(fn ($page) => $page
         ->where('artPieces.data.0.cover_image_url', $disk->url($thumbnail)));
 
-    $this->get(route('gallery.show', $piece))->assertInertia(fn ($page) => $page
+    $this->get($piece->publicUrl())->assertInertia(fn ($page) => $page
         ->where('artPiece.images.0', [
             'id' => $image->id,
             'url' => $disk->url($large),

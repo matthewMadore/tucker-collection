@@ -7,13 +7,14 @@
  */
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { show } from '@/actions/App/Http/Controllers/GalleryController';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 
 const props = defineProps<{
     piece: {
         id: number;
         name: string;
+        /** The piece\'s public page, /art/10/its-name. */
+        url: string;
         price_cents: number;
         status: string;
         status_label: string;
@@ -35,7 +36,7 @@ const priceLine = computed(() => {
 <template>
     <!-- The same card as the admin dashboard's (Dashboard.vue). -->
     <Link
-        :href="show(piece.id)"
+        :href="piece.url"
         data-test="gallery-card"
         class="border-sidebar-border/70 hover:border-primary focus-visible:ring-ring block overflow-hidden rounded-xl border bg-white transition-colors focus-visible:ring-2 focus-visible:outline-none"
     >

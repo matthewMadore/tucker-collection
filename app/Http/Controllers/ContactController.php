@@ -35,7 +35,7 @@ final class ContactController extends Controller
             : null;
 
         return Inertia::render('gallery/Contact', [
-            'piece' => $piece === null ? null : ['id' => $piece->id, 'name' => $piece->name],
+            'piece' => $piece === null ? null : ['id' => $piece->id, 'name' => $piece->name, 'url' => $piece->publicUrl()],
             'topics' => ContactTopic::options(),
         ]);
     }

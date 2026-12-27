@@ -66,6 +66,7 @@ final class ArtPieceController extends Controller
                 'allowed_statuses' => $hasOpenOrder ? [] : array_map(fn (ArtPieceStatus $status) => $status->value, $artPiece->status->allowedTransitions()),
                 'has_open_order' => $hasOpenOrder,
                 'can_delete' => ! $artPiece->orderItems()->exists(),
+                'public_url' => $artPiece->publicUrl(),
                 'images' => $artPiece->images->map(fn (ArtPieceImage $image) => $image->toDisplayArray())->all(),
             ],
             'statuses' => ArtPieceStatus::options(),

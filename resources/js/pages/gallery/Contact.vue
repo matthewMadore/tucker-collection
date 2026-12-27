@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link } from '@inertiajs/vue3';
 import { store } from '@/actions/App/Http/Controllers/ContactController';
-import { show } from '@/actions/App/Http/Controllers/GalleryController';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +10,7 @@ import { visitorId } from '@/lib/analytics';
 
 const props = defineProps<{
     /** The piece they're asking about (from "Ask about this piece"). */
-    piece: { id: number; name: string } | null;
+    piece: { id: number; name: string; url: string } | null;
     topics: { value: string; label: string }[];
 }>();
 
@@ -57,7 +56,7 @@ const fieldClass =
                 data-test="contact-piece"
             >
                 About:
-                <Link :href="show(piece.id)" class="font-medium underline">
+                <Link :href="piece.url" class="font-medium underline">
                     {{ piece.name }}
                 </Link>
                 <input type="hidden" name="art_piece_id" :value="piece.id" />

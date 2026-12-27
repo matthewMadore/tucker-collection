@@ -19,6 +19,7 @@ import { home } from '@/routes';
 type GalleryPiece = {
     id: number;
     name: string;
+    url: string;
     price_cents: number;
     status: string;
     status_label: string;
