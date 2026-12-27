@@ -13,7 +13,7 @@ test('storing an art piece uploads its images in order and flashes a success toa
     Storage::fake('public');
     $this->actingAs(User::factory()->create());
 
-    $response = $this->from(route('dashboard'))->post('/art-pieces', [
+    $response = $this->from(route('dashboard'))->post(route('art-pieces.store'), [
         'name' => 'Charcoal Owl',
         'price' => '49.99',
         'description' => 'Study of a barn owl.',
@@ -46,7 +46,7 @@ test('uploaded images are deleted when saving the art piece fails', function () 
         }
     });
 
-    $this->post('/art-pieces', [
+    $this->post(route('art-pieces.store'), [
         'name' => 'Charcoal Owl',
         'price' => '49.99',
         'images' => [UploadedFile::fake()->image('front.jpg')],
@@ -69,7 +69,7 @@ test('already stored images are deleted when a later image fails to store', func
     );
     Storage::set('public', $failingDisk);
 
-    $this->post('/art-pieces', [
+    $this->post(route('art-pieces.store'), [
         'name' => 'Charcoal Owl',
         'price' => '49.99',
         'images' => [
@@ -86,7 +86,7 @@ test('already stored images are deleted when a later image fails to store', func
 test('guests cannot store an art piece', function () {
     Storage::fake('public');
 
-    $this->post('/art-pieces', [
+    $this->post(route('art-pieces.store'), [
         'name' => 'Charcoal Owl',
         'price' => '49.99',
         'images' => [UploadedFile::fake()->image('front.jpg')],
@@ -99,7 +99,7 @@ test('guests cannot store an art piece', function () {
 test('users with an unverified email cannot store an art piece', function () {
     $this->actingAs(User::factory()->unverified()->create());
 
-    $this->post('/art-pieces', ['name' => 'Charcoal Owl', 'price' => '49.99'])
+    $this->post(route('art-pieces.store'), ['name' => 'Charcoal Owl', 'price' => '49.99'])
         ->assertRedirect(route('verification.notice'));
 
     expect(ArtPiece::count())->toBe(0);
@@ -114,7 +114,7 @@ test('up to 19 images totalling up to 80 MB are accepted', function () {
         ...array_fill(0, 12, UploadedFile::fake()->image('small.jpg')),
     ];
 
-    $this->post('/art-pieces', ['name' => 'Charcoal Owl', 'price' => '49.99', 'images' => $images])
+    $this->post(route('art-pieces.store'), ['name' => 'Charcoal Owl', 'price' => '49.99', 'images' => $images])
         ->assertSessionHasNoErrors();
 
     expect(ArtPiece::firstOrFail()->images()->count())->toBe(19);
@@ -124,7 +124,7 @@ test('images over the total size budget are rejected with a message naming the l
     $this->actingAs(User::factory()->create());
 
     $this->from(route('dashboard'))
-        ->post('/art-pieces', [
+        ->post(route('art-pieces.store'), [
             'name' => 'Charcoal Owl',
             'price' => '49.99',
             'images' => array_fill(0, 9, UploadedFile::fake()->image('a.jpg')->size(10 * 1024)),
@@ -135,7 +135,7 @@ test('images over the total size budget are rejected with a message naming the l
 test('storing an art piece without a description saves an empty string', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->post('/art-pieces', ['name' => 'Untitled', 'price' => '10'])
+    $this->post(route('art-pieces.store'), ['name' => 'Untitled', 'price' => '10'])
         ->assertSessionHasNoErrors();
 
     expect(ArtPiece::firstOrFail()->description)->toBe('');
@@ -147,7 +147,7 @@ test('invalid art piece input is rejected with validation errors', function (arr
     $valid = ['name' => 'Charcoal Owl', 'price' => '49.99'];
 
     $this->from(route('dashboard'))
-        ->post('/art-pieces', array_merge($valid, $input))
+        ->post(route('art-pieces.store'), array_merge($valid, $input))
         ->assertRedirect(route('dashboard'))
         ->assertSessionHasErrors($errorField);
 
@@ -196,7 +196,7 @@ test('uploaded photos lose their GPS location and other metadata, but keep their
     $photo = UploadedFile::fake()->createWithContent('IMG_0001.jpg', phonePhotoWithGps());
     expect(exif_read_data($photo->getRealPath()))->toHaveKey('GPSLatitude');
 
-    $this->post('/art-pieces', ['name' => 'Owl', 'price' => '10', 'images' => [$photo]])->assertSessionHasNoErrors();
+    $this->post(route('art-pieces.store'), ['name' => 'Owl', 'price' => '10', 'images' => [$photo]])->assertSessionHasNoErrors();
 
     $stored = Storage::disk('public')->path(ArtPiece::firstOrFail()->images()->value('path'));
     $exif = @exif_read_data($stored) ?: [];
@@ -210,7 +210,7 @@ test('photos turned in the upload dialog are saved turned, with turned copies', 
     Storage::fake('public');
     $this->actingAs(User::factory()->create());
 
-    $this->post('/art-pieces', [
+    $this->post(route('art-pieces.store'), [
         'name' => 'Sideways Owl',
         'price' => '10',
         'images' => [
@@ -243,7 +243,7 @@ test('a photo turned clockwise keeps its corners in the right place', function (
     $marked->setImageFormat('png');
     $file = UploadedFile::fake()->createWithContent('marked.png', $marked->getImageBlob());
 
-    $this->post('/art-pieces', ['name' => 'Marked', 'price' => '10', 'images' => [$file], 'rotations' => [90]])
+    $this->post(route('art-pieces.store'), ['name' => 'Marked', 'price' => '10', 'images' => [$file], 'rotations' => [90]])
         ->assertSessionHasNoErrors();
 
     $saved = new Imagick;

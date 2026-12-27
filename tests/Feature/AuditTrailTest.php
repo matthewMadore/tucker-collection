@@ -40,7 +40,7 @@ beforeEach(function () {
 
 test('adding a piece records who added it, from where, and its details', function () {
     $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
-        ->post('/art-pieces', ['name' => 'Owl', 'price' => '250', 'series' => 'The Simpsons', 'characters' => ['Bart']])
+        ->post(route('art-pieces.store'), ['name' => 'Owl', 'price' => '250', 'series' => 'The Simpsons', 'characters' => ['Bart']])
         ->assertSessionHasNoErrors();
 
     $entry = AuditEntry::sole();

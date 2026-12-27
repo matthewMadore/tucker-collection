@@ -58,5 +58,5 @@ test('an art piece without images has an empty image list', function () {
 test('a missing art piece returns 404', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->get('/art-pieces/999999')->assertNotFound();
+    $this->get('/admin/art-pieces/999999')->assertNotFound();
 });

@@ -6,7 +6,9 @@ The site has two sides backed by the same app and database:
   per piece at `/art/{artPiece}/{slug}` (e.g.
   `/art/10/extended-scene-sideshow-bob-the-simpsons`).
 - **Admin** (logged in): the dashboard, uploads and per-piece status
-  controls, under `/dashboard` and `/art-pieces/...`.
+  controls, all under `/admin` (`/admin`, `/admin/art-pieces/...`,
+  `/admin/settings/...`); the old addresses (`/dashboard`, ...) redirect
+  permanently.
 
 A piece's `status` is the only link between them: drafts are admin-only;
 every other status is public.
@@ -163,19 +165,19 @@ accounts are created from the command line.
   (`gi***@example.com`) and the IP.
 - **iPhone:** Safari → Share → **Add to Home Screen** installs the site
   as a full-screen app (with the store picture as its icon, opens at
-  `/dashboard`). The upload
+  `/admin`; icons added before then open `/dashboard`, which redirects). The upload
   dialog says "Tap to choose photos" on touch screens.
 
 ## Routes
 
-| Method | Path                            | Name                       | Access            | Handler                                                                                   |
-| ------ | ------------------------------- | -------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
-| GET    | `/`                             | `home`                     | public            | [GalleryController::index](../../app/Http/Controllers/GalleryController.php#L18)          |
-| GET    | `/art/{artPiece}/{slug?}`       | `gallery.show`             | public, non-draft | [GalleryController::show](../../app/Http/Controllers/GalleryController.php#L39)           |
-| GET    | `/art-pieces/{artPiece}`        | `art-pieces.show`          | auth + verified   | [ArtPieceController::show](../../app/Http/Controllers/ArtPieceController.php#L42)         |
-| PATCH  | `/art-pieces/{artPiece}`        | `art-pieces.update`        | auth + verified   | [ArtPieceController::update](../../app/Http/Controllers/ArtPieceController.php#L78)       |
-| DELETE | `/art-pieces/{artPiece}`        | `art-pieces.destroy`       | auth + verified   | [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L98)      |
-| PATCH  | `/art-pieces/{artPiece}/status` | `art-pieces.status.update` | auth + verified   | [ArtPieceController::updateStatus](../../app/Http/Controllers/ArtPieceController.php#L67) |
+| Method | Path                                  | Name                       | Access            | Handler                                                                                   |
+| ------ | ------------------------------------- | -------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
+| GET    | `/`                                   | `home`                     | public            | [GalleryController::index](../../app/Http/Controllers/GalleryController.php#L18)          |
+| GET    | `/art/{artPiece}/{slug?}`             | `gallery.show`             | public, non-draft | [GalleryController::show](../../app/Http/Controllers/GalleryController.php#L39)           |
+| GET    | `/admin/art-pieces/{artPiece}`        | `art-pieces.show`          | auth + verified   | [ArtPieceController::show](../../app/Http/Controllers/ArtPieceController.php#L42)         |
+| PATCH  | `/admin/art-pieces/{artPiece}`        | `art-pieces.update`        | auth + verified   | [ArtPieceController::update](../../app/Http/Controllers/ArtPieceController.php#L78)       |
+| DELETE | `/admin/art-pieces/{artPiece}`        | `art-pieces.destroy`       | auth + verified   | [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L98)      |
+| PATCH  | `/admin/art-pieces/{artPiece}/status` | `art-pieces.status.update` | auth + verified   | [ArtPieceController::updateStatus](../../app/Http/Controllers/ArtPieceController.php#L67) |
 
 Defined in [routes/web.php](../../routes/web.php#L14).
 

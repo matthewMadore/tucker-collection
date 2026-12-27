@@ -38,9 +38,11 @@ Route::get('checkout/complete', [CheckoutController::class, 'complete'])->name('
 Route::get('orders/{order}', [OrderController::class, 'show'])->middleware('signed')->name('orders.show');
 Route::post('stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', [ArtPieceController::class, 'index'])->name('dashboard');
-    Route::post('art-pieces', [ArtPieceController::class, 'store']);
+// The admin pages, all under /admin (the login protects them, not the
+// address).
+Route::middleware(['auth', 'verified'])->prefix('admin')->group(function () {
+    Route::get('/', [ArtPieceController::class, 'index'])->name('dashboard');
+    Route::post('art-pieces', [ArtPieceController::class, 'store'])->name('art-pieces.store');
     Route::get('art-pieces/{artPiece}', [ArtPieceController::class, 'show'])->name('art-pieces.show');
     Route::patch('art-pieces/{artPiece}', [ArtPieceController::class, 'update'])->name('art-pieces.update');
     Route::delete('art-pieces/{artPiece}', [ArtPieceController::class, 'destroy'])->name('art-pieces.destroy');
@@ -53,7 +55,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('art-pieces/{artPiece}/images/{image}', [ArtPieceImageController::class, 'destroy'])->scopeBindings()->name('art-pieces.images.destroy');
     Route::get('messages', [ContactMessageController::class, 'index'])->name('messages.index');
     Route::get('activity', [AuditEntryController::class, 'index'])->name('activity.index');
-    Route::get('about/edit', [AboutPageController::class, 'edit'])->name('about.edit');
+    Route::get('about', [AboutPageController::class, 'edit'])->name('about.edit');
     Route::put('about', [AboutPageController::class, 'update'])->name('about.update');
     Route::post('stats/refresh', [StatsController::class, 'refresh'])
         ->middleware('throttle:analytics-refresh')
@@ -62,5 +64,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('sales/{order}/ship', [SalesController::class, 'ship'])->name('sales.ship');
     Route::post('sales/{order}/refund', [SalesController::class, 'refund'])->name('sales.refund');
 });
+
+// The admin pages' addresses before /admin, kept working for bookmarks and
+// the phone home-screen icon (it opened /dashboard).
+Route::permanentRedirect('dashboard', '/admin');
+Route::permanentRedirect('art-pieces/{artPiece}', '/admin/art-pieces/{artPiece}')->whereNumber('artPiece');
+Route::permanentRedirect('messages', '/admin/messages');
+Route::permanentRedirect('activity', '/admin/activity');
+Route::permanentRedirect('about/edit', '/admin/about');
+Route::permanentRedirect('sales', '/admin/sales');
+Route::permanentRedirect('settings/{page?}', '/admin/settings/{page}');
 
 require __DIR__.'/settings.php';

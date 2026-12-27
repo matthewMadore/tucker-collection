@@ -166,12 +166,12 @@ The admin piece page has a **Photos** section under the gallery
 **Add photos**, and per photo **↺ Left**, **Right ↻**, **Replace** and
 **Remove**. Photo 1 is the cover.
 
-| Method | Path                                            | Name                        | Handler                                                                                        |
-| ------ | ----------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------- |
-| POST   | `/art-pieces/{artPiece}/images`                 | `art-pieces.images.store`   | [ArtPieceImageController::store](../../app/Http/Controllers/ArtPieceImageController.php#L30)   |
-| POST   | `/art-pieces/{artPiece}/images/{image}/replace` | `art-pieces.images.replace` | [ArtPieceImageController::replace](../../app/Http/Controllers/ArtPieceImageController.php#L62) |
-| POST   | `/art-pieces/{artPiece}/images/{image}/rotate`  | `art-pieces.images.rotate`  | [ArtPieceImageController::rotate](../../app/Http/Controllers/ArtPieceImageController.php#L73)  |
-| DELETE | `/art-pieces/{artPiece}/images/{image}`         | `art-pieces.images.destroy` | [ArtPieceImageController::destroy](../../app/Http/Controllers/ArtPieceImageController.php#L81) |
+| Method | Path                                                  | Name                        | Handler                                                                                        |
+| ------ | ----------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------- |
+| POST   | `/admin/art-pieces/{artPiece}/images`                 | `art-pieces.images.store`   | [ArtPieceImageController::store](../../app/Http/Controllers/ArtPieceImageController.php#L30)   |
+| POST   | `/admin/art-pieces/{artPiece}/images/{image}/replace` | `art-pieces.images.replace` | [ArtPieceImageController::replace](../../app/Http/Controllers/ArtPieceImageController.php#L62) |
+| POST   | `/admin/art-pieces/{artPiece}/images/{image}/rotate`  | `art-pieces.images.rotate`  | [ArtPieceImageController::rotate](../../app/Http/Controllers/ArtPieceImageController.php#L73)  |
+| DELETE | `/admin/art-pieces/{artPiece}/images/{image}`         | `art-pieces.images.destroy` | [ArtPieceImageController::destroy](../../app/Http/Controllers/ArtPieceImageController.php#L81) |
 
 All are behind `auth` + `verified`. The `{image}` routes use scoped
 bindings: an image id from another piece returns 404.

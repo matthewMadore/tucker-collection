@@ -22,7 +22,7 @@ test('adding a piece with characters creates new ones and reuses existing ones',
     $this->actingAs(User::factory()->create());
     Character::factory()->create(['name' => 'Sideshow Bob', 'slug' => 'sideshow-bob']);
 
-    $this->post('/art-pieces', [
+    $this->post(route('art-pieces.store'), [
         'name' => 'Sketch',
         'price' => '10',
         'characters' => ['sideshow bob ', 'Bart Simpson', 'Bart  simpson', ''],
@@ -55,7 +55,7 @@ test('editing a piece adds and removes characters', function () {
 test('character names are validated', function (array $characters) {
     $this->actingAs(User::factory()->create());
 
-    $this->post('/art-pieces', ['name' => 'Sketch', 'price' => '10', 'characters' => $characters])
+    $this->post(route('art-pieces.store'), ['name' => 'Sketch', 'price' => '10', 'characters' => $characters])
         ->assertSessionHasErrors();
 
     expect(ArtPiece::count())->toBe(0)

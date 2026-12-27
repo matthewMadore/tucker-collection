@@ -2,7 +2,7 @@
     "name": "Tucker Collection",
     "short_name": "Tucker",
     "description": "Manage and browse the Tucker art collection.",
-    "start_url": "/dashboard",
+    "start_url": "/admin",
     "scope": "/",
     "display": "standalone",
     "background_color": "#ffffff",

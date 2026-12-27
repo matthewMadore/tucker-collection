@@ -9,7 +9,7 @@ use App\Models\User;
 test('typing a new series when adding a piece creates it', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->post('/art-pieces', ['name' => 'Sketch', 'price' => '10', 'series' => '  Rugrats '])
+    $this->post(route('art-pieces.store'), ['name' => 'Sketch', 'price' => '10', 'series' => '  Rugrats '])
         ->assertSessionHasNoErrors();
 
     $series = Series::sole();
@@ -22,7 +22,7 @@ test('an existing series is reused, whatever the capitalization or spacing', fun
     $this->actingAs(User::factory()->create());
     $simpsons = Series::factory()->create(['name' => 'The Simpsons', 'slug' => 'the-simpsons']);
 
-    $this->post('/art-pieces', ['name' => 'Sketch', 'price' => '10', 'series' => 'the simpsons ']);
+    $this->post(route('art-pieces.store'), ['name' => 'Sketch', 'price' => '10', 'series' => 'the simpsons ']);
 
     expect(Series::count())->toBe(1)
         ->and(ArtPiece::sole()->series_id)->toBe($simpsons->id);
@@ -45,7 +45,7 @@ test('editing a piece can set, change and clear its series', function () {
 test('a series name can\'t be longer than 80 characters', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->post('/art-pieces', ['name' => 'Sketch', 'price' => '10', 'series' => str_repeat('a', 81)])
+    $this->post(route('art-pieces.store'), ['name' => 'Sketch', 'price' => '10', 'series' => str_repeat('a', 81)])
         ->assertSessionHasErrors('series');
 
     expect(Series::count())->toBe(0);
@@ -57,7 +57,7 @@ test('the filter lists only series with public pieces, so a new one appears once
     $draftOnly = Series::factory()->create(['name' => 'Drafts', 'slug' => 'drafts']);
     ArtPiece::factory()->for($draftOnly)->create(['status' => 'draft']);
 
-    $this->post('/art-pieces', ['name' => 'Sketch', 'price' => '10', 'series' => 'Rugrats']);
+    $this->post(route('art-pieces.store'), ['name' => 'Sketch', 'price' => '10', 'series' => 'Rugrats']);
     $this->get(route('home'))
         ->assertInertia(fn ($page) => $page->has('seriesFilters', 0));
 
