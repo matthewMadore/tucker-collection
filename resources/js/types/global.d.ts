@@ -16,6 +16,8 @@ declare module '@inertiajs/core' {
             name: string;
             /** Off: gallery only (no Buy button, no Sales menu). */
             shopEnabled: boolean;
+            /** Whether the store has published a chat answer (shows the chat). */
+            chatEnabled: boolean;
             /** Show the "Site under construction" banner. */
             underConstruction: boolean;
             auth: Auth;

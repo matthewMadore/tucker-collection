@@ -61,6 +61,12 @@ final class AppServiceProvider extends ServiceProvider
         ]);
 
         // Analytics beacons: plenty for real browsing, too few to flood.
+        // The chat is public: plenty for a real visitor, not for a script.
+        RateLimiter::for('chat', fn (Request $request) => [
+            Limit::perMinute(10)->by($request->ip()),
+            Limit::perHour(60)->by($request->ip()),
+        ]);
+
         RateLimiter::for('events', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
 
         // "Update analytics now": a run takes about a minute anyway.

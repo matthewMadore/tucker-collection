@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\FaqEntry;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -52,6 +53,8 @@ final class HandleInertiaRequests extends Middleware
             'name' => Config::string('app.name'),
             'shopEnabled' => Config::boolean('shop.enabled'),
             'underConstruction' => Config::boolean('shop.under_construction'),
+            // The chat button shows once the store has published an answer.
+            'chatEnabled' => fn (): bool => FaqEntry::published()->exists(),
             'auth' => [
                 'user' => $request->user(),
             ],

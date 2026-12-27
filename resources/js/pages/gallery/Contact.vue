@@ -12,6 +12,8 @@ const props = defineProps<{
     /** The piece they're asking about (from "Ask about this piece"). */
     piece: { id: number; name: string; url: string } | null;
     topics: { value: string; label: string }[];
+    /** A question the chat couldn't answer, to start the message with. */
+    question: string;
 }>();
 
 const analyticsVisitorId = visitorId();
@@ -120,6 +122,7 @@ const fieldClass =
                 <textarea
                     id="message"
                     name="message"
+                    :value="question"
                     rows="6"
                     required
                     minlength="10"

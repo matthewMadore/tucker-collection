@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { Code, LayoutGrid } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
+import ChatWidget from '@/components/ChatWidget.vue';
 import { Button } from '@/components/ui/button';
 import { SOURCE_CODE_URL } from '@/lib/links';
 import { about, contact, dashboard, home, login, stats } from '@/routes';
@@ -120,8 +121,14 @@ import { about, contact, dashboard, home, login, stats } from '@/routes';
         >
             Site under construction: pieces aren't for sale yet.
         </p>
-        <main class="mx-auto w-full max-w-7xl flex-1">
+        <!-- Room at the bottom so the chat button never covers the end of a page. -->
+        <main
+            class="mx-auto w-full max-w-7xl flex-1"
+            :class="{ 'pb-16': $page.props.chatEnabled }"
+        >
             <slot />
         </main>
+
+        <ChatWidget v-if="$page.props.chatEnabled" />
     </div>
 </template>

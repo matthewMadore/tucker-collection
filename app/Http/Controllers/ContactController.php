@@ -15,6 +15,7 @@ use App\Services\AnalyticsEventRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,6 +38,8 @@ final class ContactController extends Controller
         return Inertia::render('gallery/Contact', [
             'piece' => $piece === null ? null : ['id' => $piece->id, 'name' => $piece->name, 'url' => $piece->publicUrl()],
             'topics' => ContactTopic::options(),
+            // A question the chat couldn't answer, to start the message with.
+            'question' => Str::limit($request->string('question')->trim()->value(), 500, ''),
         ]);
     }
 

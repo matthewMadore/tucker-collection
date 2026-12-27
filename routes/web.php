@@ -7,6 +7,7 @@ use App\Http\Controllers\AnalyticsEventController;
 use App\Http\Controllers\ArtPieceController;
 use App\Http\Controllers\ArtPieceImageController;
 use App\Http\Controllers\AuditEntryController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContactMessageController;
@@ -24,6 +25,9 @@ Route::get('/', [GalleryController::class, 'index'])->name('home');
 Route::get('art/{artPiece}/{slug?}', [GalleryController::class, 'show'])->name('gallery.show');
 Route::get('about', [AboutPageController::class, 'show'])->name('about');
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
+Route::post('chat', ChatController::class)
+    ->middleware('throttle:chat')
+    ->name('chat.ask');
 Route::post('contact', [ContactController::class, 'store'])
     ->middleware('throttle:contact')
     ->name('contact.store');

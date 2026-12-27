@@ -304,6 +304,12 @@ sequenceDiagram
   answers", made for a phone; changes are on the Activity page). A
   migration adds 16 questions buyers usually ask as unpublished drafts
   with no answers: the facts are the store's to write.
+- The public chat (an "Ask" button on every public page, shown once an
+  answer is published) posts to `POST /chat`
+  ([ChatController](../../app/Http/Controllers/ChatController.php),
+  10 a minute and 60 an hour per visitor) and shows the matched answer
+  as plain text. With no match it links to the contact page with the
+  question (and the piece, on a piece's page) filled in. No AI yet.
 
 ### `audit_entries` (the Activity page)
 

@@ -14,7 +14,7 @@ test('the app shares everything Inertia itself shares, plus its own props', func
     $inertias = array_keys((new Middleware)->share($request));
 
     expect($ours)->toContain(...$inertias)
-        ->and($ours)->toBe(['errors', 'name', 'shopEnabled', 'underConstruction', 'auth']);
+        ->and($ours)->toBe(['errors', 'name', 'shopEnabled', 'underConstruction', 'chatEnabled', 'auth']);
 });
 
 test('a page gets the shared props', function () {
