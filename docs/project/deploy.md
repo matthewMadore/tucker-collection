@@ -160,7 +160,7 @@ git push → CI (lint, types, tests) → ✅ → GitHub logs in to AWS (OIDC)
 ```bash
 cd ~/tucker-collection
 docker compose -f compose.prod.yaml ps                    # what's running
-docker compose -f compose.prod.yaml logs app --tail 50    # recent errors
+docker compose -f compose.prod.yaml logs app --tail 50    # web server output (errors: see Logs)
 docker compose -f compose.prod.yaml exec -it app php artisan app:create-user
 docker compose -f compose.prod.yaml logs analytics --tail 50          # pipeline runs
 docker compose -f compose.prod.yaml exec analytics tucker-analytics status
@@ -168,6 +168,40 @@ docker compose -f compose.prod.yaml exec analytics tucker-analytics status
 # Deploy by hand (normally automatic, see above)
 git pull --ff-only && ./scripts/deploy.sh
 ```
+
+## Logs (Server)
+
+| What                                                       | Where                                                       | Kept                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------- |
+| Errors and warnings (incl. failed logins, Stripe problems) | `storage/logs/laravel-YYYY-MM-DD.log` on the storage volume | 14 days, one file a day          |
+| Admin changes and account events                           | the **Activity** page (`audit_entries` table)               | forever (small)                  |
+| Analytics runs                                             | `tucker-analytics status`, and the Stats page for admins    | in `pipeline_runs`               |
+| Container output (web server, worker, Postgres)            | `docker compose ... logs <service>`                         | 3 × 10 MB, and reset each deploy |
+
+The log level is `info`, and the daily rotation and Docker's size caps are
+set in `compose.prod.yaml`, so they apply whatever the server's `.env`
+says. The log file lives on the storage volume because a deploy recreates
+the containers, and Docker drops a container's output when it does.
+
+```bash
+cd ~/tucker-collection
+docker compose -f compose.prod.yaml exec app sh -c 'ls storage/logs'           # which days
+docker compose -f compose.prod.yaml exec app sh -c 'tail -50 storage/logs/laravel-$(date +%F).log'
+docker compose -f compose.prod.yaml exec app sh -c 'grep -h "Failed login" storage/logs/*.log | tail'
+```
+
+**Error alerts:** when the site hits an unexpected error (one that shows
+a 500 page, not a 404 or a form error), every admin gets an email with
+the error, the page (method and path, never the query string, which can
+hold an order link's signature) and which day's log has the details. At
+most one email an hour for the same error, and a failed alert email is
+logged without breaking the error page
+([ErrorAlerts](../../app/Services/ErrorAlerts.php)). Failed analytics runs
+don't email; they show on the Stats page for admins.
+
+The old single `storage/logs/laravel.log` (from before daily files) stops
+growing and can be deleted. Shipping logs off the server (CloudWatch or
+S3) is left until the server's own logs aren't enough.
 
 ## Trade-offs
 

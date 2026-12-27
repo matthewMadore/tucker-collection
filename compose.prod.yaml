@@ -1,21 +1,42 @@
 # Production: docker compose -f compose.prod.yaml up -d --build
 # Settings come from .env on the server (never committed).
 
+# Docker keeps each container's output (docker compose logs) with no size
+# limit by default, which can fill the disk. Cap it at 3 files of 10 MB.
+x-logging: &logging
+    logging:
+        driver: json-file
+        options:
+            max-size: '10m'
+            max-file: '3'
+
+# The app's own log: a file on the storage volume, so it survives deploys
+# (a redeploy recreates the containers, and Docker drops their output),
+# one file a day, kept 14 days. These override the server's .env.
+x-log-settings: &log-settings
+    LOG_STACK: daily
+    LOG_DAILY_DAYS: '14'
+    LOG_LEVEL: info
+
 x-app: &app
     build: .
     image: tucker-collection
     restart: unless-stopped
     env_file: .env
+    environment:
+        <<: *log-settings
     volumes:
         - storage:/app/storage
     depends_on:
         pgsql:
             condition: service_healthy
+    <<: *logging
 
 services:
     app:
         <<: *app
         environment:
+            <<: *log-settings
             SERVER_NAME: '${SERVER_NAME:-localhost}'
         ports:
             - '80:80'
@@ -48,6 +69,7 @@ services:
             target: live
         image: tucker-analytics
         restart: unless-stopped
+        <<: *logging
         environment:
             DATABASE_URL: 'postgresql://'
             PGHOST: pgsql
@@ -63,6 +85,7 @@ services:
     pgsql:
         image: postgres:18-alpine
         restart: unless-stopped
+        <<: *logging
         environment:
             POSTGRES_DB: '${DB_DATABASE}'
             POSTGRES_USER: '${DB_USERNAME}'
