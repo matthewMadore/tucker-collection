@@ -10,6 +10,7 @@ use App\Services\CheckoutService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Throwable;
 
 /**
@@ -24,9 +25,9 @@ final class ReleaseExpiredHoldsCommand extends Command
     {
         $orders = Order::with('payment')
             ->where('status', OrderStatus::Pending->value)
-            ->whereHas('items', fn ($items) => $items
+            ->whereHas('items', fn (Builder $items) => $items
                 ->whereNull('voided_at')
-                ->whereHas('artPiece', fn ($piece) => $piece->where('status', 'held')->where('held_until', '<', now())))
+                ->whereHas('artPiece', fn (Builder $piece) => $piece->where('status', 'held')->where('held_until', '<', now())))
             ->get();
 
         $released = 0;

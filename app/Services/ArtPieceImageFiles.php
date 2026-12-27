@@ -99,7 +99,7 @@ final class ArtPieceImageFiles
             $copy->setImageFormat('webp');
             $copy->setImageCompressionQuality(self::WEBP_QUALITY);
 
-            if (! $disk->put(self::sizedPath($path, $size), $copy->getImageBlob())) {
+            if ($disk->put(self::sizedPath($path, $size), $copy->getImageBlob()) === false) {
                 throw new RuntimeException('Failed to store a smaller copy of an art piece image.');
             }
 
@@ -144,7 +144,7 @@ final class ArtPieceImageFiles
 
         $newPath = self::DIRECTORY.'/'.Str::random(40).'.'.pathinfo($path, PATHINFO_EXTENSION);
 
-        if (! $disk->put($newPath, $imagick->getImageBlob())) {
+        if ($disk->put($newPath, $imagick->getImageBlob()) === false) {
             throw new RuntimeException('Failed to store a rotated art piece image.');
         }
 

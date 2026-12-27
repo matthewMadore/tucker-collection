@@ -11,6 +11,7 @@ use App\Services\CheckoutService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Config;
 
 final class CheckoutController extends Controller
 {
@@ -21,7 +22,7 @@ final class CheckoutController extends Controller
     public function store(CheckoutRequest $request, ArtPiece $artPiece, CheckoutService $checkout): JsonResponse
     {
         // Gallery-only mode takes no orders; drafts don't exist publicly.
-        abort_unless(config('shop.enabled') && $artPiece->status->isPublic(), 404);
+        abort_unless(Config::boolean('shop.enabled') && $artPiece->status->isPublic(), 404);
 
         ['order' => $order, 'clientSecret' => $clientSecret, 'shipping' => $shipping] = $checkout->checkout(
             $artPiece,

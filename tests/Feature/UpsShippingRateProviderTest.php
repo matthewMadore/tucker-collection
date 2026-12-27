@@ -118,3 +118,15 @@ test('the app uses live UPS rates only when UPS credentials are configured', fun
     'no credentials: flat rate' => [null, FlatRateShippingProvider::class],
     'credentials set: live UPS' => ['ups-client', UpsShippingRateProvider::class],
 ]);
+
+test('an address line of "0" is sent, and an empty line 2 left out', function () {
+    Http::fake([
+        '*/security/v1/oauth/token' => $this->token,
+        '*/api/rating/v2409/Rate' => ($this->rate)(['TotalCharges' => ['CurrencyCode' => 'USD', 'MonetaryValue' => '47.23']]),
+    ]);
+
+    $this->provider->quote($this->piece, [...$this->address, 'line1' => '0', 'line2' => '']);
+
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/api/rating/v2409/Rate')
+        && $request['RateRequest']['Shipment']['ShipTo']['Address']['AddressLine'] === ['0']);
+});

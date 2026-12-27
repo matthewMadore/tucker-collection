@@ -11,6 +11,7 @@ use App\Models\ArtPieceImage;
 use App\Models\Character;
 use App\Models\Series;
 use App\Services\CheckoutService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,14 +41,14 @@ final class GalleryController extends Controller
         $sort = GallerySort::tryFrom((string) $request->query('sort')) ?? GallerySort::Featured;
 
         $artPieces = ($soldOnly ? ArtPiece::where('status', ArtPieceStatus::Sold) : ArtPiece::inGallery())
-            ->when($selected !== null, fn ($query) => $query->where('series_id', $selected?->id))
-            ->when($character !== null, fn ($query) => $query->whereRelation('characters', 'characters.id', $character?->id))
+            ->when($selected !== null, fn (Builder $query) => $query->where('series_id', $selected?->id))
+            ->when($character !== null, fn (Builder $query) => $query->whereRelation('characters', 'characters.id', $character?->id))
             ->with(['images' => fn (Relation $query) => $query->orderBy('position')])
-            ->when($sort === GallerySort::MostViewed, fn ($query) => $query->mostViewed())
+            ->when($sort === GallerySort::MostViewed, fn (Builder $query) => $query->mostViewed())
             ->when(
                 $soldOnly,
-                fn ($query) => $query->latest('updated_at')->orderByDesc('id'),
-                fn ($query) => $query->inGalleryOrder(),
+                fn (Builder $query) => $query->latest('updated_at')->orderByDesc('id'),
+                fn (Builder $query) => $query->inGalleryOrder(),
             )
             ->paginate(24)
             ->through(fn (ArtPiece $artPiece) => [

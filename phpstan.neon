@@ -1,6 +1,7 @@
 includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
 
 parameters:
     paths:
@@ -13,3 +14,11 @@ parameters:
     # The strictest level: mixed (an unknown type) can't be used without a
     # check, so values from requests, config and APIs are narrowed first.
     level: 10
+
+    # phpstan-strict-rules, minus one rule that's a false positive for
+    # Laravel: Eloquent's query builder declares methods like orderBy()
+    # static and forwards calls through magic, so every normal query
+    # ($piece->images()->orderBy(...)) was reported as a "dynamic call to
+    # a static method".
+    strictRules:
+        dynamicCallOnStaticMethod: false

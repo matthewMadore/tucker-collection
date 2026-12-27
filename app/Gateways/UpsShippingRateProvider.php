@@ -180,7 +180,8 @@ final class UpsShippingRateProvider implements ShippingRateProvider
     private function upsAddress(array $address): array
     {
         return [
-            'AddressLine' => array_values(array_filter([$address['line1'] ?? '', $address['line2'] ?? ''])),
+            // filled() drops an empty line 2 but keeps a line that's just "0".
+            'AddressLine' => array_values(array_filter([$address['line1'] ?? '', $address['line2'] ?? ''], filled(...))),
             'City' => $address['city'] ?? '',
             'StateProvinceCode' => $address['state'] ?? '',
             'PostalCode' => $address['postal_code'] ?? '',
