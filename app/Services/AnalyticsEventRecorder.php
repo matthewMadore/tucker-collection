@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  * here, in memory, and never stored: only the device class, whether it's
  * a bot, and the referring site's host are kept.
  */
-class AnalyticsEventRecorder
+final class AnalyticsEventRecorder
 {
     public function __construct(private readonly UserAgentClassifier $classifier) {}
 

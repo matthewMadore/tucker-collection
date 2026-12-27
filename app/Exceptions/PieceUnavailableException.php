@@ -11,7 +11,7 @@ use RuntimeException;
  * Someone else held or bought the piece first. A 409 conflict, not a
  * validation error: the request was fine, the piece just isn't for sale now.
  */
-class PieceUnavailableException extends RuntimeException
+final class PieceUnavailableException extends RuntimeException
 {
     public function __construct()
     {

@@ -12,7 +12,7 @@ use Stripe\Exception\SignatureVerificationException;
 use Stripe\Exception\UnexpectedValueException;
 use Stripe\Webhook;
 
-class StripeWebhookController extends Controller
+final class StripeWebhookController extends Controller
 {
     public function __invoke(Request $request, StripeWebhookHandler $handler): JsonResponse
     {

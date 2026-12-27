@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * @extends Factory<ArtPieceImage>
  */
-class ArtPieceImageFactory extends Factory
+final class ArtPieceImageFactory extends Factory
 {
     /**
      * Define the model's default state.

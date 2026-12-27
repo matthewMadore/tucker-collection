@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property PaymentStatus $status
  */
-class Payment extends Model
+final class Payment extends Model
 {
     /** @use HasFactory<PaymentFactory> */
     use HasFactory, TransitionsStatus;

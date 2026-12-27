@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
  * @property-read string $thumbnail_url
  * @property-read string $large_url
  */
-class ArtPieceImage extends Model
+final class ArtPieceImage extends Model
 {
     /** @use HasFactory<ArtPieceImageFactory> */
     use HasFactory;

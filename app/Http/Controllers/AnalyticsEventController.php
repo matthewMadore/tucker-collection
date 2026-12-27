@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
  * can't add the token); it only accepts anonymous, validated events and
  * is rate-limited.
  */
-class AnalyticsEventController extends Controller
+final class AnalyticsEventController extends Controller
 {
     public function store(StoreAnalyticsEventRequest $request, AnalyticsEventRecorder $recorder): Response
     {

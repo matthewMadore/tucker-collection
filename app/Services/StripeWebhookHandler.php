@@ -29,7 +29,7 @@ use Stripe\StripeObject;
  * the source of truth for payment: it's signed, retried, and arrives even
  * if the buyer closes the tab.
  */
-class StripeWebhookHandler
+final class StripeWebhookHandler
 {
     public function __construct(
         private readonly PaymentGateway $gateway,

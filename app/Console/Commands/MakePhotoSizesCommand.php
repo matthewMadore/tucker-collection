@@ -20,7 +20,7 @@ use Throwable;
  */
 #[Signature('app:make-photo-sizes {--all : Remake the copies for every photo, not just those missing them}')]
 #[Description('Make the smaller copies of art piece photos that the pages show')]
-class MakePhotoSizes extends Command
+final class MakePhotoSizesCommand extends Command
 {
     public function handle(ArtPieceImageFiles $files): int
     {

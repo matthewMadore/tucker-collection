@@ -17,7 +17,7 @@ use Illuminate\Queue\SerializesModels;
  * To the owners when a buyer disputes a charge with their bank, and again
  * when the dispute closes. Responding (evidence) happens in Stripe.
  */
-class PaymentDisputed extends Mailable implements ShouldQueue
+final class PaymentDisputed extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 

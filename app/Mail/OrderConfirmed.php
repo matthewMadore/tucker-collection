@@ -16,7 +16,7 @@ use Illuminate\Queue\SerializesModels;
  * To the buyer once the webhook marks the order paid, with a signed link to
  * the order page. (Stripe's own receipt covers the charge itself.)
  */
-class OrderConfirmed extends Mailable implements ShouldQueue
+final class OrderConfirmed extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 

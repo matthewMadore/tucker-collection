@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * @extends Factory<StatsSnapshot>
  */
-class StatsSnapshotFactory extends Factory
+final class StatsSnapshotFactory extends Factory
 {
     /**
      * Define the model's default state: a small, valid payload.

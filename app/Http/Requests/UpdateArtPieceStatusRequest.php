@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-class UpdateArtPieceStatusRequest extends FormRequest
+final class UpdateArtPieceStatusRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.

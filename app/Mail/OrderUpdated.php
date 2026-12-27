@@ -16,7 +16,7 @@ use Illuminate\Queue\SerializesModels;
 /**
  * To the buyer when staff ship or refund their order.
  */
-class OrderUpdated extends Mailable implements ShouldQueue
+final class OrderUpdated extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 

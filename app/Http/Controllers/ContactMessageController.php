@@ -12,7 +12,7 @@ use Inertia\Response;
  * The admins' inbox for the public contact form, newest first. Opening the
  * page marks what's on it as read; the page shows which ones were new.
  */
-class ContactMessageController extends Controller
+final class ContactMessageController extends Controller
 {
     public function index(): Response
     {

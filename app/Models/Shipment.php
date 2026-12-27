@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ShipmentStatus $status
  * @property ?CarbonImmutable $last_carrier_sync_at
  */
-class Shipment extends Model
+final class Shipment extends Model
 {
     /** @use HasFactory<ShipmentFactory> */
     use HasFactory;

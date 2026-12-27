@@ -12,7 +12,7 @@ use App\Models\ArtPiece;
  * per full $1,000 of the piece's price. Used when UPS credentials aren't
  * configured, and as the fallback when the UPS API fails at checkout.
  */
-class FlatRateShippingProvider implements ShippingRateProvider
+final class FlatRateShippingProvider implements ShippingRateProvider
 {
     public const int BASE_RATE_CENTS = 4_500;
 

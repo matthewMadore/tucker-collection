@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * @extends Factory<PipelineRun>
  */
-class PipelineRunFactory extends Factory
+final class PipelineRunFactory extends Factory
 {
     /**
      * Define the model's default state: a finished, successful run.

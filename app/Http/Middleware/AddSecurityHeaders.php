@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - Over HTTPS, browsers remember to use HTTPS for a year (HSTS), so a
  *   network can't quietly downgrade a visit to plain HTTP.
  */
-class AddSecurityHeaders
+final class AddSecurityHeaders
 {
     /**
      * @param  Closure(Request): (Response)  $next

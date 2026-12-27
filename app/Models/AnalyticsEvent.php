@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $device_class
  * @property bool $is_bot
  */
-class AnalyticsEvent extends Model
+final class AnalyticsEvent extends Model
 {
     /** @use HasFactory<AnalyticsEventFactory> */
     use HasFactory;

@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 /**
  * @extends Factory<Payment>
  */
-class PaymentFactory extends Factory
+final class PaymentFactory extends Factory
 {
     /**
      * Define the model's default state. The amount matches the order total.

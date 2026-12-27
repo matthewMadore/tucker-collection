@@ -11,7 +11,7 @@ use Inertia\AlwaysProp;
 use Inertia\Inertia;
 use Inertia\Middleware;
 
-class HandleInertiaRequests extends Middleware
+final class HandleInertiaRequests extends Middleware
 {
     /**
      * The root template that's loaded on the first page visit.

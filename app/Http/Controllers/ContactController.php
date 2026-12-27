@@ -22,7 +22,7 @@ use Inertia\Response;
  * The public contact form. Messages are saved for the admins' Messages
  * page, and emailed to them too once outgoing mail is set up.
  */
-class ContactController extends Controller
+final class ContactController extends Controller
 {
     /**
      * ?piece=12 (the piece page's "Ask about this piece" link) fills in

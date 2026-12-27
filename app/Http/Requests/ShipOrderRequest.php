@@ -7,7 +7,7 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class ShipOrderRequest extends FormRequest
+final class ShipOrderRequest extends FormRequest
 {
     /**
      * @return array<string, ValidationRule|array<mixed>|string>

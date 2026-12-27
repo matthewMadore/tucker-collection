@@ -22,7 +22,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
 
-class ArtPieceController extends Controller
+final class ArtPieceController extends Controller
 {
     public function index(): Response
     {

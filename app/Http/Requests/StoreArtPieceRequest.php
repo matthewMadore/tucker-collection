@@ -12,7 +12,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 
-class StoreArtPieceRequest extends FormRequest
+final class StoreArtPieceRequest extends FormRequest
 {
     use ArtPieceValidationRules, ReadsUploadedImages;
 

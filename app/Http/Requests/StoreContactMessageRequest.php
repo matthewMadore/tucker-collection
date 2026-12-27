@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
  * (routes/web.php) there's a honeypot: "website" is hidden from people, so
  * only bots fill it in, and a filled-in one is refused.
  */
-class StoreContactMessageRequest extends FormRequest
+final class StoreContactMessageRequest extends FormRequest
 {
     /**
      * @return array<string, ValidationRule|array<mixed>|string>

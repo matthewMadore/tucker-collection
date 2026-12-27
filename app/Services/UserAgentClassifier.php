@@ -9,7 +9,7 @@ namespace App\Services;
  * agent itself never has to be stored: the kind of device, and whether
  * it's a known crawler.
  */
-class UserAgentClassifier
+final class UserAgentClassifier
 {
     /**
      * Crawlers, link previewers and headless browsers. Matched

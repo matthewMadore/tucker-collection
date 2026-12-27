@@ -19,7 +19,7 @@ use Inertia\Response;
  * Staff view of paid orders: ship them, refund them. Orders that never got
  * paid (pending or cancelled) aren't sales and aren't listed.
  */
-class SalesController extends Controller
+final class SalesController extends Controller
 {
     public function index(): Response
     {

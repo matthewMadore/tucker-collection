@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 #[Signature('app:request-analytics-run')]
 #[Description('Ask the analytics pipeline to run (the Stats page refreshes when it finishes)')]
-class RequestAnalyticsRun extends Command
+final class RequestAnalyticsRunCommand extends Command
 {
     public function handle(PipelineRunRequester $requester): int
     {

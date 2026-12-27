@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Mail;
  * order row, so a double-click or two staff at once can't ship or refund
  * twice; the second attempt finds the new status and is refused.
  */
-class OrderService
+final class OrderService
 {
     public function __construct(private readonly PaymentGateway $gateway) {}
 

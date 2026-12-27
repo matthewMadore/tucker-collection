@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
  * A quarter turn: 90 is clockwise (right), -90 counterclockwise (left).
  * Cropping and other edits happen in photo apps before uploading.
  */
-class RotateArtPieceImageRequest extends FormRequest
+final class RotateArtPieceImageRequest extends FormRequest
 {
     /**
      * @return array<string, ValidationRule|array<mixed>|string>

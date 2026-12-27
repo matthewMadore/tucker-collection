@@ -16,7 +16,7 @@ use Stripe\StripeClient;
  * and answers with queued JSON responses, so the SDK's own request building
  * (URLs, form params, headers) is what gets tested.
  */
-class RecordingStripeHttpClient implements ClientInterface
+final class RecordingStripeHttpClient implements ClientInterface
 {
     /** @var list<array{method: string, url: string, headers: list<string>, params: array<string, string|int|bool|array<string, string|int|bool>>}> */
     public array $requests = [];

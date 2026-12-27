@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
  * Guest checkout. Deliberately has no amount field: the price is always
  * read from the art piece in CheckoutService.
  */
-class CheckoutRequest extends FormRequest
+final class CheckoutRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.

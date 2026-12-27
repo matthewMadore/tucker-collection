@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * } $payload
  * @property CarbonImmutable $published_at
  */
-class StatsSnapshot extends Model
+final class StatsSnapshot extends Model
 {
     /** @use HasFactory<StatsSnapshotFactory> */
     use HasFactory;

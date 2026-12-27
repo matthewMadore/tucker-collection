@@ -16,7 +16,7 @@ use Illuminate\Validation\Validator;
  * Adding photos to an existing piece. Same per-file and per-request limits
  * as creating one, and the piece's total stays within MAX_IMAGES.
  */
-class StoreArtPieceImagesRequest extends FormRequest
+final class StoreArtPieceImagesRequest extends FormRequest
 {
     use ReadsUploadedImages;
 

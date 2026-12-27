@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
  * against the contract in analytics/docs/events.md; anything else is
  * rejected, so the pipeline can trust what it reads.
  */
-class StoreAnalyticsEventRequest extends FormRequest
+final class StoreAnalyticsEventRequest extends FormRequest
 {
     /**
      * @return array<string, ValidationRule|array<mixed>|string>

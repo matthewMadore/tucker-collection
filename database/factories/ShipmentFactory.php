@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * @extends Factory<Shipment>
  */
-class ShipmentFactory extends Factory
+final class ShipmentFactory extends Factory
 {
     /**
      * Define the model's default state.

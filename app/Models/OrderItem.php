@@ -17,7 +17,7 @@ use LogicException;
  *
  * @property ?CarbonImmutable $voided_at
  */
-class OrderItem extends Model
+final class OrderItem extends Model
 {
     /** @use HasFactory<OrderItemFactory> */
     use HasFactory;

@@ -17,7 +17,7 @@ use Illuminate\Queue\SerializesModels;
  * To the shop's owners when someone sends the contact form. Replying to it
  * replies to the visitor.
  */
-class ContactMessageReceived extends Mailable implements ShouldQueue
+final class ContactMessageReceived extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 

@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $message
  * @property ?CarbonImmutable $read_at
  */
-class ContactMessage extends Model
+final class ContactMessage extends Model
 {
     /** @use HasFactory<ContactMessageFactory> */
     use HasFactory;

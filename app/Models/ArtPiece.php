@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  * @property ?int $gallery_position
  * @property ?CarbonImmutable $held_until
  */
-class ArtPiece extends Model
+final class ArtPiece extends Model
 {
     /** @use HasFactory<ArtPieceFactory> */
     use HasFactory, TransitionsStatus;
@@ -193,7 +193,7 @@ class ArtPiece extends Model
     protected static function booted(): void
     {
         // A deleted piece's place closes up, like unranking it.
-        static::deleted(function (ArtPiece $artPiece): void {
+        self::deleted(function (ArtPiece $artPiece): void {
             $position = $artPiece->gallery_position;
 
             if ($position !== null) {

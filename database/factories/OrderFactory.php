@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * @extends Factory<Order>
  */
-class OrderFactory extends Factory
+final class OrderFactory extends Factory
 {
     /**
      * Define the model's default state.

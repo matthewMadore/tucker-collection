@@ -20,7 +20,7 @@ use UnexpectedValueException;
  * If UPS fails, checkout still works at the flat rate, and a warning is
  * logged.
  */
-class UpsShippingRateProvider implements ShippingRateProvider
+final class UpsShippingRateProvider implements ShippingRateProvider
 {
     private const string TOKEN_CACHE_KEY = 'ups.oauth_token';
 

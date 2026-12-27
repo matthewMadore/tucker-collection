@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property string $slug
  */
-class Series extends Model
+final class Series extends Model
 {
     /** @use HasFactory<SeriesFactory> */
     use FindsOrCreatesByName, HasFactory;

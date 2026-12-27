@@ -140,32 +140,32 @@ accounts are created from the command line.
 
 | Method | Path                            | Name                       | Access            | Handler                                                                                   |
 | ------ | ------------------------------- | -------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
-| GET    | `/`                             | `home`                     | public            | [GalleryController::index](../../app/Http/Controllers/GalleryController.php#L16)          |
-| GET    | `/art/{artPiece}`               | `gallery.show`             | public, non-draft | [GalleryController::show](../../app/Http/Controllers/GalleryController.php#L37)           |
-| GET    | `/art-pieces/{artPiece}`        | `art-pieces.show`          | auth + verified   | [ArtPieceController::show](../../app/Http/Controllers/ArtPieceController.php#L40)         |
-| PATCH  | `/art-pieces/{artPiece}`        | `art-pieces.update`        | auth + verified   | [ArtPieceController::update](../../app/Http/Controllers/ArtPieceController.php#L76)       |
-| DELETE | `/art-pieces/{artPiece}`        | `art-pieces.destroy`       | auth + verified   | [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L96)      |
-| PATCH  | `/art-pieces/{artPiece}/status` | `art-pieces.status.update` | auth + verified   | [ArtPieceController::updateStatus](../../app/Http/Controllers/ArtPieceController.php#L65) |
+| GET    | `/`                             | `home`                     | public            | [GalleryController::index](../../app/Http/Controllers/GalleryController.php#L18)          |
+| GET    | `/art/{artPiece}`               | `gallery.show`             | public, non-draft | [GalleryController::show](../../app/Http/Controllers/GalleryController.php#L39)           |
+| GET    | `/art-pieces/{artPiece}`        | `art-pieces.show`          | auth + verified   | [ArtPieceController::show](../../app/Http/Controllers/ArtPieceController.php#L42)         |
+| PATCH  | `/art-pieces/{artPiece}`        | `art-pieces.update`        | auth + verified   | [ArtPieceController::update](../../app/Http/Controllers/ArtPieceController.php#L78)       |
+| DELETE | `/art-pieces/{artPiece}`        | `art-pieces.destroy`       | auth + verified   | [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L98)      |
+| PATCH  | `/art-pieces/{artPiece}/status` | `art-pieces.status.update` | auth + verified   | [ArtPieceController::updateStatus](../../app/Http/Controllers/ArtPieceController.php#L67) |
 
-Defined in [routes/web.php](../../routes/web.php#L12).
+Defined in [routes/web.php](../../routes/web.php#L14).
 
 ## Call chain: publishing a piece
 
 | #   | Location                                                                                   | Responsibility                                                                                                                                 |
 | --- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | [art-pieces/Show.vue:102](../../resources/js/pages/art-pieces/Show.vue#L102)               | `changeStatus()` sends `PATCH /art-pieces/{id}/status` with `{ status }` via `useForm`.                                                        |
-| 2   | [routes/web.php:27](../../routes/web.php#L27)                                              | Inside the `auth` + `verified` group: guests are redirected to login.                                                                          |
+| 2   | [routes/web.php:29](../../routes/web.php#L29)                                              | Inside the `auth` + `verified` group: guests are redirected to login.                                                                          |
 | 3   | [UpdateArtPieceStatusRequest.php](../../app/Http/Requests/UpdateArtPieceStatusRequest.php) | `Rule::enum(ArtPieceStatus::class)`: anything else fails with "The selected status is invalid." A piece with an open order is refused (below). |
-| 4   | [ArtPieceController.php:65](../../app/Http/Controllers/ArtPieceController.php#L65)         | Saves the status, flashes the toast, redirects back. Inertia reloads the page props.                                                           |
+| 4   | [ArtPieceController.php:67](../../app/Http/Controllers/ArtPieceController.php#L67)         | Saves the status, flashes the toast, redirects back. Inertia reloads the page props.                                                           |
 | 5   | Postgres                                                                                   | The `status_valid` CHECK constraint rejects unknown values even if application validation is bypassed.                                         |
 
 ## Call chain: a visitor opens the gallery
 
 | #   | Location                                                                         | Responsibility                                                                                             |
 | --- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 1   | [routes/web.php:12](../../routes/web.php#L12)                                    | Public route, no middleware beyond `web`.                                                                  |
-| 2   | [GalleryController.php:16](../../app/Http/Controllers/GalleryController.php#L16) | `ArtPiece::visibleToPublic()`, images eager-loaded in `position` order, paginated.                         |
-| 3   | [ArtPiece.php:70](../../app/Models/ArtPiece.php#L70)                             | The `visibleToPublic` scope: `WHERE status IN ('published', 'held', 'sold')`.                              |
+| 1   | [routes/web.php:14](../../routes/web.php#L14)                                    | Public route, no middleware beyond `web`.                                                                  |
+| 2   | [GalleryController.php:18](../../app/Http/Controllers/GalleryController.php#L18) | `ArtPiece::visibleToPublic()`, images eager-loaded in `position` order, paginated.                         |
+| 3   | [ArtPiece.php:72](../../app/Models/ArtPiece.php#L72)                             | The `visibleToPublic` scope: `WHERE status IN ('published', 'held', 'sold')`.                              |
 | 4   | [gallery/Index.vue](../../resources/js/pages/gallery/Index.vue)                  | Renders inside [PublicLayout.vue](../../resources/js/layouts/PublicLayout.vue) (logo, Log in / Dashboard). |
 
 ## Key decisions
@@ -203,7 +203,7 @@ Defined in [routes/web.php](../../routes/web.php#L12).
 
 - **Ordered pieces are sales records:** `order_items.art_piece_id` is
   `ON DELETE RESTRICT`, so a piece on any order, live or voided, is kept
-  for the sales history. [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L96)
+  for the sales history. [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L98)
   checks first and returns a readable error instead of a database
   exception. Draft hides such a piece from the public. Image files are
   deleted after the rows (the cascade removes the image rows), so a
@@ -212,8 +212,8 @@ Defined in [routes/web.php](../../routes/web.php#L12).
   is used by both the admin and public piece pages.
 - **Closed registration over an admin role:** with two accounts, created
   by the owner, an `is_admin` flag adds nothing yet. Fortify's
-  registration feature is removed in [config/fortify.php](../../config/fortify.php#L148),
-  and [CreateUser.php](../../app/Console/Commands/CreateUser.php)
+  registration feature is removed in [config/fortify.php](../../config/fortify.php#L150),
+  and [CreateUserCommand.php](../../app/Console/Commands/CreateUserCommand.php)
   (`php artisan app:create-user`) creates verified accounts. It marks the
   email verified because the person running it is the account owner, and
   outgoing mail isn't configured yet.

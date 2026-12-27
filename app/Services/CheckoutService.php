@@ -15,7 +15,7 @@ use App\Models\ArtPiece;
 use App\Models\Order;
 use Illuminate\Support\Facades\DB;
 
-class CheckoutService
+final class CheckoutService
 {
     /**
      * How long a buyer has to pay before the piece is released.

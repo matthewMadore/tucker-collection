@@ -18,7 +18,7 @@ use Throwable;
  */
 #[Signature('app:release-expired-holds')]
 #[Description('Cancel unpaid checkouts whose hold expired and put their pieces back on sale')]
-class ReleaseExpiredHolds extends Command
+final class ReleaseExpiredHoldsCommand extends Command
 {
     public function handle(CheckoutService $checkout): int
     {

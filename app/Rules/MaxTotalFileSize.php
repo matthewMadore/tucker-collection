@@ -13,7 +13,7 @@ use Illuminate\Translation\PotentiallyTranslatedString;
  * Fails when the uploaded files in an array together exceed a size budget.
  * Per-file size and type are left to the field's own rules (e.g. File::types()->max()).
  */
-class MaxTotalFileSize implements ValidationRule
+final class MaxTotalFileSize implements ValidationRule
 {
     public function __construct(public int $maxKilobytes) {}
 

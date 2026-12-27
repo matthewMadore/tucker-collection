@@ -15,7 +15,7 @@ use Illuminate\Queue\SerializesModels;
 /**
  * To the shop's owners when a piece sells: what sold and where to ship it.
  */
-class OrderReceived extends Mailable implements ShouldQueue
+final class OrderReceived extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 

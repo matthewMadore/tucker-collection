@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * @extends Factory<ContactMessage>
  */
-class ContactMessageFactory extends Factory
+final class ContactMessageFactory extends Factory
 {
     /**
      * Define the model's default state.

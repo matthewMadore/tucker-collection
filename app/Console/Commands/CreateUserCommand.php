@@ -21,7 +21,7 @@ use function Laravel\Prompts\text;
  */
 #[Signature('app:create-user')]
 #[Description('Create a verified login for someone who manages the art pieces')]
-class CreateUser extends Command
+final class CreateUserCommand extends Command
 {
     public function handle(): int
     {

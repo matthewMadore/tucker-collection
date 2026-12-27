@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 /**
  * Used when no Stripe keys are configured (local development and tests).
  */
-class FakeStripePaymentGateway implements PaymentGateway
+final class FakeStripePaymentGateway implements PaymentGateway
 {
     public function createIntent(Order $order): PaymentIntent
     {

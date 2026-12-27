@@ -19,7 +19,7 @@ use Inertia\Response;
  * The public Stats page: the newest snapshot the analytics pipeline
  * published, and when. Admins also get "Update analytics now".
  */
-class StatsController extends Controller
+final class StatsController extends Controller
 {
     public function show(Request $request): Response
     {

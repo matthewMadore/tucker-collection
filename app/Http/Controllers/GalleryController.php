@@ -20,7 +20,7 @@ use Inertia\Response;
 /**
  * The public, no-login side of the site: published, held and sold pieces.
  */
-class GalleryController extends Controller
+final class GalleryController extends Controller
 {
     /**
      * In the admin's ranking (then unranked pieces, newest first), 24 at a

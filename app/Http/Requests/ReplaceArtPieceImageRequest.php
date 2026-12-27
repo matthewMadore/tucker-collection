@@ -11,7 +11,7 @@ use Illuminate\Validation\Rules\File;
 /**
  * Swapping one photo for a new file, keeping its place in the order.
  */
-class ReplaceArtPieceImageRequest extends FormRequest
+final class ReplaceArtPieceImageRequest extends FormRequest
 {
     /**
      * @return array<string, ValidationRule|array<mixed>|string>

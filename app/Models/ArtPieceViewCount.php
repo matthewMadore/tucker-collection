@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $visitors
  * @property CarbonImmutable $published_at
  */
-class ArtPieceViewCount extends Model
+final class ArtPieceViewCount extends Model
 {
     /** @use HasFactory<ArtPieceViewCountFactory> */
     use HasFactory;

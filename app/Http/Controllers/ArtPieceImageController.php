@@ -23,7 +23,7 @@ use Throwable;
  * the old file. If saving the row fails, the new file is deleted instead,
  * so the disk never keeps files no row points at.
  */
-class ArtPieceImageController extends Controller
+final class ArtPieceImageController extends Controller
 {
     public function __construct(private readonly ArtPieceImageFiles $files) {}
 

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * the admin's button both come through here, so there's one way to start
  * a run.
  */
-class PipelineRunRequester
+final class PipelineRunRequester
 {
     public const string CHANNEL = 'analytics_run';
 

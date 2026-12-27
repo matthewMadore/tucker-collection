@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 /**
  * @extends Factory<AnalyticsEvent>
  */
-class AnalyticsEventFactory extends Factory
+final class AnalyticsEventFactory extends Factory
 {
     /**
      * Define the model's default state.

@@ -8,7 +8,7 @@ use App\Concerns\ArtPieceValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class UpdateArtPieceRequest extends FormRequest
+final class UpdateArtPieceRequest extends FormRequest
 {
     use ArtPieceValidationRules;
 

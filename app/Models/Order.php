@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\URL;
  * @property array<string, string> $shipping_address
  * @property ?CarbonImmutable $placed_at
  */
-class Order extends Model
+final class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */
     use HasFactory, TransitionsStatus;

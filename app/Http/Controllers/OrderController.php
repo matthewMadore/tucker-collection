@@ -12,7 +12,7 @@ use Inertia\Response;
  * The buyer's view of their order. Guests have no account, so access is by
  * the signed link in their email (the route's "signed" middleware).
  */
-class OrderController extends Controller
+final class OrderController extends Controller
 {
     public function show(Order $order): Response
     {

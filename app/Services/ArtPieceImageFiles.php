@@ -22,7 +22,7 @@ use Throwable;
  * photo also gets smaller WebP copies (SIZES) for the pages to show; the
  * original is kept for "open full size".
  */
-class ArtPieceImageFiles
+final class ArtPieceImageFiles
 {
     public const string DIRECTORY = 'art-pieces';
 

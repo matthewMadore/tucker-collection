@@ -13,7 +13,7 @@ use Stripe\StripeClient;
  * The only class that calls the Stripe API. Used whenever STRIPE_SECRET is
  * set (see AppServiceProvider); otherwise the fake gateway is used.
  */
-class StripePaymentGateway implements PaymentGateway
+final class StripePaymentGateway implements PaymentGateway
 {
     public function __construct(private readonly StripeClient $stripe) {}
 

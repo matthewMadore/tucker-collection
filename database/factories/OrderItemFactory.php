@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * @extends Factory<OrderItem>
  */
-class OrderItemFactory extends Factory
+final class OrderItemFactory extends Factory
 {
     /**
      * Define the model's default state. The snapshot copies the piece's

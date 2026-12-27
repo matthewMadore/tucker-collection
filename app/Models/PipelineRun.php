@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @method static Builder<static> active() runs requested or running (the #[Scope] below; this line is for editors)
  */
-class PipelineRun extends Model
+final class PipelineRun extends Model
 {
     /** @use HasFactory<PipelineRunFactory> */
     use HasFactory;

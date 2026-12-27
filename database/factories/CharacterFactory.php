@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 /**
  * @extends Factory<Character>
  */
-class CharacterFactory extends Factory
+final class CharacterFactory extends Factory
 {
     /**
      * Define the model's default state.
