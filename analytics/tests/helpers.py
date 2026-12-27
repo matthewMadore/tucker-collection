@@ -10,6 +10,7 @@ from tucker_analytics.marts import ALL_MARTS, BUILD_PREFIX, Mart, MartBuilder
 from tucker_analytics.models import CheckContext, MartWindow, PipelineRun
 from tucker_analytics.transform import (
     BotFilter,
+    CharacterDimensionBuilder,
     DateDimensionBuilder,
     Deduplicator,
     FactBuilder,
@@ -90,6 +91,16 @@ def insert_series(conn: Connection, name: str, slug: str | None = None) -> int:
     return series_id
 
 
+def insert_character(conn: Connection, name: str, slug: str | None = None) -> int:
+    """Insert a character and return its id."""
+    row = conn.execute(
+        "insert into public.characters (name, slug) values (%s, %s) returning id",
+        (name, slug or name.lower().replace(" ", "-")),
+    ).fetchone()
+    character_id: int = require_row(row)["id"]
+    return character_id
+
+
 def insert_piece(conn: Connection, name: str = "Owl storyboard", **columns: Any) -> int:
     """Insert a piece (published, $100 by default) and return its id."""
     values: dict[str, Any] = {"name": name, "price_cents": 10000, "status": "published", **columns}
@@ -120,6 +131,7 @@ def load_facts(conn: Connection, window: MartWindow = WINDOW) -> None:
     Deduplicator(conn, window_seconds=2).apply()
     Sessionizer(conn, gap_minutes=30).apply()
     SeriesDimensionBuilder(conn).build()
+    CharacterDimensionBuilder(conn).build()
     period_days = (window.end - window.start).days + 1
     DateDimensionBuilder(conn, window.timezone).build(today=window.end, period_days=period_days)
     PieceHistoryBuilder(conn).build(NOON)

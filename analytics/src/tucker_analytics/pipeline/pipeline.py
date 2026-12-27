@@ -13,6 +13,7 @@ from tucker_analytics.repositories import RunRepository
 from tucker_analytics.settings import Settings
 from tucker_analytics.transform import (
     BotFilter,
+    CharacterDimensionBuilder,
     DateDimensionBuilder,
     Deduplicator,
     FactBuilder,
@@ -68,6 +69,7 @@ class Pipeline:
             visits = Sessionizer(conn, settings.session_gap_minutes).apply()
 
             SeriesDimensionBuilder(conn).build()
+            CharacterDimensionBuilder(conn).build()
             DateDimensionBuilder(conn, settings.timezone).build(today, settings.period_days)
             PieceHistoryBuilder(conn).build(now)
             loaded = FactBuilder(conn, settings.timezone).build()

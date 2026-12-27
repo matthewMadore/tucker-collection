@@ -87,9 +87,12 @@ a piece to #1 get it more views?" is a join, not a guess.
 Limitation: changes are seen at run time, so two changes within an hour
 become one version. That's fine for hourly reporting.
 
-### `dim_series`, `dim_date`
+### `dim_series`, `dim_character`, `dim_date`
 
-`dim_series`: one row per series (type 1: the current name). `dim_date`:
+`dim_series` and `dim_character`: one row per series and per character
+(type 1: the current name, kept after deletion), built by one shared
+`NamedDimensionBuilder`. `dim_character` labels the Filter menu's
+character choices (`character:<slug>`) in `mart_filters`. `dim_date`:
 one row per day, generated (date, week, month, year, weekday).
 
 ## Marts (what the Stats page reads)
@@ -107,6 +110,19 @@ number is defined in [metrics.md](metrics.md).
 | `mart_filters`        | filter value                   | what visitors filter for                  |
 | `mart_referrers`      | referrer host                  | where visitors come from                  |
 | `mart_devices`        | device class                   | phone vs desktop                          |
+
+## Serving back to the store
+
+Publishing (after the checks pass, in the same transaction) writes two
+store tables the pipeline owns the contents of, and Laravel the shape:
+
+- `stats_snapshots`: one JSON payload per run, for the Stats page.
+- `art_piece_view_counts`: each piece's views and visitors over the
+  period, from `mart_piece_stats`, replaced whole each time (pieces with
+  no views, or deleted from the store, get no row). The gallery's **Most
+  viewed** sort reads it, so the store sorts by cleaned numbers (bots and
+  double-fires removed) without querying raw events: the warehouse
+  feeding the app back ("reverse ETL").
 
 ## Data-quality checks (the "audit" step)
 

@@ -22,6 +22,19 @@ create table art_pieces (
     gallery_position integer
 );
 
+create table characters (
+    id bigserial primary key,
+    name text not null,
+    slug text not null unique
+);
+
+create table art_piece_view_counts (
+    art_piece_id bigint primary key references art_pieces on delete cascade,
+    views integer not null,
+    visitors integer not null,
+    published_at timestamptz not null
+);
+
 create table art_piece_images (
     id bigserial primary key,
     art_piece_id bigint not null references art_pieces on delete cascade,

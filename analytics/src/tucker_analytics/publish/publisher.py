@@ -7,7 +7,11 @@ from psycopg import sql
 
 from tucker_analytics.marts import BUILD_PREFIX, Mart
 from tucker_analytics.publish.snapshot_builder import SnapshotBuilder
-from tucker_analytics.repositories import MartRepository, SnapshotRepository
+from tucker_analytics.repositories import (
+    MartRepository,
+    SnapshotRepository,
+    ViewCountRepository,
+)
 from tucker_analytics.types import Connection
 
 
@@ -18,7 +22,8 @@ class Publisher:
     transaction: each build table replaces its live mart (drop and
     rename, so readers see the old or the new one, never half of each),
     then the Stats page's snapshot is built from the live marts and
-    stored. Old snapshots beyond ``keep`` are deleted.
+    stored, and the gallery's view counts ("Most viewed") replaced. Old
+    snapshots beyond ``keep`` are deleted.
     """
 
     def __init__(self, conn: Connection) -> None:
@@ -50,4 +55,5 @@ class Publisher:
         payload = SnapshotBuilder(MartRepository(self._conn)).build()
         snapshot_id = snapshots.add(run_id, payload, now)
         snapshots.prune(keep)
+        ViewCountRepository(self._conn).replace(now)
         return snapshot_id

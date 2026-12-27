@@ -41,6 +41,8 @@ def test_a_run_goes_from_new_events_to_a_published_snapshot(
     assert snapshot["published_at"] == NOON
     assert snapshot["payload"]["totals"]["page_views"] == 1
     assert snapshot["payload"]["pieces"][0]["asks"] == 1
+    views = conn.execute("select art_piece_id, views from public.art_piece_view_counts")
+    assert [(row["art_piece_id"], row["views"]) for row in views] == [(owl, 1)]
 
 
 def test_the_next_run_reads_only_new_events(conn: Connection, settings: Settings) -> None:
@@ -88,6 +90,7 @@ def test_a_failed_check_rolls_the_whole_run_back(
         "analytics.fact_event",
         "analytics.dim_piece",
         "analytics.visitor_sessions",
+        "public.art_piece_view_counts",
     ):
         assert count(conn, table) == 0, table
     live = conn.execute(

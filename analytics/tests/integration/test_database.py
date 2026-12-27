@@ -30,7 +30,7 @@ def test_the_store_tables_are_left_alone(store: Connection) -> None:
         "select count(*) as n from information_schema.tables where table_schema = 'public'"
     ).fetchone()
     assert tables is not None
-    assert tables["n"] == 9
+    assert tables["n"] == 11
 
 
 def test_a_failing_migration_applies_nothing(
