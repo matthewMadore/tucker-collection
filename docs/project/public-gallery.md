@@ -79,14 +79,27 @@ accounts are created from the command line.
   that suggests existing series; typing a new name creates one on save.
   Names match by slug, so "the simpsons " reuses "The Simpsons".
 - **Filter:** one **Filter** button opens a menu. It sits on its own row
-  at the top right, above the art (never over a piece). The menu: **All**, one item per series with pieces in the
-  gallery (alphabetically), then **Sold** (only sold pieces, most
+  at the top right, above the art (never over a piece). The menu: **All**,
+  then a **Series** section (one item per series with pieces in the
+  gallery, alphabetically), then a **Characters** section (one item per
+  character in a gallery piece, alphabetically), then **Sold** (only sold pieces, most
   recently sold first, not shuffled; shown once anything has sold). A sold
   piece's own page still works and says "Sold". A new series appears
   automatically once one of its pieces is published. Items link to
-  `/?series=<slug>` or `/?show=sold`, so a filtered gallery has its
+  `/?series=<slug>`, `/?character=<slug>` or `/?show=sold`, so a filtered gallery has its
   own address; the button shows the current choice. Unknown values show
   everything.
+- **Characters:** who appears in a piece
+  ([Character](../../app/Models/Character.php), e.g. Sideshow Bob). A
+  piece can have several. In the add and edit forms, **Characters** takes
+  one name at a time: type it and press Enter (or a comma); existing
+  characters are suggested, a new name creates one on save, repeats are
+  ignored, and a name left typed in the box is still saved. Each shows as
+  a chip with a remove button ([NamesInput.vue](../../resources/js/components/NamesInput.vue)).
+  Names match by slug, like series, and are at most 60 characters. A
+  piece's public page lists its characters, each linking to the gallery
+  filtered to them. The `filter_used` event records a character as
+  `character:<slug>`, since a character and a series can share a slug.
 - **Endless scroll:** there are no page links. The gallery prop is an
   Inertia scroll prop (`Inertia::scroll()` in
   [GalleryController](../../app/Http/Controllers/GalleryController.php));

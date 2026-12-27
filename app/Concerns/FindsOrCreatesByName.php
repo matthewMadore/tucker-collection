@@ -5,8 +5,8 @@ namespace App\Concerns;
 use Illuminate\Support\Str;
 
 /**
- * For models the admin creates by typing a name in a piece form (a series,
- * like a series), with `name` and a unique `slug` column.
+ * For models the admin creates by typing a name in a piece form (a series
+ * or a character), with `name` and a unique `slug` column.
  */
 trait FindsOrCreatesByName
 {

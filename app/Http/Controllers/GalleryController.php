@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Enums\ArtPieceStatus;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
+use App\Models\Character;
 use App\Models\Series;
 use App\Services\CheckoutService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,13 +26,16 @@ class GalleryController extends Controller
      */
     public function index(Request $request): Response
     {
-        // ?series=the-simpsons shows one series, ?show=sold only sold pieces;
-        // anything else (or nothing) shows everything for sale.
+        // ?series=the-simpsons shows one series, ?character=sideshow-bob the
+        // pieces a character is in, ?show=sold only sold pieces; anything
+        // else (or nothing) shows everything for sale.
         $selected = Series::where('slug', (string) $request->query('series', ''))->first();
+        $character = Character::where('slug', (string) $request->query('character', ''))->first();
         $soldOnly = $request->query('show') === 'sold';
 
         $artPieces = ($soldOnly ? ArtPiece::where('status', ArtPieceStatus::Sold) : ArtPiece::inGallery())
             ->when($selected !== null, fn ($query) => $query->where('series_id', $selected?->id))
+            ->when($character !== null, fn ($query) => $query->whereRelation('characters', 'characters.id', $character?->id))
             ->with(['images' => fn ($query) => $query->orderBy('position')])
             ->when(
                 $soldOnly,
@@ -63,6 +68,15 @@ class GalleryController extends Controller
                 ->map(fn (Series $series) => ['value' => $series->slug, 'label' => $series->name])
                 ->all(),
             'selectedSeries' => $selected?->slug,
+            // Characters in gallery pieces, alphabetically, like the series.
+            'characterFilters' => fn () => Character::whereIn('id', DB::table('art_piece_character')
+                ->whereIn('art_piece_id', ArtPiece::inGallery()->select('id'))
+                ->select('character_id'))
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Character $character) => ['value' => $character->slug, 'label' => $character->name])
+                ->all(),
+            'selectedCharacter' => $character?->slug,
             'soldOnly' => $soldOnly,
             // The Sold filter shows only once something has sold.
             'hasSold' => fn () => ArtPiece::where('status', ArtPieceStatus::Sold)->exists(),
@@ -73,7 +87,7 @@ class GalleryController extends Controller
     {
         abort_unless($artPiece->status->isPublic(), 404);
 
-        $artPiece->load(['images' => fn ($query) => $query->orderBy('position')]);
+        $artPiece->load(['images' => fn ($query) => $query->orderBy('position'), 'characters']);
 
         return Inertia::render('gallery/Show', [
             'artPiece' => [
@@ -84,6 +98,10 @@ class GalleryController extends Controller
                 'status' => $artPiece->status->value,
                 'status_label' => $artPiece->status->label(),
                 'images' => $artPiece->images->map(fn (ArtPieceImage $image) => $image->toDisplayArray())->all(),
+                // Each links to the gallery filtered to that character.
+                'characters' => $artPiece->characters
+                    ->map(fn (Character $character) => ['value' => $character->slug, 'label' => $character->name])
+                    ->all(),
             ],
             'stripeKey' => config('services.stripe.key'),
             'holdMinutes' => CheckoutService::HOLD_MINUTES,

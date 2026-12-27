@@ -44,13 +44,19 @@ defineProps<{
     imageUploadLimits: ImageUploadLimits;
     /** Existing series, suggested in the add form. */
     seriesNames: string[];
+    /** Existing characters, suggested in the add form. */
+    characterNames: string[];
 }>();
 </script>
 
 <template>
     <Head title="Dashboard" />
 
-    <StoreArtPiece :limits="imageUploadLimits" :series-names="seriesNames" />
+    <StoreArtPiece
+        :limits="imageUploadLimits"
+        :series-names="seriesNames"
+        :character-names="characterNames"
+    />
 
     <div
         class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4"

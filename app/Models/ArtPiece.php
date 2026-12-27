@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
@@ -52,6 +53,35 @@ class ArtPiece extends Model
     public function series(): BelongsTo
     {
         return $this->belongsTo(Series::class);
+    }
+
+    /**
+     * Who appears in the piece, alphabetically.
+     *
+     * @return BelongsToMany<Character, $this>
+     */
+    public function characters(): BelongsToMany
+    {
+        return $this->belongsToMany(Character::class)->orderBy('name');
+    }
+
+    /**
+     * Set the piece's characters from the names typed in a form: existing
+     * ones are reused (matched by slug), new ones created, blanks and
+     * repeats ignored, and characters no longer listed are unlinked.
+     *
+     * @param  list<string>  $names
+     */
+    public function syncCharacterNames(array $names): void
+    {
+        $ids = collect($names)
+            ->map(fn (string $name) => Character::findOrCreateByName($name)?->id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $this->characters()->sync($ids);
     }
 
     /**

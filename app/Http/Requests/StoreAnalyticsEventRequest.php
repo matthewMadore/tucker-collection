@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\AnalyticsEventType;
 use App\Enums\ArtPieceStatus;
+use App\Models\Character;
 use App\Models\Series;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -43,7 +44,14 @@ class StoreAnalyticsEventRequest extends FormRequest
                 'nullable',
                 'string',
                 'required_if:event_type,filter_used',
-                Rule::in(['all', 'sold', ...Series::pluck('slug')->all()]),
+                // A series by its slug; a character as "character:<slug>" (a
+                // character and a series can share a slug, like SpongeBob).
+                Rule::in([
+                    'all',
+                    'sold',
+                    ...Series::pluck('slug')->all(),
+                    ...Character::pluck('slug')->map(fn (string $slug) => "character:{$slug}")->all(),
+                ]),
             ],
             'referrer' => ['nullable', 'string', 'max:2048'],
         ];

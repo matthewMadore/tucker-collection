@@ -4,6 +4,7 @@ import { useForm } from '@inertiajs/vue3';
 import { store } from '@/actions/App/Http/Controllers/ArtPieceController';
 import InputError from '@/components/InputError.vue';
 import SuggestInput from '@/components/SuggestInput.vue';
+import NamesInput from '@/components/NamesInput.vue';
 import {
     Dialog,
     DialogContent,
@@ -16,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { listError } from '@/lib/utils';
 import type { ImageUploadLimits } from '@/types';
 
 const props = defineProps<{
@@ -26,6 +28,8 @@ const props = defineProps<{
     limits: ImageUploadLimits;
     /** Existing series to suggest; a new name creates a series. */
     seriesNames: string[];
+    /** Existing characters to suggest; new names create characters. */
+    characterNames: string[];
 }>();
 
 /**
@@ -62,6 +66,7 @@ const form = useForm({
     price: '',
     description: '',
     series: '',
+    characters: [] as string[],
     images: [] as File[],
     /**
      * How far each photo is turned clockwise (0, 90, 180 or 270), in the
@@ -301,6 +306,19 @@ function handleSubmit() {
                         placeholder="e.g. The Simpsons (or a new one)"
                     />
                     <InputError :message="form.errors.series" />
+                </div>
+
+                <div class="grid gap-2">
+                    <Label for="characters">Characters</Label>
+                    <NamesInput
+                        id="characters"
+                        v-model="form.characters"
+                        :suggestions="characterNames"
+                        placeholder="e.g. Sideshow Bob, then Enter"
+                    />
+                    <InputError
+                        :message="listError(form.errors, 'characters')"
+                    />
                 </div>
 
                 <div class="grid gap-2">

@@ -12,6 +12,7 @@ import ArtPieceImageEditor from '@/components/ArtPieceImageEditor.vue';
 import ArtPieceImageGallery from '@/components/ArtPieceImageGallery.vue';
 import InputError from '@/components/InputError.vue';
 import SuggestInput from '@/components/SuggestInput.vue';
+import NamesInput from '@/components/NamesInput.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -27,6 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index as sales } from '@/actions/App/Http/Controllers/SalesController';
 import { dashboard } from '@/routes';
+import { listError } from '@/lib/utils';
 import type { ImageUploadLimits } from '@/types';
 
 const props = defineProps<{
@@ -36,6 +38,8 @@ const props = defineProps<{
         description: string;
         /** The series name, or null. */
         series: string | null;
+        /** Who appears in it, alphabetically. */
+        characters: string[];
         price_cents: number;
         status: string;
         allowed_statuses: string[];
@@ -55,6 +59,8 @@ const props = defineProps<{
     imageUploadLimits: ImageUploadLimits;
     /** Existing series to suggest; a new name creates a series. */
     seriesNames: string[];
+    /** Existing characters to suggest; new names create characters. */
+    characterNames: string[];
 }>();
 
 setLayoutProps({
@@ -75,6 +81,7 @@ const detailsForm = useForm({
     price: (props.artPiece.price_cents / 100).toFixed(2),
     description: props.artPiece.description,
     series: props.artPiece.series ?? '',
+    characters: [...props.artPiece.characters],
 });
 
 function startEditing(): void {
@@ -83,6 +90,7 @@ function startEditing(): void {
         price: (props.artPiece.price_cents / 100).toFixed(2),
         description: props.artPiece.description,
         series: props.artPiece.series ?? '',
+        characters: [...props.artPiece.characters],
     });
     detailsForm.reset();
     detailsForm.clearErrors();
@@ -172,6 +180,19 @@ function changeStatus(status: string): void {
                 </div>
 
                 <div class="grid gap-2">
+                    <Label for="characters">Characters</Label>
+                    <NamesInput
+                        id="characters"
+                        v-model="detailsForm.characters"
+                        :suggestions="characterNames"
+                        placeholder="e.g. Sideshow Bob, then Enter"
+                    />
+                    <InputError
+                        :message="listError(detailsForm.errors, 'characters')"
+                    />
+                </div>
+
+                <div class="grid gap-2">
                     <Label for="description">Description</Label>
                     <textarea
                         id="description"
@@ -200,6 +221,13 @@ function changeStatus(status: string): void {
                 <h1 class="text-xl font-semibold">{{ artPiece.name }}</h1>
                 <p class="text-muted-foreground text-sm">
                     {{ artPiece.series ?? 'No series' }}
+                </p>
+                <p class="text-muted-foreground text-sm">
+                    {{
+                        artPiece.characters.length > 0
+                            ? artPiece.characters.join(', ')
+                            : 'No characters'
+                    }}
                 </p>
                 <p class="text-lg">
                     ${{ (artPiece.price_cents / 100).toFixed(2) }}

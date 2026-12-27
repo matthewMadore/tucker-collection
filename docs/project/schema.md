@@ -8,6 +8,8 @@ Markdown preview render Mermaid blocks as diagrams.
 ```mermaid
 erDiagram
     art_pieces ||--o{ art_piece_images : "has many (ON DELETE CASCADE)"
+    art_pieces ||--o{ art_piece_character : "shows"
+    characters ||--o{ art_piece_character : "appears in"
     art_pieces ||--o{ order_items : "sold as (at most one live)"
     orders ||--|{ order_items : "contains"
     orders ||--o| payments : "paid by"
@@ -236,6 +238,11 @@ sequenceDiagram
   unique `slug`), or `NULL`. Series are created from the piece forms by
   typing a name ([Series](../../app/Models/Series.php)); deleting one leaves
   its pieces without a series.
+- Characters — who appears in a piece (`characters` table: `name`, unique
+  `slug`). Many-to-many, so they're linked through `art_piece_character`
+  (primary key `(art_piece_id, character_id)`, both `ON DELETE CASCADE`,
+  plus an index on `character_id` for the filter). Created from the piece
+  forms like series ([Character](../../app/Models/Character.php)).
 - `gallery_position` — the piece's place in the gallery (1 shows first),
   or `NULL` for unranked pieces, which come after the ranked ones. A
   unique constraint, `DEFERRABLE INITIALLY DEFERRED` (checked at commit,

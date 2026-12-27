@@ -8,6 +8,8 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
@@ -32,6 +34,10 @@ const props = defineProps<{
     seriesFilters: { value: string; label: string }[];
     /** The series shown, or null for all of them. */
     selectedSeries: string | null;
+    /** Characters in gallery pieces, alphabetically. */
+    characterFilters: { value: string; label: string }[];
+    /** The character shown, or null for everyone. */
+    selectedCharacter: string | null;
     /** Whether only sold pieces are shown (the main gallery hides them). */
     soldOnly: boolean;
     /** Whether anything has sold, to offer the Sold filter. */
@@ -46,12 +52,19 @@ const filterLabel = computed(() => {
     return (
         props.seriesFilters.find(
             (filter) => filter.value === props.selectedSeries,
-        )?.label ?? null
+        )?.label ??
+        props.characterFilters.find(
+            (filter) => filter.value === props.selectedCharacter,
+        )?.label ??
+        null
     );
 });
 
 const showingAll = computed(
-    () => props.selectedSeries === null && !props.soldOnly,
+    () =>
+        props.selectedSeries === null &&
+        props.selectedCharacter === null &&
+        !props.soldOnly,
 );
 </script>
 
@@ -65,8 +78,9 @@ const showingAll = computed(
     -->
     <div class="grid gap-4 p-4 pb-12">
         <!--
-            Filter by series: one button with a menu. The choices are links,
-            so a filtered gallery has its own address.
+            Filter: one button with a menu (All, each series, each
+            character, Sold). The choices are links, so a filtered gallery
+            has its own address.
         -->
         <div class="flex justify-end">
             <DropdownMenu>
@@ -80,7 +94,10 @@ const showingAll = computed(
                         <ChevronDown class="size-4" />
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" class="always-light min-w-48">
+                <DropdownMenuContent
+                    align="end"
+                    class="always-light max-h-[70vh] min-w-48 overflow-y-auto"
+                >
                     <DropdownMenuItem as-child>
                         <Link
                             :href="home()"
@@ -92,6 +109,14 @@ const showingAll = computed(
                             All
                         </Link>
                     </DropdownMenuItem>
+                    <template v-if="seriesFilters.length > 0">
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel
+                            class="text-muted-foreground text-xs font-normal"
+                        >
+                            Series
+                        </DropdownMenuLabel>
+                    </template>
                     <DropdownMenuItem
                         v-for="filter in seriesFilters"
                         :key="filter.value"
@@ -116,6 +141,42 @@ const showingAll = computed(
                             {{ filter.label }}
                         </Link>
                     </DropdownMenuItem>
+                    <template v-if="characterFilters.length > 0">
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel
+                            class="text-muted-foreground text-xs font-normal"
+                        >
+                            Characters
+                        </DropdownMenuLabel>
+                    </template>
+                    <DropdownMenuItem
+                        v-for="filter in characterFilters"
+                        :key="`character-${filter.value}`"
+                        as-child
+                    >
+                        <Link
+                            :href="home({ query: { character: filter.value } })"
+                            class="w-full cursor-pointer"
+                            data-test="character-filter-item"
+                            @click="
+                                track('filter_used', {
+                                    filter: `character:${filter.value}`,
+                                })
+                            "
+                            :aria-current="
+                                selectedCharacter === filter.value
+                                    ? 'page'
+                                    : undefined
+                            "
+                            :class="{
+                                'font-semibold':
+                                    selectedCharacter === filter.value,
+                            }"
+                        >
+                            {{ filter.label }}
+                        </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator v-if="hasSold" />
                     <DropdownMenuItem v-if="hasSold" as-child>
                         <Link
                             :href="home({ query: { show: 'sold' } })"

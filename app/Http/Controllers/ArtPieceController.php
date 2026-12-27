@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateArtPieceStatusRequest;
 use App\Http\Requests\UpdateGalleryPositionRequest;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
+use App\Models\Character;
 use App\Models\Series;
 use App\Services\ArtPieceImageFiles;
 use Illuminate\Http\RedirectResponse;
@@ -39,6 +40,7 @@ class ArtPieceController extends Controller
             'artPieces' => $artPieces,
             'imageUploadLimits' => StoreArtPieceRequest::imageUploadLimits(),
             'seriesNames' => Series::orderBy('name')->pluck('name'),
+            'characterNames' => Character::orderBy('name')->pluck('name'),
         ]);
     }
 
@@ -53,6 +55,7 @@ class ArtPieceController extends Controller
                 'name' => $artPiece->name,
                 'description' => $artPiece->description,
                 'series' => $artPiece->series?->name,
+                'characters' => $artPiece->characters->pluck('name')->all(),
                 'price_cents' => $artPiece->price_cents,
                 'status' => $artPiece->status->value,
                 'allowed_statuses' => $hasOpenOrder ? [] : array_map(fn (ArtPieceStatus $status) => $status->value, $artPiece->status->allowedTransitions()),
@@ -62,6 +65,7 @@ class ArtPieceController extends Controller
             ],
             'statuses' => ArtPieceStatus::options(),
             'seriesNames' => Series::orderBy('name')->pluck('name'),
+            'characterNames' => Character::orderBy('name')->pluck('name'),
             'imageUploadLimits' => StoreArtPieceRequest::imageUploadLimits(),
         ]);
     }
@@ -92,12 +96,15 @@ class ArtPieceController extends Controller
     {
         $validated = $request->validated();
 
-        $artPiece->update([
-            'name' => $validated['name'],
-            'description' => $validated['description'] ?? '',
-            'series_id' => Series::findOrCreateByName($validated['series'] ?? null)?->id,
-            'price_cents' => (int) round($validated['price'] * 100),
-        ]);
+        DB::transaction(function () use ($artPiece, $validated) {
+            $artPiece->update([
+                'name' => $validated['name'],
+                'description' => $validated['description'] ?? '',
+                'series_id' => Series::findOrCreateByName($validated['series'] ?? null)?->id,
+                'price_cents' => (int) round($validated['price'] * 100),
+            ]);
+            $artPiece->syncCharacterNames(array_values(array_filter($validated['characters'] ?? [], 'is_string')));
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Art piece updated.')]);
 
@@ -154,6 +161,7 @@ class ArtPieceController extends Controller
                     'series_id' => Series::findOrCreateByName($validated['series'] ?? null)?->id,
                     'price_cents' => (int) round($validated['price'] * 100),
                 ]);
+                $artPiece->syncCharacterNames(array_values(array_filter($validated['characters'] ?? [], 'is_string')));
 
                 foreach ($storedPaths as $position => $path) {
                     $artPiece->images()->create([

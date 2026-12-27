@@ -20,6 +20,8 @@ defineProps<{
             thumbnail_url: string;
             original_url: string;
         }[];
+        /** Who appears in it; each links to the gallery filtered to them. */
+        characters: { value: string; label: string }[];
     };
     stripeKey: string | null;
     holdMinutes: number;
@@ -57,6 +59,27 @@ defineProps<{
                 </div>
                 <p class="text-lg">
                     ${{ (artPiece.price_cents / 100).toFixed(2) }}
+                </p>
+                <p
+                    v-if="artPiece.characters.length > 0"
+                    class="text-sm"
+                    data-test="piece-characters"
+                >
+                    <span class="text-muted-foreground">Characters: </span>
+                    <template
+                        v-for="(character, index) in artPiece.characters"
+                        :key="character.value"
+                    >
+                        <Link
+                            :href="
+                                home({ query: { character: character.value } })
+                            "
+                            class="underline underline-offset-4"
+                            >{{ character.label }}</Link
+                        ><span v-if="index < artPiece.characters.length - 1"
+                            >,
+                        </span>
+                    </template>
                 </p>
                 <p
                     v-if="artPiece.description"
