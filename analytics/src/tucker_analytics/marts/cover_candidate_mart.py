@@ -22,7 +22,9 @@ class CoverCandidateMart(Mart):
         return f"""
             with positions as ({PhotoPositionMart().select()}),
             totals as (
-                select piece_id, sum(opens) as photo_opens from positions group by piece_id),
+                -- sum() of integers is numeric in Postgres; counts stay integers.
+                select piece_id, sum(opens)::integer as photo_opens
+                from positions group by piece_id),
             best as (
                 select distinct on (piece_id) piece_id, image_position, share
                 from positions

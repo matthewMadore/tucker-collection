@@ -177,25 +177,26 @@ Each phase ends with passing tests, a push, and an automatic deploy.
 
 - [ ] `events` table, collector endpoint, `useTrack()`, admin exclusion,
       `contact_sent`; Pest tests.
-- [ ] `analytics/` project with all tooling, CI job, Dockerfile.
-- [ ] `migrate`, `analytics` schema, `pipeline_runs`, `stg_events`.
-- [ ] Extract with the watermark; `run` command; run log.
-- [ ] `sample` command (fake events for demos and tests).
+- [x] `analytics/` project with all tooling, CI job, Dockerfile.
+- [x] `migrate`, `analytics` schema, `pipeline_runs`, `stg_events`.
+- [x] Extract with the watermark; `run` command; run log.
+- [x] `sample` command (fake events for demos and tests).
 
 ### Phase 2: model and check
 
-- [ ] Transforms: bot filter, deduplicator, sessionizer.
-- [ ] `dim_date`, `dim_series`, `dim_piece` (SCD Type 2), `fact_event`.
-- [ ] Quality checks and the quality gate.
-- [ ] Integration tests for every SQL step; coverage ≥ 95%.
+- [x] Transforms: bot filter, deduplicator, sessionizer.
+- [x] `dim_date`, `dim_series`, `dim_piece` (SCD Type 2), `fact_event`.
+- [x] Quality checks and the quality gate.
+- [x] Integration tests for every SQL step; coverage ≥ 95%.
 
 ### Phase 3: serve
 
-- [ ] Marts and the write-audit-publish swap.
-- [ ] Worker (LISTEN/NOTIFY with polling backup, `SKIP LOCKED` claim).
-- [ ] Hourly schedule; **Update analytics now** button with its warning.
-- [ ] **Stats** tab and page with **Last updated**.
-- [ ] `analytics` container in production; swap file; deploy.
+- [x] Marts and the write-audit-publish swap.
+- [x] Worker (LISTEN/NOTIFY with polling backup, `SKIP LOCKED` claim).
+- [x] Hourly schedule; **Update analytics now** button with its warning.
+- [x] **Stats** tab and page with **Last updated**.
+- [x] `analytics` container in production (deploys on the next push).
+- [ ] Swap file on the server.
 - [ ] `analytics/README.md` with a diagram and how to run it.
 
 ### Later (not now)

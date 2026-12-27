@@ -38,6 +38,28 @@ services:
         healthcheck:
             disable: true
 
+    # The analytics pipeline's worker (analytics/). Runs whenever a run is
+    # requested: hourly by the scheduler, or the Stats page's admin button.
+    # Its own small image, with only what it needs from .env: the database,
+    # through libpq's PG* variables (so any password characters work).
+    analytics:
+        build:
+            context: ./analytics
+            target: live
+        image: tucker-analytics
+        restart: unless-stopped
+        environment:
+            DATABASE_URL: 'postgresql://'
+            PGHOST: pgsql
+            PGDATABASE: '${DB_DATABASE}'
+            PGUSER: '${DB_USERNAME}'
+            PGPASSWORD: '${DB_PASSWORD}'
+            ANALYTICS_ENV: production
+        mem_limit: 256m
+        depends_on:
+            pgsql:
+                condition: service_healthy
+
     pgsql:
         image: postgres:18-alpine
         restart: unless-stopped

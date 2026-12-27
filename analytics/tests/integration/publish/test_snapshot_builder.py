@@ -1,11 +1,15 @@
 """Tests for tucker_analytics.publish.snapshot_builder."""
 
+import json
 import uuid
 
 from tests.helpers import go_live, insert_event, insert_piece, insert_series
 from tucker_analytics.publish import SnapshotBuilder
 from tucker_analytics.repositories import MartRepository
 from tucker_analytics.types import Connection
+
+# Each test round-trips the payload through JSON, as storing it does:
+# a Decimal equals its int in Python, so only JSON shows one slipped in.
 
 
 def test_the_payload_has_every_section_the_stats_page_reads(conn: Connection) -> None:
@@ -20,7 +24,7 @@ def test_the_payload_has_every_section_the_stats_page_reads(conn: Connection) ->
     )
     go_live(conn)
 
-    payload = SnapshotBuilder(MartRepository(conn)).build()
+    payload = json.loads(json.dumps(SnapshotBuilder(MartRepository(conn)).build()))
 
     assert payload["schema_version"] == 1
     assert (payload["period_days"], payload["period_start"], payload["period_end"]) == (
@@ -78,7 +82,7 @@ def test_rates_below_the_threshold_stay_empty_and_cover_hints_appear(conn: Conne
         )
     go_live(conn)
 
-    payload = SnapshotBuilder(MartRepository(conn)).build()
+    payload = json.loads(json.dumps(SnapshotBuilder(MartRepository(conn)).build()))
 
     assert (payload["pieces"][0]["ask_rate"], payload["pieces"][0]["browse_rate"]) == (None, None)
     assert payload["cover_candidates"] == [

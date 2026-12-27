@@ -78,12 +78,12 @@ docker --version && docker compose version    # check
 
 ## 7. Production Docker setup (Mac, committed to the repo)
 
-| File                | Purpose                                                                                                    |
-| ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `Dockerfile`        | Builds the app: PHP extensions, Composer packages, the Vue/CSS bundle. Node only exists in the build stage |
-| `compose.prod.yaml` | Runs 4 containers: `app` (web + HTTPS), `queue` (emails), `scheduler` (releases expired holds), `pgsql`    |
-| `docker/php.ini`    | Upload limits matching the art-piece form                                                                  |
-| `.dockerignore`     | Keeps `.env`, `node_modules`, `vendor` and tests out of the image                                          |
+| File                | Purpose                                                                                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Dockerfile`        | Builds the app: PHP extensions, Composer packages, the Vue/CSS bundle. Node only exists in the build stage                                                                                                               |
+| `compose.prod.yaml` | Runs 5 containers: `app` (web + HTTPS), `queue` (emails), `scheduler` (releases expired holds, requests the hourly analytics run), `analytics` (the [pipeline](../../analytics/README.md)'s worker, 256 MB cap), `pgsql` |
+| `docker/php.ini`    | Upload limits matching the art-piece form                                                                                                                                                                                |
+| `.dockerignore`     | Keeps `.env`, `node_modules`, `vendor` and tests out of the image                                                                                                                                                        |
 
 Sail (`compose.yaml`) is for local development only.
 
@@ -162,6 +162,8 @@ cd ~/tucker-collection
 docker compose -f compose.prod.yaml ps                    # what's running
 docker compose -f compose.prod.yaml logs app --tail 50    # recent errors
 docker compose -f compose.prod.yaml exec -it app php artisan app:create-user
+docker compose -f compose.prod.yaml logs analytics --tail 50          # pipeline runs
+docker compose -f compose.prod.yaml exec analytics tucker-analytics status
 
 # Deploy by hand (normally automatic, see above)
 git pull --ff-only && ./scripts/deploy.sh

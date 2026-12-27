@@ -49,6 +49,29 @@ services:
                 - '${DB_USERNAME}'
             retries: 3
             timeout: 5s
+    # The analytics pipeline's worker (analytics/): runs a pipeline run when
+    # one is requested (the Stats page's admin button). The database comes
+    # from libpq's PG* variables, so any password characters work. Try it
+    # with sample visits: sail exec analytics tucker-analytics sample (see
+    # analytics/README.md).
+    analytics:
+        build:
+            context: ./analytics
+            target: live
+        image: 'tucker-analytics'
+        restart: unless-stopped
+        environment:
+            DATABASE_URL: 'postgresql://'
+            PGHOST: pgsql
+            PGDATABASE: '${DB_DATABASE}'
+            PGUSER: '${DB_USERNAME}'
+            PGPASSWORD: '${DB_PASSWORD:-secret}'
+        mem_limit: 256m
+        networks:
+            - sail
+        depends_on:
+            pgsql:
+                condition: service_healthy
     mailpit:
         image: 'axllent/mailpit:latest'
         ports:

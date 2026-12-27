@@ -25,6 +25,10 @@ main() {
     "${compose[@]}" exec -T app php artisan migrate --force
     "${compose[@]}" exec -T app php artisan app:make-photo-sizes
 
+    # The analytics worker reads the store's tables, so restart it once the
+    # store's migrations above are in (it migrates its own schema itself).
+    "${compose[@]}" restart analytics
+
     # Old images pile up with every build; they only take disk space.
     docker image prune -f > /dev/null
 
