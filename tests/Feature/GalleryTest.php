@@ -161,12 +161,12 @@ test('the gallery page tells the browser to fetch the first two photos right awa
     $pieces = ArtPiece::factory()->count(3)->create(['status' => 'published']);
     $images = $pieces->map(fn (ArtPiece $piece) => ArtPieceImage::factory()->for($piece)->create(['position' => 0]));
     // Newest first: the last piece created shows first.
-    [$first, $second, $third] = [$images[2], $images[1], $images[0]];
+    [$first, $second] = [$images[2], $images[1]];
 
-    $this->get(route('home'))
-        ->assertSee('<link rel="preload" as="image" href="'.e($first->thumbnail_url).'" fetchpriority="high">', false)
-        ->assertSee('<link rel="preload" as="image" href="'.e($second->thumbnail_url).'" fetchpriority="auto">', false)
-        ->assertDontSee('href="'.e($third->thumbnail_url).'" fetchpriority', false);
+    expect(preloadHints($this->get(route('home'))->getContent()))->toBe([
+        ['href' => $first->thumbnail_url, 'fetchpriority' => 'high'],
+        ['href' => $second->thumbnail_url, 'fetchpriority' => 'auto'],
+    ]);
 });
 
 test('a piece page tells the browser to fetch the photo it opens on', function () {
@@ -174,12 +174,12 @@ test('a piece page tells the browser to fetch the photo it opens on', function (
     $cover = ArtPieceImage::factory()->for($piece)->create(['position' => 0]);
     $second = ArtPieceImage::factory()->for($piece)->create(['position' => 1]);
 
-    $this->get($piece->publicUrl())->assertSee('<link rel="preload" as="image" href="'.e($cover->large_url).'"', false);
-    $this->get($piece->publicUrl().'?photo=2')->assertSee('<link rel="preload" as="image" href="'.e($second->large_url).'"', false);
+    expect(preloadHints($this->get($piece->publicUrl())->getContent()))->toBe([['href' => $cover->large_url, 'fetchpriority' => 'high']])
+        ->and(preloadHints($this->get($piece->publicUrl().'?photo=2')->getContent()))->toBe([['href' => $second->large_url, 'fetchpriority' => 'high']]);
 });
 
 test('a page with no photo asks for none', function () {
     $piece = ArtPiece::factory()->create(['status' => 'published']);
 
-    $this->get($piece->publicUrl())->assertDontSee('rel="preload" as="image"', false);
+    expect(preloadHints($this->get($piece->publicUrl())->getContent()))->toBe([]);
 });

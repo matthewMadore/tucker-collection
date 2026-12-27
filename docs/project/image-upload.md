@@ -286,17 +286,25 @@ at current volume. Revisit if the chosen host caps request bodies.
 
 Phone photos are about 24 megapixels and 1.5–5 MB. Showing them as-is
 made the gallery download about 18 MB for seven pieces and stall while
-phones decoded them, so every photo also gets three WebP copies:
+phones decoded them, so every photo also gets four WebP copies:
 
 | Copy        | Longest side | Used for                                                                  |
 | ----------- | ------------ | ------------------------------------------------------------------------- |
 | `small`     | 320 px       | Little squares: the piece page's thumbnail strip, the photo editor's list |
-| `thumbnail` | 1200 px      | Gallery cards, dashboard cards                                            |
+| `medium`    | 600 px       | Gallery cards on ordinary (1×) screens: laptops, tablets                  |
+| `thumbnail` | 1200 px      | Gallery cards on sharp (2–3×) screens like iPhones; dashboard cards       |
 | `large`     | 2000 px      | Piece page photo                                                          |
 
 `small` was added after measuring: the piece page's 60-pixel strip was
 downloading 1200-pixel copies, ~1.2 MB of images for a 15-photo piece;
 with `small` it's ~240 KB (the page as a whole went 2.2 MB → 1.3 MB).
+
+Gallery cards offer `medium` and `thumbnail` as a `srcset`, with a
+`sizes` rule for how wide a card shows (`GalleryCard::IMAGE_SIZES`); the
+browser picks. A 1280-wide laptop now downloads ~240 KB of card photos
+where it downloaded ~770 KB; an iPhone still gets the 1200-pixel copies
+its sharp screen needs. The page's preload hint carries the same
+choices, so the browser never fetches a photo twice.
 
 - Made right after the photo is stored, rotated or replaced
   ([ArtPieceImageFiles.php](../../app/Services/ArtPieceImageFiles.php)),

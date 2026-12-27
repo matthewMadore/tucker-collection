@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Data\GalleryCard;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
 use App\Models\User;
@@ -39,7 +40,7 @@ beforeEach(function () {
     Storage::fake('public');
 });
 
-test('an uploaded photo gets small, thumbnail and large WebP copies, and the pages show them', function () {
+test('an uploaded photo gets small, medium, thumbnail and large WebP copies, and the pages show them', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create(['status' => 'published']);
 
@@ -48,18 +49,22 @@ test('an uploaded photo gets small, thumbnail and large WebP copies, and the pag
 
     $image = $piece->images()->sole();
     $small = ArtPieceImageFiles::sizedPath($image->path, 'small');
+    $medium = ArtPieceImageFiles::sizedPath($image->path, 'medium');
     $thumbnail = ArtPieceImageFiles::sizedPath($image->path, 'thumbnail');
     $large = ArtPieceImageFiles::sizedPath($image->path, 'large');
     $disk = Storage::disk('public');
 
     expect(storedImageSize($small))->toBe([320, 213])
+        ->and(storedImageSize($medium))->toBe([600, 400])
         ->and(storedImageSize($thumbnail))->toBe([1200, 800])
         ->and(storedImageSize($large))->toBe([2000, 1333])
         ->and(storedImageSize($image->path))->toBe([3000, 2000])
         ->and(getimagesizefromstring($disk->get($large))['mime'])->toBe('image/webp');
 
     $this->get(route('home'))->assertInertia(fn ($page) => $page
-        ->where('artPieces.data.0.cover_image_url', $disk->url($thumbnail)));
+        ->where('artPieces.data.0.cover_image_url', $disk->url($thumbnail))
+        // The card's choices for the browser: the medium and thumbnail copies.
+        ->where('artPieces.data.0.cover_srcset', $disk->url($medium).' 600w, '.$disk->url($thumbnail).' 1200w'));
 
     $this->get($piece->publicUrl())->assertInertia(fn ($page) => $page
         ->where('artPiece.images.0', [
@@ -123,6 +128,7 @@ test('removing a photo or its piece deletes its copies too', function () {
     expect(Storage::disk('public')->allFiles())->toEqualCanonicalizing([
         $second->path,
         ArtPieceImageFiles::sizedPath($second->path, 'small'),
+        ArtPieceImageFiles::sizedPath($second->path, 'medium'),
         ArtPieceImageFiles::sizedPath($second->path, 'thumbnail'),
         ArtPieceImageFiles::sizedPath($second->path, 'large'),
     ]);
@@ -177,4 +183,25 @@ test('app:make-photo-sizes reports a photo whose file is missing and fails', fun
         ->expectsOutput("Photo {$image->id}: its file art-pieces/gone.jpg is missing.")
         ->expectsOutput('Made copies for 0 photo(s).')
         ->assertFailed();
+});
+
+test('a card offers no choices until its copies are made, and falls back to one image', function () {
+    $piece = ArtPiece::factory()->create(['status' => 'published']);
+    photoWithoutSizes($piece);
+
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where('artPieces.data.0.cover_srcset', ''));
+});
+
+test('the gallery\'s preload hint offers the same choices as the card, so one copy is fetched', function () {
+    $this->actingAs(User::factory()->create());
+    $piece = ArtPiece::factory()->create(['status' => 'published']);
+    $this->post(route('art-pieces.images.store', $piece), ['images' => [UploadedFile::fake()->image('big.jpg', 3000, 2000)]]);
+    $card = GalleryCard::fromArtPiece($piece->load('images'));
+
+    expect(preloadHints($this->get(route('home'))->getContent()))->toBe([[
+        'href' => $card->coverImageUrl,
+        'imagesrcset' => $card->coverSrcset,
+        'imagesizes' => GalleryCard::IMAGE_SIZES,
+        'fetchpriority' => 'high',
+    ]]);
 });

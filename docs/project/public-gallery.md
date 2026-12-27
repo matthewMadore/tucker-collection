@@ -132,7 +132,9 @@ created from the command line.
   The server lists the first two gallery photos (and, on a piece page,
   the photo it opens on) as `<link rel="preload">` in the HTML's head
   ([app.blade.php](../../resources/views/app.blade.php)), so the browser
-  fetches them alongside the JavaScript. The first row of cards loads
+  fetches them alongside the JavaScript (with the same `srcset` choices
+  as the cards: [image-upload.md](image-upload.md#smaller-copies-thumbnails)).
+  The first row of cards loads
   its photos right away; the rest lazily, as they scroll near. Measured
   on a throttled phone: the gallery's main photo appeared 15% sooner
   (1.72 s → 1.46 s), a piece page's 34% sooner (2.24 s → 1.47 s).

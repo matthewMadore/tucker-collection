@@ -16,6 +16,14 @@ use Illuminate\Contracts\Support\Arrayable;
  */
 final readonly class GalleryCard implements Arrayable
 {
+    /**
+     * How wide a card shows, for the browser to pick from the srcset: a
+     * third of the page (at most 405 px) from tablets up, the page's width
+     * on phones. Used by the card's image and the page's preload hint,
+     * which must match or the browser fetches the photo twice.
+     */
+    public const string IMAGE_SIZES = '(min-width: 768px) min(calc((100vw - 64px) / 3), 405px), calc(100vw - 32px)';
+
     public function __construct(
         public int $id,
         public string $name,
@@ -27,6 +35,8 @@ final readonly class GalleryCard implements Arrayable
         public bool $isScene,
         /** The first photo's smaller copy, or null for a piece with none. */
         public ?string $coverImageUrl,
+        /** The cover's sizes for the browser to choose from ('' if none yet). */
+        public string $coverSrcset,
         public int $imageCount,
     ) {}
 
@@ -41,6 +51,7 @@ final readonly class GalleryCard implements Arrayable
             statusLabel: $artPiece->status->label(),
             isScene: $artPiece->is_scene,
             coverImageUrl: $artPiece->images->first()?->thumbnail_url,
+            coverSrcset: $artPiece->images->first()?->cardSrcset() ?? '',
             imageCount: $artPiece->images->count(),
         );
     }
@@ -49,7 +60,7 @@ final readonly class GalleryCard implements Arrayable
      * The props GalleryCard.vue reads (snake_case, like the rest of the
      * app's props).
      *
-     * @return array{id: int, name: string, url: string, price_cents: int, status: string, status_label: string, is_scene: bool, cover_image_url: ?string, image_count: int}
+     * @return array{id: int, name: string, url: string, price_cents: int, status: string, status_label: string, is_scene: bool, cover_image_url: ?string, cover_srcset: string, image_count: int}
      */
     public function toArray(): array
     {
@@ -62,6 +73,7 @@ final readonly class GalleryCard implements Arrayable
             'status_label' => $this->statusLabel,
             'is_scene' => $this->isScene,
             'cover_image_url' => $this->coverImageUrl,
+            'cover_srcset' => $this->coverSrcset,
             'image_count' => $this->imageCount,
         ];
     }

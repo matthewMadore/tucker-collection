@@ -81,6 +81,29 @@ final class ArtPieceImage extends Model
     }
 
     /**
+     * The gallery card's choices for the browser: "url 600w, url 1200w",
+     * from the copies that exist (empty until they're made, so the card
+     * falls back to its single image). The width is each copy's longest
+     * side, a hint for choosing: a portrait photo's copy is narrower, which
+     * only makes the browser pick a slightly smaller one.
+     */
+    public function cardSrcset(): string
+    {
+        $disk = Storage::disk(self::DISK);
+        $choices = [];
+
+        foreach (ArtPieceImageFiles::CARD_SIZES as $size) {
+            $path = ArtPieceImageFiles::sizedPath($this->path, $size);
+
+            if ($disk->exists($path)) {
+                $choices[] = $disk->url($path).' '.ArtPieceImageFiles::SIZES[$size].'w';
+            }
+        }
+
+        return implode(', ', $choices);
+    }
+
+    /**
      * A smaller copy's URL, or the original's if the copy hasn't been made
      * (a photo from before copies existed, until app:make-photo-sizes runs).
      */

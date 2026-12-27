@@ -62,7 +62,7 @@ final class GalleryController extends Controller
         $preload = [];
         foreach (array_slice($artPieces->items(), 0, 2) as $card) {
             if ($card->coverImageUrl !== null) {
-                $preload[] = $card->coverImageUrl;
+                $preload[] = ['href' => $card->coverImageUrl, 'srcset' => $card->coverSrcset, 'sizes' => GalleryCard::IMAGE_SIZES];
             }
         }
 
@@ -97,6 +97,7 @@ final class GalleryController extends Controller
             'hasScenes' => fn () => ArtPiece::inGallery()->scenes()->exists(),
             'sort' => $sort->value,
             'sortOptions' => GallerySort::options(),
+            'cardImageSizes' => GalleryCard::IMAGE_SIZES,
         ])->withViewData('preloadImages', $preload);
     }
 
@@ -138,7 +139,7 @@ final class GalleryController extends Controller
             // Photo numbers start at 1; out of range opens the cover.
             'initialPhotoIndex' => $this->photoIndex($request, $artPiece->images->count()),
             'holdMinutes' => CheckoutService::HOLD_MINUTES,
-        ])->withViewData('preloadImages', $mainPhoto === null ? [] : [$mainPhoto->large_url]);
+        ])->withViewData('preloadImages', $mainPhoto === null ? [] : [['href' => $mainPhoto->large_url, 'srcset' => '', 'sizes' => '']]);
     }
 
     /**

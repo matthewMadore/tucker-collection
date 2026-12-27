@@ -21,6 +21,7 @@ type GalleryPiece = {
     name: string;
     url: string;
     is_scene: boolean;
+    cover_srcset: string;
     price_cents: number;
     status: string;
     status_label: string;
@@ -51,6 +52,8 @@ const props = defineProps<{
     /** The order: "featured" (the usual) or "most-viewed". */
     sort: string;
     sortOptions: { value: string; label: string }[];
+    /** How wide a card shows, for its photo's srcset. */
+    cardImageSizes: string;
 }>();
 
 /** The sort to keep when changing the filter (none for the usual order). */
@@ -347,6 +350,7 @@ const showingAll = computed(
                         :key="piece.id"
                         :piece="piece"
                         :position="position"
+                        :image-sizes="cardImageSizes"
                     />
                 </div>
 

@@ -42,8 +42,9 @@
         <meta name="theme-color" content="#1c1917">
 
         {{-- The page's main photo, fetched while the JavaScript that draws the page loads (the page is built in the browser, so the photo would otherwise wait for it). --}}
+        {{-- With a srcset, the hint offers the same choices as the image, so the browser fetches one copy. --}}
         @foreach ($preloadImages ?? [] as $preloadImage)
-            <link rel="preload" as="image" href="{{ $preloadImage }}" fetchpriority="{{ $loop->first ? 'high' : 'auto' }}">
+            <link rel="preload" as="image" href="{{ $preloadImage['href'] }}" @if ($preloadImage['srcset'] !== '') imagesrcset="{{ $preloadImage['srcset'] }}" imagesizes="{{ $preloadImage['sizes'] }}" @endif fetchpriority="{{ $loop->first ? 'high' : 'auto' }}">
         @endforeach
 
         @fonts

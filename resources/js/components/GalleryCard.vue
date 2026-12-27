@@ -22,6 +22,8 @@ const props = defineProps<{
         status: string;
         status_label: string;
         cover_image_url: string | null;
+        /** The cover in several widths, for the browser to pick from. */
+        cover_srcset: string;
         image_count: number;
     };
     /**
@@ -31,6 +33,8 @@ const props = defineProps<{
      * delay it. The rest load as they scroll near.
      */
     position: number;
+    /** How wide a card shows, for picking from the srcset (from the server). */
+    imageSizes: string;
 }>();
 
 /** The first row: three across from tablets up, one on phones. */
@@ -57,6 +61,8 @@ const priceLine = computed(() => {
             <img
                 v-if="piece.cover_image_url"
                 :src="piece.cover_image_url"
+                :srcset="piece.cover_srcset || undefined"
+                :sizes="imageSizes"
                 :alt="piece.name"
                 :loading="position < FIRST_ROW ? 'eager' : 'lazy'"
                 :fetchpriority="position === 0 ? 'high' : 'auto'"

@@ -58,3 +58,19 @@ function something()
 {
     // ..
 }
+
+/**
+ * The page's image preload hints, as attribute lists.
+ *
+ * @return list<array<string, string>>
+ */
+function preloadHints(string $html): array
+{
+    preg_match_all('/<link rel="preload" as="image"([^>]*)>/', $html, $links);
+
+    return array_map(function (string $attributes): array {
+        preg_match_all('/([a-z]+)="([^"]*)"/', $attributes, $pairs);
+
+        return array_combine($pairs[1], array_map(html_entity_decode(...), $pairs[2]));
+    }, $links[1]);
+}
