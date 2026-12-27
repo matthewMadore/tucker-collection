@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
-# Copy the live site's art (series, scenes, pieces, photos) into the local
-# Sail app, replacing the local art. Customers, orders and users are never
-# copied, so no buyer information lands on this computer.
+# Copy the live site's content (series, characters, pieces, photos and the
+# About page) into the local Sail app, replacing the local copies. Customers,
+# orders, messages and users are never copied, so no buyer information lands
+# on this computer.
 #
 # Runs on your Mac, from anywhere: ./scripts/pull-art.sh
 # Needs: Sail running locally, and SSH access to the server (your IP in the
@@ -22,7 +23,7 @@ SSH_KEY="${TC_SSH_KEY:-$HOME/.ssh/tucker-collection-key.pem}"
 SSH_HOST="${TC_SSH_HOST:-ubuntu@3.20.122.21}"
 APP_DIR="${TC_APP_DIR:-tucker-collection}"
 
-ART_TABLES="series scenes art_pieces art_piece_images"
+ART_TABLES="series characters art_pieces art_piece_images art_piece_character site_pages"
 PHOTOS_DIR="art-pieces"
 
 cd "$(dirname "$0")/.."
@@ -76,7 +77,7 @@ echo "Live site: $piece_count pieces, $photo_count photo files."
 # 3. Confirm, since this replaces the local art.
 if [[ "${1:-}" != "--yes" ]]; then
     echo
-    echo "This replaces ALL local art with the live site's art. Local orders"
+    echo "This replaces ALL local art and the About page with the live site's. Local orders"
     echo "lose their items too (they point at the old pieces). A backup is made first."
     answer=""
     read -r -p "Continue? [y/N] " answer || true
@@ -114,4 +115,5 @@ local_psql -tA -c "SELECT
     (SELECT count(*) FROM art_pieces) || ' pieces, ' ||
     (SELECT count(*) FROM art_piece_images) || ' photos, ' ||
     (SELECT count(*) FROM series) || ' series, ' ||
-    (SELECT count(*) FROM scenes) || ' scenes';" </dev/null | sed 's/^/  /'
+    (SELECT count(*) FROM characters) || ' characters, ' ||
+    (SELECT count(*) FROM site_pages) || ' site pages';" </dev/null | sed 's/^/  /'
