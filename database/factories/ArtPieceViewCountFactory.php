@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\ArtPiece;
 use App\Models\ArtPieceViewCount;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -15,7 +14,7 @@ class ArtPieceViewCountFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array{art_piece_id: ArtPieceFactory, views: int, visitors: int, published_at: CarbonImmutable}
+     * @return array<string, mixed>
      */
     public function definition(): array
     {

@@ -118,7 +118,7 @@ class CheckoutService
 
             foreach ($order->items as $item) {
                 $item->update(['voided_at' => now()]);
-                $item->artPiece?->transitionTo(ArtPieceStatus::Published, ['held_until' => null]);
+                $item->piece()->transitionTo(ArtPieceStatus::Published, ['held_until' => null]);
             }
         });
     }

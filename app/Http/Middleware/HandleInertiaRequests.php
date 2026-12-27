@@ -36,8 +36,10 @@ class HandleInertiaRequests extends Middleware
      * @see https://inertiajs.com/shared-data
      *
      * The same as the page's sharedPageProps type (resources/js/types/
-     * global.d.ts). Inertia's own share() only adds the validation errors,
-     * so they're added here directly, keeping every prop's type exact.
+     * global.d.ts). Inertia's own share() (loosely typed) only
+     * adds the validation errors, so they're added here directly, keeping
+     * every prop's type exact. SharedPropsTest fails if a future Inertia
+     * shares anything this doesn't.
      *
      * @return array{errors: AlwaysProp, name: string, shopEnabled: bool, underConstruction: bool, auth: array{user: User|null}}
      */

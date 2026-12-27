@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Enums\AnalyticsEventType;
 use App\Models\AnalyticsEvent;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -16,7 +15,7 @@ class AnalyticsEventFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array{event_uuid: string, event_type: AnalyticsEventType, occurred_at: CarbonImmutable, visitor_id: string, path: string, device_class: string, is_bot: bool}
+     * @return array<string, mixed>
      */
     public function definition(): array
     {

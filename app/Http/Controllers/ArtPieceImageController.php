@@ -39,7 +39,8 @@ class ArtPieceImageController extends Controller
 
             DB::transaction(function () use ($artPiece, $storedPaths): void {
                 $lastPosition = $artPiece->images()->max('position');
-                $nextPosition = is_int($lastPosition) ? $lastPosition + 1 : 0;
+                // max() is null for a piece with no photos yet.
+                $nextPosition = is_numeric($lastPosition) ? (int) $lastPosition + 1 : 0;
 
                 foreach ($storedPaths as $offset => $path) {
                     $artPiece->images()->create(['path' => $path, 'position' => $nextPosition + $offset]);

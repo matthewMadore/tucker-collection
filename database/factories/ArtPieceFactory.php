@@ -13,7 +13,7 @@ class ArtPieceFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array{name: string, description: string, price_cents: int, status: string}
+     * @return array<string, mixed>
      */
     public function definition(): array
     {

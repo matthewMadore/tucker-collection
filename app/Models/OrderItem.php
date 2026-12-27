@@ -7,6 +7,7 @@ use Database\Factories\OrderItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 /**
  * Name and price are copied at purchase time, so later edits to the piece
@@ -47,5 +48,16 @@ class OrderItem extends Model
     public function artPiece(): BelongsTo
     {
         return $this->belongsTo(ArtPiece::class);
+    }
+
+    /**
+     * The piece sold. Always there: art_piece_id is required, and a piece
+     * with orders can't be deleted (the foreign key restricts it), so a
+     * missing one means the data is broken, and that should fail loudly
+     * rather than be skipped.
+     */
+    public function piece(): ArtPiece
+    {
+        return $this->artPiece ?? throw new LogicException("Order item {$this->id} has no art piece.");
     }
 }

@@ -127,7 +127,7 @@ class StripeWebhookHandler
         $order->transitionTo(OrderStatus::Paid, ['placed_at' => now()]);
 
         foreach ($order->items as $item) {
-            $item->artPiece?->transitionTo(ArtPieceStatus::Sold, ['held_until' => null]);
+            $item->piece()->transitionTo(ArtPieceStatus::Sold, ['held_until' => null]);
         }
 
         // Both are queued to send after this transaction commits.

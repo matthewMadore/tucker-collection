@@ -14,7 +14,7 @@ class ContactMessageFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array{name: string, email: string, topic: ContactTopic, message: string}
+     * @return array<string, mixed>
      */
     public function definition(): array
     {

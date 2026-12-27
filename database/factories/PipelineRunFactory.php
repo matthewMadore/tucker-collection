@@ -5,7 +5,6 @@ namespace Database\Factories;
 use App\Enums\PipelineRunStatus;
 use App\Enums\PipelineRunTrigger;
 use App\Models\PipelineRun;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -16,7 +15,7 @@ class PipelineRunFactory extends Factory
     /**
      * Define the model's default state: a finished, successful run.
      *
-     * @return array{trigger: PipelineRunTrigger, status: PipelineRunStatus, requested_at: CarbonImmutable, started_at: CarbonImmutable, finished_at: CarbonImmutable}
+     * @return array<string, mixed>
      */
     public function definition(): array
     {

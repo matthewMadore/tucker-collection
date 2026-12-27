@@ -211,8 +211,8 @@ class ArtPiece extends Model
     {
         $current = self::whereKey($this->id)->value('gallery_position');
 
-        if (is_int($current)) {
-            self::closeGalleryGap($current);
+        if (is_numeric($current)) {
+            self::closeGalleryGap((int) $current);
         }
     }
 

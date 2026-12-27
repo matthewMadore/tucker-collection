@@ -53,6 +53,7 @@ class PaymentDisputed extends Mailable implements ShouldQueue
 
     private function pieceName(): string
     {
-        return $this->order->items()->first()->name_snapshot ?? '';
+        // Every order has its item (checkout creates them together).
+        return $this->order->items()->firstOrFail()->name_snapshot;
     }
 }

@@ -13,7 +13,7 @@ class OrderFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array{buyer_email: string, status: string, subtotal_cents: int, shipping_cents: int, total_cents: int, currency: string, shipping_address: array<string, string>}
+     * @return array<string, mixed>
      */
     public function definition(): array
     {

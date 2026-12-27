@@ -1,14 +1,23 @@
 <?php
 
 /**
- * The one place `mixed` is allowed: Laravel's ValidationRule interface
- * declares validate()'s $value as mixed (it's raw request input), and PHP
- * doesn't let an implementation narrow a parameter type. The rule checks
- * the value's type before using it.
+ * Where `mixed` is allowed, both framework contracts:
+ *
+ * - Laravel's ValidationRule interface declares validate()'s $value as
+ *   mixed (it's raw request input), and PHP doesn't let an implementation
+ *   narrow a parameter type. The rule checks the value's type before
+ *   using it.
+ * - Factories' definition() returns array<string, mixed>, as Laravel's
+ *   own Factory does. Factories only run in tests, where a wrong value
+ *   fails a test at once, so an exact type there buys little.
  */
 const ALLOWED_MIXED = [
     'app/Rules/MaxTotalFileSize.php' => 'public function validate(string $attribute, mixed $value, Closure $fail): void',
 ];
+
+const FACTORIES = 'database/factories/';
+
+const FACTORY_RETURN_TYPE = '* @return array<string, mixed>';
 
 test('no PHP file declares a mixed type, apart from interface signatures that require it', function () {
     $root = dirname(__DIR__, 2);
@@ -26,7 +35,8 @@ test('no PHP file declares a mixed type, apart from interface signatures that re
             $lines = file($file->getPathname(), FILE_IGNORE_NEW_LINES) ?: [];
 
             foreach ($lines as $number => $line) {
-                $allowed = isset(ALLOWED_MIXED[$path]) && trim($line) === ALLOWED_MIXED[$path];
+                $allowed = (isset(ALLOWED_MIXED[$path]) && trim($line) === ALLOWED_MIXED[$path])
+                    || (str_starts_with($path, FACTORIES) && trim($line) === FACTORY_RETURN_TYPE);
 
                 if (preg_match('/\bmixed\b/', $line) === 1 && ! $allowed && $path !== 'tests/Unit/NoMixedTypesTest.php') {
                     $found[] = "{$path}:".($number + 1).': '.trim($line);

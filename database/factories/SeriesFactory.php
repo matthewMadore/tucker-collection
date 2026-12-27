@@ -14,7 +14,7 @@ class SeriesFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array{name: string, slug: string}
+     * @return array<string, mixed>
      */
     public function definition(): array
     {

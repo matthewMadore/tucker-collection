@@ -1,0 +1,32 @@
+{
+    "schema_version": 1,
+    "period_days": 30,
+    "period_start": "2026-11-27",
+    "period_end": "2026-12-26",
+    "totals": { "visitors": 277, "visits": 382, "page_views": 1325, "pages_per_visit": 3.47 },
+    "orders": 0,
+    "daily": [{ "date": "2026-12-26", "page_views": 41, "visitors": 12 }],
+    "funnel": [{ "step": "viewed_piece", "visitors": 276 }],
+    "pieces": [
+        {
+            "piece_id": 10,
+            "name": "Extended scene- Sideshow Bob",
+            "series": "The Simpsons",
+            "views": 348,
+            "visitors": 120,
+            "photo_opens": 510,
+            "asks": 9,
+            "messages": 4,
+            "sold": false,
+            "browse_rate": 0.8667,
+            "ask_rate": 0.075
+        }
+    ],
+    "series": [{ "name": "The Simpsons", "views": 620, "visitors": 190 }],
+    "filters": [{ "label": "Sideshow Bob", "uses": 14 }],
+    "referrers": [{ "source": "www.ebay.com", "visits": 96 }],
+    "devices": [{ "device": "mobile", "visitors": 166, "share": 0.5993 }],
+    "cover_candidates": [
+        { "piece_id": 10, "name": "Extended scene- Sideshow Bob", "position": 3, "share": 0.4412, "photo_opens": 68 }
+    ]
+}

@@ -31,14 +31,14 @@ class OrderReceived extends Mailable implements ShouldQueue
     {
         return new Content(markdown: 'mail.order-received', with: [
             'pieceName' => $this->pieceName(),
-            // The piece's admin page, unless the piece has since been deleted.
-            'pieceUrl' => ($pieceId = $this->order->items()->first()?->art_piece_id) === null ? null : route('art-pieces.show', $pieceId),
+            'pieceUrl' => route('art-pieces.show', $this->order->items()->firstOrFail()->art_piece_id),
             'serviceLevel' => $this->order->shipment?->service_level,
         ]);
     }
 
     private function pieceName(): string
     {
-        return $this->order->items()->first()->name_snapshot ?? '';
+        // Every order has its item (checkout creates them together).
+        return $this->order->items()->firstOrFail()->name_snapshot;
     }
 }
