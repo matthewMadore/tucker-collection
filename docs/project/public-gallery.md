@@ -176,7 +176,9 @@ created from the command line.
   opens the site's source on GitHub in a new tab.
 - **Accounts:** sign-up is disabled (`/register` is 404). Anyone with an
   account can manage every piece; only the people who run the site have
-  accounts.
+  accounts. Accounts can't be deleted from the site either
+  (the starter kit's "Delete account" was removed: with two admins, a
+  mistaken tap would lock one out); create them with `app:create-user`.
 - **About page:** the admins edit it from **About page** in the admin
   menu, built for a phone (one column, 16px text so iPhone doesn't zoom,
   a full-width Save): the heading, the text (an empty line starts a new

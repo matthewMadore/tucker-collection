@@ -33,6 +33,7 @@ enum AuditAction: string
     case PasswordReset = 'password_reset';
     case TwoFactorEnabled = 'two_factor_enabled';
     case TwoFactorDisabled = 'two_factor_disabled';
+    /** No longer recorded (deleting an account from the site was removed); kept so older Activity entries still read. */
     case AccountDeleted = 'account_deleted';
 
     /**
