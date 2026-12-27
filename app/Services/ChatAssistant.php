@@ -41,7 +41,7 @@ final readonly class ChatAssistant
         $entry = $this->faq->match($question);
 
         if ($entry !== null) {
-            return new ChatAnswer(ChatAnswerSource::Faq, $entry->answer, $entry->question);
+            return new ChatAnswer(ChatAnswerSource::Faq, $entry->answer, $entry->question, $entry->id);
         }
 
         if ($fromBot || ChatAiCall::spentThisMonth() >= Config::float('chat.monthly_budget_dollars')) {

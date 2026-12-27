@@ -37,11 +37,13 @@ const props = defineProps<{
         keywords: string;
         is_published: boolean;
     } | null;
+    /** A new answer's starting text ("Save as FAQ" from a chat question). */
+    prefill: { question: string; answer: string } | null;
 }>();
 
 const form = useForm({
-    question: props.entry?.question ?? '',
-    answer: props.entry?.answer ?? '',
+    question: props.entry?.question ?? props.prefill?.question ?? '',
+    answer: props.entry?.answer ?? props.prefill?.answer ?? '',
     keywords: props.entry?.keywords ?? '',
     is_published: props.entry?.is_published ?? false,
 });

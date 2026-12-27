@@ -8,6 +8,7 @@ use App\Http\Controllers\ArtPieceController;
 use App\Http\Controllers\ArtPieceImageController;
 use App\Http\Controllers\AuditEntryController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ChatQuestionController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContactMessageController;
@@ -63,6 +64,7 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->group(function () {
     Route::get('about', [AboutPageController::class, 'edit'])->name('about.edit');
     Route::put('about', [AboutPageController::class, 'update'])->name('about.update');
     Route::get('faq', [FaqEntryController::class, 'index'])->name('faq.index');
+    Route::get('chat-questions', [ChatQuestionController::class, 'index'])->name('chat-questions.index');
     Route::get('faq/create', [FaqEntryController::class, 'create'])->name('faq.create');
     Route::post('faq', [FaqEntryController::class, 'store'])->name('faq.store');
     Route::get('faq/{faqEntry}/edit', [FaqEntryController::class, 'edit'])->name('faq.edit');

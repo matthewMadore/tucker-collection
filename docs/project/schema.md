@@ -321,6 +321,19 @@ sequenceDiagram
   With no `ANTHROPIC_API_KEY`, `NullChatModel` is used: no AI, nothing
   spent. Tests never see a key (`phpunit.xml`).
 
+### `chat_questions` (what visitors asked the chat)
+
+- `question` (emails become `[email]`, runs of 7+ digits such as phone
+  and card numbers become `[number]`:
+  [PersonalDataMask](../../app/Services/PersonalDataMask.php)), `answer`,
+  `source` (`faq`, `ai`, or `store` when it wasn't answered)
+- `faq_entry_id`, `art_piece_id` (the piece whose page they asked from),
+  both `ON DELETE SET NULL`; `created_at`
+- No IP address or visitor id; bots' questions aren't kept; rows older
+  than 90 days are deleted daily (`model:prune`, `ChatQuestion::prunable`)
+- Admins read them at `/admin/chat-questions` ("See what people asked" on
+  Chat answers), with "Save as FAQ" to start an answer from a question
+
 ### `chat_ai_calls` (the chat's AI spending)
 
 - One row per AI call: input, output, cache-write and cache-read tokens,

@@ -49,9 +49,19 @@ final class FaqEntryController extends Controller
         ]);
     }
 
-    public function create(): Response
+    /**
+     * ?question= and ?answer= start the form (from "Save as FAQ" on the
+     * chat questions page).
+     */
+    public function create(Request $request): Response
     {
-        return Inertia::render('faq/Form', ['entry' => null]);
+        return Inertia::render('faq/Form', [
+            'entry' => null,
+            'prefill' => [
+                'question' => Str::limit($request->string('question')->trim()->value(), 200, ''),
+                'answer' => Str::limit($request->string('answer')->trim()->value(), 2000, ''),
+            ],
+        ]);
     }
 
     public function store(SaveFaqEntryRequest $request, AuditLog $audit): RedirectResponse
@@ -67,6 +77,7 @@ final class FaqEntryController extends Controller
     public function edit(FaqEntry $faqEntry): Response
     {
         return Inertia::render('faq/Form', [
+            'prefill' => null,
             'entry' => [
                 'id' => $faqEntry->id,
                 'question' => $faqEntry->question,

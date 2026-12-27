@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { index as askedIndex } from '@/actions/App/Http/Controllers/ChatQuestionController';
 import {
     create,
     edit,
@@ -54,6 +55,12 @@ function tryQuestion(): void {
                 <p class="text-muted-foreground text-sm">
                     The site's chat answers from these first. Only published
                     answers are used.
+                    <Link
+                        :href="askedIndex()"
+                        class="text-foreground font-medium underline underline-offset-4"
+                        data-test="what-people-asked"
+                        >See what people asked</Link
+                    >
                 </p>
             </div>
             <Button as-child class="shrink-0">
