@@ -1,6 +1,6 @@
 # Events: what the store records
 
-Status: **proposed**. This is the contract between the store (Laravel,
+Status: **built (2026-12-26) and running hourly in production**. This is the contract between the store (Laravel,
 which writes events) and the pipeline (Python, which reads them). Change
 both sides in the same commit, and bump `schema_version` when a field
 changes meaning.
@@ -29,13 +29,13 @@ never updated. The pipeline reads it; nothing else does.
 
 ## Event types
 
-| `event_type`   | Sent from                    | When                                                          | Extra fields                                 |
-| -------------- | ---------------------------- | ------------------------------------------------------------- | -------------------------------------------- |
-| `page_view`    | browser                      | A public page is shown (including Inertia navigations).       | `art_piece_id` on a piece page               |
-| `photo_view`   | browser                      | A visitor opens a photo on a piece page (clicks a thumbnail). | `art_piece_id`, `image_id`, `image_position` |
-| `filter_used`  | browser                      | A visitor picks an item in the Filter menu.                   | `filter`                                     |
-| `ask_clicked`  | browser                      | A visitor clicks **Ask about this piece**.                    | `art_piece_id`                               |
-| `contact_sent` | server (`ContactController`) | A contact message is saved.                                   | `art_piece_id` if it was about one           |
+| `event_type`   | Sent from                    | When                                                                                     | Extra fields                                 |
+| -------------- | ---------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `page_view`    | browser                      | A public page is shown (including Inertia navigations).                                  | `art_piece_id` on a piece page               |
+| `photo_view`   | browser                      | A visitor opens a photo on a piece page (clicks a thumbnail).                            | `art_piece_id`, `image_id`, `image_position` |
+| `filter_used`  | browser                      | A visitor picks an item in the Filter menu, or taps the chat's "Show ... pieces" button. | `filter`                                     |
+| `ask_clicked`  | browser                      | A visitor clicks **Ask about this piece**.                                               | `art_piece_id`                               |
+| `contact_sent` | server (`ContactController`) | A contact message is saved.                                                              | `art_piece_id` if it was about one           |
 
 Purchases aren't events. The pipeline reads them from `orders` and
 `order_items`, which are the source of truth for money.

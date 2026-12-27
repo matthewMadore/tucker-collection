@@ -1,6 +1,6 @@
 # Data model
 
-Status: **proposed**. Everything below lives in the `analytics` Postgres
+Status: **built (2026-12-26) and running hourly in production**. Everything below lives in the `analytics` Postgres
 schema (created by the pipeline's migrations) unless it says `public`.
 
 Layers, from raw to ready:

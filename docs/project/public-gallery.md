@@ -13,8 +13,10 @@ The site has two sides backed by the same app and database:
 A piece's `status` is the only link between them: drafts are admin-only;
 every other status is public.
 
-**Status (2026-11-14):** implemented locally. Registration is closed;
-accounts are created from the command line.
+**Status (2026-12-27):** live at https://thetuckercollection.com, with
+the "under construction" banner up and selling on in Stripe **test**
+mode ([checkout.md](checkout.md)). Registration is closed; accounts are
+created from the command line.
 
 ## Behavior
 
@@ -38,8 +40,9 @@ accounts are created from the command line.
   show, but the Buy button is hidden, checkout returns 404, and the admin
   menu has no Sales item. Set `SHOP_ENABLED=true` to sell.
 - **Contact:** a **Contact** button next to About opens `/contact`, a
-  one-way form (name, email, topic, message), not a chat: replies happen
-  by email. Each piece page has **Ask about this piece**, which opens the
+  one-way form (name, email, topic, message): replies happen by email.
+  (Quick questions go to the chat, below; what it can't answer, it sends
+  here with the question filled in.) Each piece page has **Ask about this piece**, which opens the
   form with the piece filled in (`/contact?piece=12`, drafts ignored) and
   "I'd like to buy something" chosen. Messages are saved
   (`contact_messages`) and listed newest first on the admin **Messages**
@@ -59,12 +62,10 @@ accounts are created from the command line.
   The public pages always stay white: [PublicLayout](../../resources/js/layouts/PublicLayout.vue)
   is wrapped in `.always-light`, which re-applies the light colors and turns
   off `dark:` styles inside it, so dark mode only affects the admin pages.
-  The art is one continuous grid, three across at every screen size, so
-  every row is full. Each card ([GalleryCard.vue](../../resources/js/components/GalleryCard.vue))
-  shows **only the art**: its first image (by `position`), with no name,
-  price or status label; those are on the piece's page. The card carries
-  them as screen-reader-only text. Held and sold pieces stay in the gallery
-  so it shows the full body of work.
+  Cards are described under **Cards** below
+  ([GalleryCard.vue](../../resources/js/components/GalleryCard.vue)); a
+  scene's card has a **Scene** tag on its photo. Held pieces stay in the
+  gallery (marked "On hold"); sold ones move to the **Sold** filter.
 - **Gallery ranking:** each card on the admin dashboard has a **Gallery
   rank** box. Typing 2 and pressing **Move** puts the piece at #2, and the
   pieces from #2 on move down one; a number past the end puts it last
@@ -85,13 +86,15 @@ accounts are created from the command line.
   at the top right, above the art (never over a piece). The menu: **All**,
   then a **Series** section (one item per series with pieces in the
   gallery, alphabetically), then a **Characters** section (one item per
-  character in a gallery piece, alphabetically), then **Sold** (only sold pieces, most
-  recently sold first, not shuffled; shown once anything has sold). A sold
-  piece's own page still works and says "Sold". A new series appears
-  automatically once one of its pieces is published. Items link to
-  `/?series=<slug>`, `/?character=<slug>` or `/?show=sold`, so a filtered gallery has its
-  own address; the button shows the current choice. Unknown values show
-  everything.
+  character in a gallery piece, alphabetically), then **Scenes** (shown
+  once a gallery piece is a scene) and **Sold** (only sold pieces, most
+  recently sold first; shown once anything has sold). A sold piece's own
+  page still works and says "Sold". A new series appears automatically
+  once one of its pieces is published. Items link to `/?series=<slug>`,
+  `/?character=<slug>`, `/?show=scenes` or `/?show=sold`, so a filtered
+  gallery has its own address; the button shows the current choice.
+  Unknown values show everything. The chat can also filter for a
+  visitor ([chat.md](chat.md)).
 - **Sort:** a **Sort** button next to Filter: **Featured** (the ranking
   above; on the Sold list it reads **Recently sold**) or **Most viewed**
   (`?sort=most-viewed`). It works with any filter, and each keeps the
@@ -144,10 +147,22 @@ accounts are created from the command line.
   does), and the Filter menu offers **Scenes** (`?show=scenes`) once a
   gallery piece is one. It's only a label and a filter: pieces aren't
   grouped together.
-- **No scenes:** an earlier version grouped pieces into scenes
-  (storyboards) shown together; it was removed because entering each
-  drawing of a scene as its own piece was too much work. Pieces stand
-  alone (migration `drop_scenes`).
+  An earlier version grouped separate pieces into scenes (storyboards)
+  shown together; it was removed because entering each drawing as its
+  own piece was too much work (migration `drop_scenes`), and the label
+  replaced it.
+- **Chat:** an **Ask** button on every public page answers from the
+  store's FAQ, offers to filter the gallery, then asks an AI that sees
+  only public information, and otherwise sends the question to the
+  store. The admins write its answers under **Chat answers** and read
+  what people asked: [chat.md](chat.md).
+- **Stats:** a public **Stats** page with the site's real numbers
+  (visitors, views, popular pieces, filters, devices), published hourly
+  by the analytics pipeline ([analytics](../../analytics/README.md)).
+  Admins' own visits aren't counted (the browser sends no events while
+  someone is logged in), and admins can tap **Update analytics now**.
+- **Code:** a **Code** link in both headers (a `</>` icon on phones)
+  opens the site's source on GitHub in a new tab.
 - **Accounts:** sign-up is disabled (`/register` is 404). Anyone with an
   account can manage every piece; only the people who run the site have
   accounts.
@@ -177,35 +192,48 @@ accounts are created from the command line.
 
 ## Routes
 
-| Method | Path                                  | Name                       | Access            | Handler                                                                                   |
-| ------ | ------------------------------------- | -------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
-| GET    | `/`                                   | `home`                     | public            | [GalleryController::index](../../app/Http/Controllers/GalleryController.php#L18)          |
-| GET    | `/art/{artPiece}/{slug?}`             | `gallery.show`             | public, non-draft | [GalleryController::show](../../app/Http/Controllers/GalleryController.php#L39)           |
-| GET    | `/admin/art-pieces/{artPiece}`        | `art-pieces.show`          | auth + verified   | [ArtPieceController::show](../../app/Http/Controllers/ArtPieceController.php#L42)         |
-| PATCH  | `/admin/art-pieces/{artPiece}`        | `art-pieces.update`        | auth + verified   | [ArtPieceController::update](../../app/Http/Controllers/ArtPieceController.php#L78)       |
-| DELETE | `/admin/art-pieces/{artPiece}`        | `art-pieces.destroy`       | auth + verified   | [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L98)      |
-| PATCH  | `/admin/art-pieces/{artPiece}/status` | `art-pieces.status.update` | auth + verified   | [ArtPieceController::updateStatus](../../app/Http/Controllers/ArtPieceController.php#L67) |
+| Method     | Path                                            | Name                                 | Access                     | Handler                                                                                            |
+| ---------- | ----------------------------------------------- | ------------------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------- |
+| GET        | `/`                                             | `home`                               | public                     | [GalleryController::index](../../app/Http/Controllers/GalleryController.php#L34)                   |
+| GET        | `/art/{artPiece}/{slug?}`                       | `gallery.show`                       | public, non-draft          | [GalleryController::show](../../app/Http/Controllers/GalleryController.php#L110)                   |
+| GET        | `/admin/art-pieces/{artPiece}`                  | `art-pieces.show`                    | auth + verified            | [ArtPieceController::show](../../app/Http/Controllers/ArtPieceController.php#L52)                  |
+| PATCH      | `/admin/art-pieces/{artPiece}`                  | `art-pieces.update`                  | auth + verified            | [ArtPieceController::update](../../app/Http/Controllers/ArtPieceController.php#L115)               |
+| DELETE     | `/admin/art-pieces/{artPiece}`                  | `art-pieces.destroy`                 | auth + verified            | [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L147)              |
+| PATCH      | `/admin/art-pieces/{artPiece}/status`           | `art-pieces.status.update`           | auth + verified            | [ArtPieceController::updateStatus](../../app/Http/Controllers/ArtPieceController.php#L80)          |
+| PATCH      | `/admin/art-pieces/{artPiece}/gallery-position` | `art-pieces.gallery-position.update` | auth + verified            | [ArtPieceController::updateGalleryPosition](../../app/Http/Controllers/ArtPieceController.php#L95) |
+| GET        | `/admin`                                        | `dashboard`                          | auth + verified            | [ArtPieceController::index](../../app/Http/Controllers/ArtPieceController.php#L29)                 |
+| GET        | `/about`                                        | `about`                              | public                     | [AboutPageController::show](../../app/Http/Controllers/AboutPageController.php#L21)                |
+| GET / PUT  | `/admin/about`                                  | `about.edit / about.update`          | auth + verified            | [AboutPageController::edit](../../app/Http/Controllers/AboutPageController.php#L32)                |
+| GET / POST | `/contact`                                      | `contact / contact.store`            | public (POST rate-limited) | [ContactController::show](../../app/Http/Controllers/ContactController.php#L32)                    |
+| GET        | `/admin/messages`                               | `messages.index`                     | auth + verified            | [ContactMessageController::index](../../app/Http/Controllers/ContactMessageController.php#L17)     |
+| GET        | `/admin/activity`                               | `activity.index`                     | auth + verified            | [AuditEntryController::index](../../app/Http/Controllers/AuditEntryController.php#L16)             |
+| GET        | `/stats`                                        | `stats`                              | public                     | [StatsController::show](../../app/Http/Controllers/StatsController.php#L24)                        |
+| POST       | `/admin/stats/refresh`                          | `stats.refresh`                      | auth + verified            | [StatsController::refresh](../../app/Http/Controllers/StatsController.php#L55)                     |
 
-Defined in [routes/web.php](../../routes/web.php#L14).
+The chat's routes are in [chat.md](chat.md#routes); the old admin
+addresses (`/dashboard`, `/art-pieces/...`, `/sales`, ...) redirect
+permanently to their `/admin` ones ([AdminUrlsTest](../../tests/Feature/AdminUrlsTest.php)).
+
+Defined in [routes/web.php](../../routes/web.php#L23).
 
 ## Call chain: publishing a piece
 
 | #   | Location                                                                                   | Responsibility                                                                                                                                 |
 | --- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | [art-pieces/Show.vue:102](../../resources/js/pages/art-pieces/Show.vue#L102)               | `changeStatus()` sends `PATCH /art-pieces/{id}/status` with `{ status }` via `useForm`.                                                        |
-| 2   | [routes/web.php:29](../../routes/web.php#L29)                                              | Inside the `auth` + `verified` group: guests are redirected to login.                                                                          |
+| 1   | [art-pieces/Show.vue:124](../../resources/js/pages/art-pieces/Show.vue#L124)               | `changeStatus()` sends `PATCH /admin/art-pieces/{id}/status` with `{ status }` via `useForm`.                                                  |
+| 2   | [routes/web.php:49](../../routes/web.php#L49)                                              | Inside the `auth` + `verified` group: guests are redirected to login.                                                                          |
 | 3   | [UpdateArtPieceStatusRequest.php](../../app/Http/Requests/UpdateArtPieceStatusRequest.php) | `Rule::enum(ArtPieceStatus::class)`: anything else fails with "The selected status is invalid." A piece with an open order is refused (below). |
-| 4   | [ArtPieceController.php:67](../../app/Http/Controllers/ArtPieceController.php#L67)         | Saves the status, flashes the toast, redirects back. Inertia reloads the page props.                                                           |
+| 4   | [ArtPieceController.php:88](../../app/Http/Controllers/ArtPieceController.php#L88)         | Saves the status, flashes the toast, redirects back. Inertia reloads the page props.                                                           |
 | 5   | Postgres                                                                                   | The `status_valid` CHECK constraint rejects unknown values even if application validation is bypassed.                                         |
 
 ## Call chain: a visitor opens the gallery
 
-| #   | Location                                                                         | Responsibility                                                                                             |
-| --- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 1   | [routes/web.php:14](../../routes/web.php#L14)                                    | Public route, no middleware beyond `web`.                                                                  |
-| 2   | [GalleryController.php:18](../../app/Http/Controllers/GalleryController.php#L18) | `ArtPiece::visibleToPublic()`, images eager-loaded in `position` order, paginated.                         |
-| 3   | [ArtPiece.php:72](../../app/Models/ArtPiece.php#L72)                             | The `visibleToPublic` scope: `WHERE status IN ('published', 'held', 'sold')`.                              |
-| 4   | [gallery/Index.vue](../../resources/js/pages/gallery/Index.vue)                  | Renders inside [PublicLayout.vue](../../resources/js/layouts/PublicLayout.vue) (logo, Log in / Dashboard). |
+| #   | Location                                                                         | Responsibility                                                                                                                               |
+| --- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | [routes/web.php:23](../../routes/web.php#L23)                                    | Public route, no middleware beyond `web`.                                                                                                    |
+| 2   | [GalleryController.php:45](../../app/Http/Controllers/GalleryController.php#L45) | `ArtPiece::inGallery()` (or only sold pieces for `?show=sold`), filters, images eager-loaded in `position` order, the ranking, 24 at a time. |
+| 3   | [ArtPiece.php:142](../../app/Models/ArtPiece.php#L142)                           | The `inGallery` scope: `WHERE status IN ('published', 'held')`. A piece's own page uses `visibleToPublic` (sold too).                        |
+| 4   | [gallery/Index.vue](../../resources/js/pages/gallery/Index.vue)                  | Renders inside [PublicLayout.vue](../../resources/js/layouts/PublicLayout.vue) (logo, Log in / Dashboard).                                   |
 
 ## Key decisions
 
@@ -242,7 +270,7 @@ Defined in [routes/web.php](../../routes/web.php#L14).
 
 - **Ordered pieces are sales records:** `order_items.art_piece_id` is
   `ON DELETE RESTRICT`, so a piece on any order, live or voided, is kept
-  for the sales history. [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L98)
+  for the sales history. [ArtPieceController::destroy](../../app/Http/Controllers/ArtPieceController.php#L147)
   checks first and returns a readable error instead of a database
   exception. Draft hides such a piece from the public. Image files are
   deleted after the rows (the cascade removes the image rows), so a
@@ -272,8 +300,28 @@ Defined in [routes/web.php](../../routes/web.php#L14).
   unknown or missing filters showing everything, and the next
   endless-scroll batch keeping the filter.
 - [GalleryTest.php](../../tests/Feature/GalleryTest.php): public listing
-  excludes drafts and orders newest first; held/sold labels; cover image
-  is the first by position; public piece page; drafts 404.
+  excludes drafts; held/sold labels; cover image is the first by
+  position; public piece page; drafts 404.
+- [GalleryPositionTest.php](../../tests/Feature/GalleryPositionTest.php)
+  and [GallerySortTest.php](../../tests/Feature/GallerySortTest.php): the
+  admin's ranking (insert at #2, past the end, unrank, no gaps) and
+  Featured / Most viewed with every filter.
+- [CharacterTest.php](../../tests/Feature/CharacterTest.php) and
+  [SceneTest.php](../../tests/Feature/SceneTest.php): characters and
+  scenes in the forms, the filters, tags and URLs.
+- [PieceUrlTest.php](../../tests/Feature/PieceUrlTest.php) and
+  [AdminUrlsTest.php](../../tests/Feature/AdminUrlsTest.php): piece URLs
+  (words, long names, 301 redirects, drafts, `?photo=`), the `/admin`
+  addresses and the redirects from the old ones.
+- [AboutPageTest.php](../../tests/Feature/AboutPageTest.php),
+  [ContactTest.php](../../tests/Feature/ContactTest.php),
+  [AuditTrailTest.php](../../tests/Feature/AuditTrailTest.php) and
+  [StatsPageTest.php](../../tests/Feature/StatsPageTest.php): the About
+  editor, the contact form and Messages page, the Activity page, and the
+  Stats page.
+- [SharedPropsTest.php](../../tests/Feature/SharedPropsTest.php) and
+  [SecurityHeadersTest.php](../../tests/Feature/SecurityHeadersTest.php):
+  what every page receives, and the browser security headers.
 - [ArtPieceStatusUpdateTest.php](../../tests/Feature/ArtPieceStatusUpdateTest.php):
   guests redirected; publishing persists and flashes a toast; unknown
   status rejected.
@@ -289,6 +337,7 @@ Defined in [routes/web.php](../../routes/web.php#L14).
   creates a verified user who can log in; rejects a duplicate email.
 - [ArtPieceShowTest.php](../../tests/Feature/ArtPieceShowTest.php): the
   admin page receives the status options.
+- The chat's tests: [chat.md](chat.md#tests).
 - Manually verified at iPhone size (Playwright, Chrome mobile
   emulation): every status button, upload and submit, gallery and
   navigation links. Not yet verified on a real iPhone: Add to Home
@@ -296,8 +345,9 @@ Defined in [routes/web.php](../../routes/web.php#L14).
 
 ## Open items
 
-1. **Real-device check.** Add to Home Screen and a HEIC upload from an
-   iPhone, once deployed.
+1. **Real-device check.** HEIC uploads from an iPhone haven't been
+   tested on purpose (Gina manages the store from her phone, so it's
+   used daily, but no HEIC-specific check was recorded).
 2. **Branding.** The logo, browser tab icon and home-screen icons are a
    square crop of the store's eBay profile picture (a framed SpongeBob
    SquarePants movie poster from the collection): `public/logo.webp`

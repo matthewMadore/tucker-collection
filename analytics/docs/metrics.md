@@ -1,6 +1,6 @@
 # Metric dictionary
 
-Status: **proposed**. Every number on the Stats page, defined once, so
+Status: **built (2026-12-26) and running hourly in production**. Every number on the Stats page, defined once, so
 the page, the SQL and the tests agree. All counts exclude bots, removed
 duplicates and logged-in admins (see [events.md](events.md)). Periods are
 in the store's time zone. Counts are shown as they are, however small.

@@ -78,12 +78,12 @@ docker --version && docker compose version    # check
 
 ## 7. Production Docker setup (Mac, committed to the repo)
 
-| File                | Purpose                                                                                                                                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Dockerfile`        | Builds the app: PHP extensions, Composer packages, the Vue/CSS bundle. Node only exists in the build stage                                                                                                               |
-| `compose.prod.yaml` | Runs 5 containers: `app` (web + HTTPS), `queue` (emails), `scheduler` (releases expired holds, requests the hourly analytics run), `analytics` (the [pipeline](../../analytics/README.md)'s worker, 256 MB cap), `pgsql` |
-| `docker/php.ini`    | Upload limits matching the art-piece form                                                                                                                                                                                |
-| `.dockerignore`     | Keeps `.env`, `node_modules`, `vendor` and tests out of the image                                                                                                                                                        |
+| File                | Purpose                                                                                                                                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Dockerfile`        | Builds the app: PHP extensions, Composer packages, the Vue/CSS bundle. Node only exists in the build stage                                                                                                                                                          |
+| `compose.prod.yaml` | Runs 5 containers: `app` (web + HTTPS), `queue` (emails), `scheduler` (releases expired holds, requests the hourly analytics run, deletes chat questions older than 90 days), `analytics` (the [pipeline](../../analytics/README.md)'s worker, 256 MB cap), `pgsql` |
+| `docker/php.ini`    | Upload limits matching the art-piece form                                                                                                                                                                                                                           |
+| `.dockerignore`     | Keeps `.env`, `node_modules`, `vendor` and tests out of the image                                                                                                                                                                                                   |
 
 Sail (`compose.yaml`) is for local development only.
 
@@ -103,9 +103,15 @@ was in the wrong folder.
 Production `.env` settings that differ from local: `APP_ENV=production`,
 `APP_DEBUG=false`, `APP_URL=https://thetuckercollection.com`,
 `SERVER_NAME` (the domains FrankenPHP requests certificates for),
-`DB_HOST=pgsql` (the container's name), `LOG_CHANNEL=stderr` (so
-`docker compose logs` shows them), `SESSION_SECURE_COOKIE=true`,
-`MAIL_MAILER=log` and `SHOP_ENABLED=false` for now.
+`DB_HOST=pgsql` (the container's name), `SESSION_SECURE_COOKIE=true`,
+`MAIL_MAILER=log`, and Stripe **test** keys with `SHOP_ENABLED=true`
+(selling is being tested; the "under construction" banner stays up).
+Logging is set in
+`compose.prod.yaml`, not `.env` (see [Logs](#logs-server)). Optional:
+`ANTHROPIC_API_KEY` turns on the chat's AI step, and
+`CHAT_MONTHLY_BUDGET` caps it (dollars a month, default 5); see
+[chat.md](chat.md#settings). After changing `.env`, redeploy (or restart
+the containers) so the app reads it.
 
 ## 9. Build and start (Server)
 
@@ -196,8 +202,10 @@ the error, the page (method and path, never the query string, which can
 hold an order link's signature) and which day's log has the details. At
 most one email an hour for the same error, and a failed alert email is
 logged without breaking the error page
-([ErrorAlerts](../../app/Services/ErrorAlerts.php)). Failed analytics runs
-don't email; they show on the Stats page for admins.
+([ErrorAlerts](../../app/Services/ErrorAlerts.php),
+[ErrorAlertTest](../../tests/Feature/ErrorAlertTest.php)). Failed
+analytics runs don't email; they show on the Stats page for admins. A
+bad chat API key does email (the chat itself just offers the store).
 
 The old single `storage/logs/laravel.log` (from before daily files) stops
 growing and can be deleted. Shipping logs off the server (CloudWatch or
@@ -205,20 +213,26 @@ S3) is left until the server's own logs aren't enough.
 
 ## Trade-offs
 
-| Choice                                | Instead of                            | Gained                                                    | Gave up                                                                         |
-| ------------------------------------- | ------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| One EC2 server                        | Elastic Beanstalk, ECS, Lightsail     | Full control, simple to reason about, real EC2 experience | Manual setup; one server is a single point of failure                           |
-| Postgres in Docker on the same server | RDS                                   | ~$15–30/month cheaper, one place to look                  | Backups, upgrades and failover are on you                                       |
-| FrankenPHP (Caddy built in)           | Nginx + PHP-FPM + Certbot             | One container serves PHP and renews HTTPS automatically   | Less common than Nginx, so fewer tutorials                                      |
-| Build the image on the server         | Build in CI and push to a registry    | No registry or CI needed yet                              | Builds use the server's CPU and memory; a bad build happens on the live machine |
-| `.env` file on the server             | AWS Parameter Store / Secrets Manager | Simple                                                    | Secrets live in a file; rotating them is manual                                 |
-| `git pull` + rebuild                  | CI/CD pipeline                        | Nothing to set up                                         | Manual, and a few seconds of downtime per deploy                                |
-| Database queue                        | Redis + Horizon                       | No extra service                                          | Fine at this volume, slower at high volume                                      |
+| Choice                                    | Instead of                            | Gained                                                    | Gave up                                                                                                                                    |
+| ----------------------------------------- | ------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| One EC2 server                            | Elastic Beanstalk, ECS, Lightsail     | Full control, simple to reason about, real EC2 experience | Manual setup; one server is a single point of failure                                                                                      |
+| Postgres in Docker on the same server     | RDS                                   | ~$15–30/month cheaper, one place to look                  | Backups, upgrades and failover are on you                                                                                                  |
+| FrankenPHP (Caddy built in)               | Nginx + PHP-FPM + Certbot             | One container serves PHP and renews HTTPS automatically   | Less common than Nginx, so fewer tutorials                                                                                                 |
+| Build the image on the server             | Build in CI and push to a registry    | No registry needed                                        | Builds use the server's CPU and memory; a bad build happens on the live machine                                                            |
+| `.env` file on the server                 | AWS Parameter Store / Secrets Manager | Simple                                                    | Secrets live in a file; rotating them is manual                                                                                            |
+| Push → CI → SSM runs `git pull` + rebuild | SSH from CI, blue-green deploys       | Every deploy tested first; no AWS keys or SSH in GitHub   | A few seconds of downtime per deploy; one push is one deploy                                                                               |
+| No staging server                         | A second server to try deploys first  | ~$20/month and its upkeep saved                           | A bad deploy reaches the live site (revert and push to undo; a revert can't undo a migration that drops data, so additive migrations only) |
+| Database queue                            | Redis + Horizon                       | No extra service                                          | Fine at this volume, slower at high volume                                                                                                 |
 
 ## Still to do
 
 - [ ] Backups: nightly `pg_dump` + uploaded images, copied to S3 (and home lab)
-- [ ] Real email (Resend), then Stripe **test** keys, then live keys + `SHOP_ENABLED=true`
+- [x] Stripe **test** keys and `SHOP_ENABLED=true` (first test purchase worked, 2026-12-13)
+- [ ] Real email (Resend), the rest of the test-mode checks ([checkout.md](checkout.md#known-gaps)), then live keys
 - [x] Health check: the `queue` and `scheduler` containers skip the web check
 - [ ] Upgrade the AWS free plan before it ends (~157 days from 2026-12-11)
-- [ ] Later: CI running tests on push, then automatic deploys
+- [x] CI on every push, and automatic deploys (see [Automatic deploys](#automatic-deploys-cd))
+- [ ] Optional: `ANTHROPIC_API_KEY` for the chat's AI step, with a spend
+      limit in the Anthropic console as well
+- [ ] Until backups exist: an EBS snapshot of the server's disk (EC2 →
+      Volumes → Create snapshot) after big uploads

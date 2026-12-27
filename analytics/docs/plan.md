@@ -1,6 +1,7 @@
 # Tucker Analytics: plan
 
-Status: **proposed**, not built yet. Written 2026-12-26.
+Status: **built (2026-12-26) and running hourly in production**. Written 2026-12-26 as the plan; the
+built pipeline follows it (see [README](../README.md)).
 
 Tucker Analytics turns visitors' views and clicks on The Tucker Collection
 into a public **Stats** page: what people look at, what they ask about,
