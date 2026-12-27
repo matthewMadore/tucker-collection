@@ -10,6 +10,7 @@ from tucker_analytics.enums import RunStatus, RunTrigger
 from tucker_analytics.logging_config import configure_logging
 from tucker_analytics.pipeline import RunExecutor, Worker
 from tucker_analytics.repositories import RunRepository
+from tucker_analytics.sample import SampleEventGenerator
 from tucker_analytics.settings import Settings
 
 type Command = Callable[[argparse.Namespace, Settings], int]
@@ -53,6 +54,23 @@ def run(args: argparse.Namespace, settings: Settings) -> int:
     return 1 if RunStatus.FAILED in outcomes.values() else 0
 
 
+def sample(args: argparse.Namespace, settings: Settings) -> int:
+    """Add fake visits to try the Stats page (never in production)."""
+    if settings.is_production:
+        print("Refusing: sample events would mix fake visits into real stats.")
+        return 1
+    with connect(settings.database_url) as conn:
+        try:
+            written = SampleEventGenerator(conn, args.seed).generate(
+                args.visitors, args.days, now()
+            )
+        except LookupError as error:
+            print(f"Nothing to visit: {error}.")
+            return 1
+    print(f"Added {written} sample events. Run `tucker-analytics run` to see them in Stats.")
+    return 0
+
+
 def status(args: argparse.Namespace, settings: Settings) -> int:
     """Show the most recent runs and how they went."""
     with connect(settings.database_url) as conn:
@@ -92,6 +110,11 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(required=True, metavar="command")
     for command in (migrate, request, run, status, worker):
         commands.add_parser(command.__name__, help=command.__doc__).set_defaults(handler=command)
+    sampler = commands.add_parser("sample", help=sample.__doc__)
+    sampler.add_argument("--visitors", type=int, default=300, help="people (default 300)")
+    sampler.add_argument("--days", type=int, default=30, help="over the last N days (default 30)")
+    sampler.add_argument("--seed", type=int, help="the same events every time")
+    sampler.set_defaults(handler=sample)
     return parser
 
 

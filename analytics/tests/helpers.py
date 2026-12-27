@@ -113,6 +113,17 @@ def insert_piece(conn: Connection, name: str = "Owl storyboard", **columns: Any)
     return piece_id
 
 
+def insert_image(conn: Connection, art_piece_id: int, position: int = 0) -> int:
+    """Insert one of a piece's photos and return its id."""
+    row = conn.execute(
+        """insert into public.art_piece_images (art_piece_id, path, position)
+           values (%s, %s, %s) returning id""",
+        (art_piece_id, f"art-pieces/{art_piece_id}-{position}.jpg", position),
+    ).fetchone()
+    image_id: int = require_row(row)["id"]
+    return image_id
+
+
 WINDOW = MartWindow(
     start=date(2026, 12, 14),
     end=date(2026, 12, 20),

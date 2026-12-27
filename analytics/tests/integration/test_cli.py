@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from tests.helpers import insert_event, insert_run
+from tests.helpers import insert_event, insert_piece, insert_run
 from tucker_analytics.cli import main
 from tucker_analytics.enums import RunStatus
 from tucker_analytics.pipeline import RunExecutor
@@ -125,3 +125,22 @@ def test_worker_migrates_then_runs_until_sigterm(
 
     migrated = store.execute("select count(*) as n from analytics.migrations").fetchone()
     assert migrated is not None and migrated["n"] > 0
+
+
+@pytest.mark.usefixtures("env")
+def test_sample_adds_events_but_never_in_production(
+    conn: Connection, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["sample", "--visitors", "5"]) == 1
+    assert capsys.readouterr().out.startswith("Nothing to visit: ")
+    insert_piece(conn)
+
+    assert main(["sample", "--visitors", "5", "--days", "2", "--seed", "1"]) == 0
+    assert capsys.readouterr().out.startswith("Added ")
+
+    monkeypatch.setenv("ANALYTICS_ENV", "production")
+    before = conn.execute("select count(*) as n from public.events").fetchone()
+    assert main(["sample"]) == 1
+    after = conn.execute("select count(*) as n from public.events").fetchone()
+    assert capsys.readouterr().out.startswith("Refusing: ")
+    assert before == after
