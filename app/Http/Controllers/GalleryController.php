@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\GalleryCard;
+use App\Data\Option;
 use App\Enums\ArtPieceStatus;
 use App\Enums\GallerySort;
 use App\Models\ArtPiece;
@@ -77,7 +78,7 @@ final class GalleryController extends Controller
             'seriesFilters' => fn () => Series::whereIn('id', ArtPiece::inGallery()->select('series_id'))
                 ->orderBy('name')
                 ->get()
-                ->map(fn (Series $series) => ['value' => $series->slug, 'label' => $series->name])
+                ->map(fn (Series $series): Option => new Option($series->slug, $series->name))
                 ->all(),
             'selectedSeries' => $selected?->slug,
             // Characters in gallery pieces, alphabetically, like the series.
@@ -86,7 +87,7 @@ final class GalleryController extends Controller
                 ->select('character_id'))
                 ->orderBy('name')
                 ->get()
-                ->map(fn (Character $character) => ['value' => $character->slug, 'label' => $character->name])
+                ->map(fn (Character $character): Option => new Option($character->slug, $character->name))
                 ->all(),
             'selectedCharacter' => $character?->slug,
             'soldOnly' => $soldOnly,
@@ -133,7 +134,7 @@ final class GalleryController extends Controller
                 'images' => $artPiece->images->map(fn (ArtPieceImage $image) => $image->toDisplayArray())->all(),
                 // Each links to the gallery filtered to that character.
                 'characters' => $artPiece->characters
-                    ->map(fn (Character $character) => ['value' => $character->slug, 'label' => $character->name])
+                    ->map(fn (Character $character): Option => new Option($character->slug, $character->name))
                     ->all(),
             ],
             // Photo numbers start at 1; out of range opens the cover.

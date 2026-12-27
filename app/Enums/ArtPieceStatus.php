@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Concerns\HasOptions;
 use App\Concerns\HasStatusTransitions;
 
 /**
@@ -11,6 +12,7 @@ use App\Concerns\HasStatusTransitions;
  */
 enum ArtPieceStatus: string
 {
+    use HasOptions;
     use HasStatusTransitions;
 
     case Draft = 'draft';
@@ -71,16 +73,5 @@ enum ArtPieceStatus: string
     public static function publicCases(): array
     {
         return array_values(array_filter(self::cases(), fn (self $status): bool => $status->isPublic()));
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public static function options(): array
-    {
-        return array_map(fn (self $status): array => [
-            'value' => $status->value,
-            'label' => $status->label(),
-        ], self::cases());
     }
 }

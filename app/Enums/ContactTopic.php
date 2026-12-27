@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Concerns\HasOptions;
+
 /**
  * What a contact form message is about, chosen by the visitor.
  */
 enum ContactTopic: string
 {
+    use HasOptions;
+
     case Question = 'question';
     case Buy = 'buy';
     case Other = 'other';
@@ -20,16 +24,5 @@ enum ContactTopic: string
             self::Buy => __("I'd like to buy something"),
             self::Other => __('Something else'),
         };
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public static function options(): array
-    {
-        return array_map(fn (self $topic): array => [
-            'value' => $topic->value,
-            'label' => $topic->label(),
-        ], self::cases());
     }
 }

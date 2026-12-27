@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Concerns\HasOptions;
+
 /**
  * How the visitor orders the gallery (?sort=...), with any filter.
  */
 enum GallerySort: string
 {
+    use HasOptions;
+
     /** The admin's ranking, then the newest; for Sold, the most recently sold. */
     case Featured = 'featured';
 
@@ -21,16 +25,5 @@ enum GallerySort: string
             self::Featured => __('Featured'),
             self::MostViewed => __('Most viewed'),
         };
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public static function options(): array
-    {
-        return array_map(fn (self $sort): array => [
-            'value' => $sort->value,
-            'label' => $sort->label(),
-        ], self::cases());
     }
 }
