@@ -9,7 +9,6 @@ use App\Contracts\ShippingRateProvider;
 use App\Gateways\FakeStripePaymentGateway;
 use App\Gateways\FlatRateShippingProvider;
 use App\Gateways\StripePaymentGateway;
-use App\Gateways\UpsShippingRateProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -38,11 +37,10 @@ final class AppServiceProvider extends ServiceProvider
                 : new FakeStripePaymentGateway;
         });
 
-        // Live UPS rates when UPS credentials are configured, the flat rate
-        // otherwise. phpunit.xml clears UPS_CLIENT_ID.
-        $this->app->bind(ShippingRateProvider::class, fn (): ShippingRateProvider => filled(config('services.ups.client_id'))
-            ? UpsShippingRateProvider::fromConfig(new FlatRateShippingProvider)
-            : new FlatRateShippingProvider);
+        // A flat rate for now. Live UPS rates need a UPS business account;
+        // that code is set aside on the keep/ups-shipping branch (see
+        // docs/project/checkout.md, "Live UPS rates").
+        $this->app->bind(ShippingRateProvider::class, FlatRateShippingProvider::class);
     }
 
     /**

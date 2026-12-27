@@ -9,8 +9,8 @@ use App\Models\ArtPiece;
 
 /**
  * A fixed UPS Ground rate: a base rate plus $5 of declared-value insurance
- * per full $1,000 of the piece's price. Used when UPS credentials aren't
- * configured, and as the fallback when the UPS API fails at checkout.
+ * per full $1,000 of the piece's price. Labels are bought by hand, so no
+ * carrier account is needed.
  */
 final class FlatRateShippingProvider implements ShippingRateProvider
 {

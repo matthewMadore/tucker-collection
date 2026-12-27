@@ -134,7 +134,7 @@ test('checkout is rate limited per IP', function () {
     $this->postJson(route('checkout.store', $piece), $this->payload)->assertTooManyRequests();
 });
 
-test('the fake UPS rate adds $5 of insurance per full $1,000 of the piece\'s price', function (int $priceCents, int $expectedRateCents) {
+test('the flat UPS Ground rate adds $5 of insurance per full $1,000 of the piece\'s price', function (int $priceCents, int $expectedRateCents) {
     $piece = ArtPiece::factory()->make(['price_cents' => $priceCents]);
 
     expect((new FlatRateShippingProvider)->quote($piece, [])->rateCents)->toBe($expectedRateCents);

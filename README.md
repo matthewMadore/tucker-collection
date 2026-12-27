@@ -32,9 +32,9 @@ gallery with no prices or Buy button, and checkout is refused. Set
 metadata stripped, which needs the PHP `imagick` extension on the server.
 
 Payments use a fake Stripe gateway until `STRIPE_SECRET` is set in `.env` (the
-card form also needs `STRIPE_KEY`), and
-shipping uses a flat UPS rate until `UPS_CLIENT_ID` is set.
-For Stripe test mode and UPS setup, see
+card form also needs `STRIPE_KEY`). Shipping is a flat UPS Ground rate (live UPS
+rates are set aside on the `keep/ups-shipping` branch until there's a UPS
+business account). For Stripe test mode, see
 [docs/project/checkout.md](docs/project/checkout.md#running-locally-with-stripe-test-mode).
 
 On an iPhone, open the site in Safari, tap Share, then **Add to Home Screen**.

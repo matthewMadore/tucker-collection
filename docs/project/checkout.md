@@ -10,17 +10,18 @@ checkout returns 404 and there is no Buy button (prices still show). Everything 
 the site with selling on.
 
 **Status (2026-11-14):** buyers can check out from a piece's public page:
-shipping form, server-quoted UPS shipping, total, Stripe card form,
+shipping form, server-quoted flat-rate UPS shipping, total, Stripe card form,
 order page. Once paid, the buyer gets a confirmation email with a signed
 link to their order, and the owners get a "sold, ship it here" email.
 Staff ship and refund orders from the **Sales** page; refunds made in
 Stripe's dashboard and bank disputes arrive by webhook. Checkout, the
 webhook, hold expiry, shipping, refunds and disputes are verified end to
 end in the running app on the fake/flat-rate providers. The real
-Stripe gateway, Stripe's card form and the live UPS provider switch on
-when their keys are set; they're tested against recorded or faked HTTP,
-not yet against live Stripe test mode or the UPS sandbox. See
-[Roadmap](#roadmap).
+Stripe gateway and Stripe's card form switch on when their keys are
+set; they're tested against recorded HTTP, not yet against live Stripe
+test mode. Live UPS rates were built and then set aside until there's a
+UPS business account (see [Live UPS rates](#live-ups-rates-set-aside)).
+See [Roadmap](#roadmap).
 
 ## Checkout call chain
 
@@ -241,44 +242,40 @@ for a quote on the server, so the shipping cost (like the price) can't be
 set by the browser. It receives the whole art piece, not just its price,
 because real carrier rates need the package's size and weight.
 
-| Provider                                                                    | Used when                                                                                            | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [UpsShippingRateProvider](../../app/Gateways/UpsShippingRateProvider.php)   | `UPS_CLIENT_ID` is set ([AppServiceProvider.php:38](../../app/Providers/AppServiceProvider.php#L38)) | Live UPS Ground rate from the Rating API (`/api/rating/v2409/Rate`, [line 63](../../app/Gateways/UpsShippingRateProvider.php#L63)): signature required (package-level `DCISType "2"`, [line 118](../../app/Gateways/UpsShippingRateProvider.php#L118)) and the piece's price as declared value. Charges the account's negotiated rate when UPS returns one ([line 129](../../app/Gateways/UpsShippingRateProvider.php#L129)). The OAuth token is cached until a minute before it expires ([line 171](../../app/Gateways/UpsShippingRateProvider.php#L171)). **If UPS fails** (error response, outage, unexpected response), it charges the flat rate and logs a warning ([line 80](../../app/Gateways/UpsShippingRateProvider.php#L80)), so a UPS problem never blocks a sale. |
-| [FlatRateShippingProvider](../../app/Gateways/FlatRateShippingProvider.php) | `UPS_CLIENT_ID` is empty, or as the UPS fallback                                                     | $45 UPS Ground (signature required) plus $5 of declared-value insurance per full $1,000 of the piece's price, 5 days.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+[FlatRateShippingProvider](../../app/Gateways/FlatRateShippingProvider.php)
+charges $45 UPS Ground (signature required) plus $5 of declared-value
+insurance per full $1,000 of the piece's price, 5 days. Labels are bought
+by hand (at a UPS store or ups.com), so no carrier account is needed, and
+the tracking number is entered on the Sales page.
 
-`phpunit.xml` forces `UPS_CLIENT_ID` to empty, so tests never call UPS.
+### Live UPS rates (set aside)
 
-**Setup** (`.env`): `UPS_CLIENT_ID`, `UPS_CLIENT_SECRET` (an app at
-developer.ups.com with the Rating and OAuth APIs), `UPS_ACCOUNT_NUMBER`
-(6-character shipper number), and the ship-from address
-(`UPS_SHIP_FROM_LINE1`, `_CITY`, `_STATE`, `_POSTAL_CODE`). `UPS_BASE_URL`
-defaults to the sandbox, `https://wwwcie.ups.com`; set it to
-`https://onlinetools.ups.com` for production.
+Live quotes from UPS's Rating API were built and tested (with faked HTTP),
+then removed because they need a UPS business account, which means a
+Social Security number or an EIN for the shop. The code is kept on the
+**`keep/ups-shipping`** branch: `UpsShippingRateProvider` (live Ground
+rate, signature required, declared value, negotiated rates, a cached OAuth
+token, and the flat rate as fallback when UPS fails), its tests, its
+`config/services.php` settings and the `UPS_*` variables. To bring it
+back:
 
-**Package size:** pieces don't store dimensions or weight yet, so every
-piece is rated as one default box, 24 × 20 × 4 in, 8 lb
-(`UPS_PACKAGE_LENGTH`/`_WIDTH`/`_HEIGHT`/`_WEIGHT`). Per-piece size and
-weight is a later change to the upload form.
+```bash
+git checkout keep/ups-shipping -- \
+    app/Gateways/UpsShippingRateProvider.php \
+    tests/Feature/UpsShippingRateProviderTest.php
+```
 
-**Built from UPS's published OpenAPI spec** (UPS-API/api-documentation on
-GitHub) and tested with faked HTTP responses, not yet against the UPS
-sandbox. Check these in the sandbox once credentials exist, because the
-spec itself is ambiguous about them:
-
-- `Request.RequestOption` is listed as required but never defined; the
-  request omits it, as UPS's own examples do.
-- `DeclaredValue.MonetaryValue` is declared as exactly 8 characters, while
-  UPS's examples use values like `"100.00"`.
-- `DCISType "2"` means "signature required" at package level but "adult
-  signature" at shipment level; the request uses package level.
-- Declared value is capped by UPS at $5,000 (local); pieces above that
-  need a different insurance approach.
+then restore the `ups` block in `config/services.php`, the `UPS_*` lines
+in `.env.example` and `UPS_CLIENT_ID` (empty) in `phpunit.xml`, and bind
+it in `AppServiceProvider` when `UPS_CLIENT_ID` is set (all as on that
+branch), and run its tests. That branch's `docs/project/checkout.md`
+has its setup and the open questions about UPS's API spec.
 
 **Differences from Fable:** Fable had a shipping-quote endpoint but its
 checkout always set `shipping_cents = 0`, so shipping was never charged,
 and it had no real UPS client, only a fake one. Here the quote is part of
-checkout and included in the payment amount, there is no separate quote
-endpoint, and live UPS rates are implemented.
+checkout and included in the payment amount, and there is no separate
+quote endpoint.
 
 ## Running locally with Stripe test mode
 
@@ -371,18 +368,10 @@ test mode, pay with card `4000 0000 0000 0259`.
   order page showing "Payment processing" even when Stripe's redirect
   claims success.
 
-- [UpsShippingRateProviderTest.php](../../tests/Feature/UpsShippingRateProviderTest.php):
-  with UPS faked over HTTP, a quote logs in with Basic auth, sends a
-  Ground, signature-required, declared-value request from the shipper
-  account to the buyer's address, and returns the rate; the negotiated
-  rate wins; the token is reused; UPS errors, outages and unexpected
-  responses fall back to the flat rate with a warning; live UPS is used
-  only when credentials are set.
-
 - [CheckoutTest.php](../../tests/Feature/CheckoutTest.php) also covers
   shipping: the total is price + quoted shipping, a pending shipment
-  records the quote, a request can't set the shipping cost, and the fake
-  UPS insurance rule ($5 per full $1,000).
+  records the quote, a request can't set the shipping cost, and the flat
+  rate's insurance rule ($5 per full $1,000).
 
 - [StripePaymentGatewayTest.php](../../tests/Feature/StripePaymentGatewayTest.php):
   runs the real Stripe SDK over a recording HTTP client. Creating a
@@ -455,5 +444,5 @@ The payment port from Fable is complete. Next candidates:
   a country field and UPS international services.
 - **Buy section placement on phones:** on pieces with many photos it sits
   below all the thumbnails, so buyers scroll to find it.
-- **One default box size** for UPS rates until pieces store size and
-  weight.
+- **Flat-rate shipping only:** live UPS rates wait for a UPS business
+  account (the code is on the `keep/ups-shipping` branch).

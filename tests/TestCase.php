@@ -12,7 +12,7 @@ abstract class TestCase extends BaseTestCase
 {
     /**
      * No test reaches the internet: an HTTP call without a matching
-     * Http::fake() fails the test instead of calling UPS for real.
+     * Http::fake() fails the test instead of reaching a real service.
      */
     protected function setUp(): void
     {
