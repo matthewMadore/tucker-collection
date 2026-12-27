@@ -15,6 +15,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import type { Stats } from '@/types/stats';
+import { dateTime } from '@/lib/format';
 
 const props = defineProps<{
     stats: Stats | null;
@@ -44,11 +45,6 @@ const deviceLabels: Record<string, string> = {
 const number = (value: number): string => value.toLocaleString();
 const percent = (value: number | null): string =>
     value === null ? '–' : `${Math.round(value * 100)}%`;
-const dateTime = (iso: string): string =>
-    new Date(iso).toLocaleString(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
 const day = (iso: string): string =>
     new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, {
         month: 'short',

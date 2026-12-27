@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { dateTime, dollars } from '@/lib/format';
+import Pager from '@/components/Pager.vue';
 
 defineOptions({
     layout: {
@@ -49,8 +51,6 @@ const labels: Record<string, string> = {
     delivered: 'Delivered',
     refunded: 'Refunded',
 };
-
-const dollars = (cents: number): string => `$${(cents / 100).toFixed(2)}`;
 
 function refundOrder(sale: Sale): void {
     const warning =
@@ -102,7 +102,7 @@ function refundOrder(sale: Sale): void {
                 </p>
                 <p v-if="sale.placed_at" class="text-muted-foreground text-sm">
                     Order #{{ sale.id }} ·
-                    {{ new Date(sale.placed_at).toLocaleString() }}
+                    {{ dateTime(sale.placed_at) }}
                 </p>
             </div>
 
@@ -176,29 +176,6 @@ function refundOrder(sale: Sale): void {
             </div>
         </article>
 
-        <div
-            v-if="orders.last_page > 1"
-            class="flex items-center justify-between"
-        >
-            <Link
-                v-if="orders.prev_page_url"
-                :href="orders.prev_page_url"
-                preserve-scroll
-            >
-                Previous
-            </Link>
-            <span v-else></span>
-            <span
-                >Page {{ orders.current_page }} of {{ orders.last_page }}</span
-            >
-            <Link
-                v-if="orders.next_page_url"
-                :href="orders.next_page_url"
-                preserve-scroll
-            >
-                Next
-            </Link>
-            <span v-else></span>
-        </div>
+        <Pager :page="orders" />
     </div>
 </template>

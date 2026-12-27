@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { listError } from '@/lib/utils';
 import type { ImageUploadLimits } from '@/types';
+import { Textarea } from '@/components/ui/textarea';
 
 const props = defineProps<{
     /**
@@ -345,12 +346,12 @@ function handleSubmit() {
 
                 <div class="grid gap-2">
                     <Label for="description">Description</Label>
-                    <textarea
+                    <Textarea
                         id="description"
-                        rows="3"
-                        class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-base shadow-xs outline-none focus-visible:ring-[3px] md:text-sm"
                         v-model="form.description"
-                    ></textarea>
+                        rows="3"
+                        class="md:text-sm"
+                    />
                     <InputError :message="form.errors.description" />
                 </div>
 

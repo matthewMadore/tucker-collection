@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes';
+import { dollars } from '@/lib/format';
+import Pager from '@/components/Pager.vue';
 
 defineOptions({
     layout: {
@@ -102,7 +104,7 @@ defineProps<{
                                 artPiece.status
                             }}</Badge>
                         </div>
-                        <p>${{ (artPiece.price_cents / 100).toFixed(2) }}</p>
+                        <p>{{ dollars(artPiece.price_cents) }}</p>
                         <p>
                             {{ artPiece.images.length }}
                             {{
@@ -153,29 +155,6 @@ defineProps<{
             </div>
         </div>
 
-        <div
-            v-if="artPieces.last_page > 1"
-            class="flex items-center justify-between"
-        >
-            <Link
-                v-if="artPieces.prev_page_url"
-                :href="artPieces.prev_page_url"
-                preserve-scroll
-            >
-                Previous
-            </Link>
-            <span v-else></span>
-            <span>
-                Page {{ artPieces.current_page }} of {{ artPieces.last_page }}
-            </span>
-            <Link
-                v-if="artPieces.next_page_url"
-                :href="artPieces.next_page_url"
-                preserve-scroll
-            >
-                Next
-            </Link>
-            <span v-else></span>
-        </div>
+        <Pager :page="artPieces" />
     </div>
 </template>

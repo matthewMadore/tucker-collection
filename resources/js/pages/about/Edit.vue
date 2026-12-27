@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { about } from '@/routes';
+import { dateTime } from '@/lib/format';
+import { Textarea } from '@/components/ui/textarea';
 
 defineOptions({
     layout: {
@@ -33,14 +35,6 @@ const form = useForm({
 function save(): void {
     form.put(update.url(), { preserveScroll: true });
 }
-
-const lastSaved = (iso: string | null): string =>
-    iso
-        ? new Date(iso).toLocaleString(undefined, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-          })
-        : '';
 </script>
 
 <template>
@@ -62,7 +56,7 @@ const lastSaved = (iso: string | null): string =>
                     >About page</Link
                 >. Saving updates it right away.
                 <template v-if="updatedAt">
-                    Last saved {{ lastSaved(updatedAt) }}.</template
+                    Last saved {{ dateTime(updatedAt) }}.</template
                 >
             </p>
         </div>
@@ -84,14 +78,14 @@ const lastSaved = (iso: string | null): string =>
             <p class="text-muted-foreground text-sm">
                 Leave an empty line between paragraphs.
             </p>
-            <textarea
+            <Textarea
                 id="body"
                 v-model="form.body"
                 rows="14"
                 maxlength="10000"
                 required
-                class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-base leading-relaxed shadow-xs outline-none focus-visible:ring-[3px]"
-            ></textarea>
+                class="leading-relaxed"
+            />
             <InputError :message="form.errors.body" />
         </div>
 

@@ -2,6 +2,8 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { show } from '@/actions/App/Http/Controllers/ArtPieceController';
 import { index } from '@/actions/App/Http/Controllers/AuditEntryController';
+import { dateTime } from '@/lib/format';
+import Pager from '@/components/Pager.vue';
 
 defineOptions({
     layout: {
@@ -33,12 +35,6 @@ defineProps<{
         next_page_url: string | null;
     };
 }>();
-
-const when = (iso: string): string =>
-    new Date(iso).toLocaleString(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
 </script>
 
 <template>
@@ -82,7 +78,7 @@ const when = (iso: string): string =>
                     </li>
                 </ul>
                 <p class="text-muted-foreground text-xs">
-                    {{ when(entry.at) }}
+                    {{ dateTime(entry.at) }}
                     <template v-if="entry.ip_address">
                         · {{ entry.ip_address }}</template
                     >
@@ -90,30 +86,6 @@ const when = (iso: string): string =>
             </li>
         </ol>
 
-        <div
-            v-if="entries.last_page > 1"
-            class="flex items-center justify-between"
-        >
-            <Link
-                v-if="entries.prev_page_url"
-                :href="entries.prev_page_url"
-                preserve-scroll
-            >
-                Previous
-            </Link>
-            <span v-else></span>
-            <span
-                >Page {{ entries.current_page }} of
-                {{ entries.last_page }}</span
-            >
-            <Link
-                v-if="entries.next_page_url"
-                :href="entries.next_page_url"
-                preserve-scroll
-            >
-                Next
-            </Link>
-            <span v-else></span>
-        </div>
+        <Pager :page="entries" />
     </div>
 </template>

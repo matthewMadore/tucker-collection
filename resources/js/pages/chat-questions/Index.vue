@@ -6,6 +6,8 @@ import {
     index as faqIndex,
 } from '@/actions/App/Http/Controllers/FaqEntryController';
 import { Badge } from '@/components/ui/badge';
+import { dateTime } from '@/lib/format';
+import Pager from '@/components/Pager.vue';
 
 defineOptions({
     layout: {
@@ -45,12 +47,6 @@ const sourceLabel: Record<Question['source'], string> = {
     ai: 'AI answered',
     store: 'Not answered',
 };
-
-const when = (iso: string): string =>
-    new Date(iso).toLocaleString(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
 
 /** "Save as FAQ": a new answer started from this question (and the AI's answer). */
 function saveAsFaq(question: Question): string {
@@ -115,7 +111,7 @@ function saveAsFaq(question: Question): string {
                     class="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
                     <span>
-                        {{ when(question.at) }}
+                        {{ dateTime(question.at) }}
                         <template v-if="question.piece">
                             · on “{{ question.piece }}”</template
                         >
@@ -134,30 +130,6 @@ function saveAsFaq(question: Question): string {
             </li>
         </ul>
 
-        <div
-            v-if="questions.last_page > 1"
-            class="flex items-center justify-between"
-        >
-            <Link
-                v-if="questions.prev_page_url"
-                :href="questions.prev_page_url"
-                preserve-scroll
-            >
-                Previous
-            </Link>
-            <span v-else></span>
-            <span
-                >Page {{ questions.current_page }} of
-                {{ questions.last_page }}</span
-            >
-            <Link
-                v-if="questions.next_page_url"
-                :href="questions.next_page_url"
-                preserve-scroll
-            >
-                Next
-            </Link>
-            <span v-else></span>
-        </div>
+        <Pager :page="questions" />
     </div>
 </template>

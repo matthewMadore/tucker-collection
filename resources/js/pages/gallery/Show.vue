@@ -5,6 +5,7 @@ import BuyArtPiece from '@/components/BuyArtPiece.vue';
 import { Badge } from '@/components/ui/badge';
 import { track } from '@/lib/analytics';
 import { contact, home } from '@/routes';
+import { dollars } from '@/lib/format';
 
 defineProps<{
     artPiece: {
@@ -87,7 +88,7 @@ function rememberPhoto(index: number): void {
                     </div>
                 </div>
                 <p class="text-lg">
-                    ${{ (artPiece.price_cents / 100).toFixed(2) }}
+                    {{ dollars(artPiece.price_cents) }}
                 </p>
                 <p
                     v-if="artPiece.characters.length > 0"

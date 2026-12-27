@@ -3,6 +3,8 @@ import { Head, Link } from '@inertiajs/vue3';
 import { show } from '@/actions/App/Http/Controllers/ArtPieceController';
 import { index } from '@/actions/App/Http/Controllers/ContactMessageController';
 import { Badge } from '@/components/ui/badge';
+import { dateTime } from '@/lib/format';
+import Pager from '@/components/Pager.vue';
 
 defineOptions({
     layout: {
@@ -31,14 +33,6 @@ defineProps<{
         next_page_url: string | null;
     };
 }>();
-
-const sentAt = (iso: string | null): string =>
-    iso
-        ? new Date(iso).toLocaleString(undefined, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-          })
-        : '';
 </script>
 
 <template>
@@ -58,7 +52,7 @@ const sentAt = (iso: string | null): string =>
                 <Badge v-if="message.is_new">New</Badge>
                 <p class="font-medium">{{ message.topic }}</p>
                 <p class="text-muted-foreground text-sm">
-                    {{ sentAt(message.sent_at) }}
+                    {{ dateTime(message.sent_at) }}
                 </p>
             </div>
             <p class="text-sm">
@@ -80,30 +74,6 @@ const sentAt = (iso: string | null): string =>
             <p class="whitespace-pre-line">{{ message.message }}</p>
         </article>
 
-        <div
-            v-if="messages.last_page > 1"
-            class="flex items-center justify-between"
-        >
-            <Link
-                v-if="messages.prev_page_url"
-                :href="messages.prev_page_url"
-                preserve-scroll
-            >
-                Previous
-            </Link>
-            <span v-else></span>
-            <span
-                >Page {{ messages.current_page }} of
-                {{ messages.last_page }}</span
-            >
-            <Link
-                v-if="messages.next_page_url"
-                :href="messages.next_page_url"
-                preserve-scroll
-            >
-                Next
-            </Link>
-            <span v-else></span>
-        </div>
+        <Pager :page="messages" />
     </div>
 </template>

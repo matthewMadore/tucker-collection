@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 defineOptions({
     layout: {
@@ -63,9 +64,6 @@ function remove(): void {
         deleteForm.delete(destroy.url(props.entry.id));
     }
 }
-
-const textarea =
-    'border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-base leading-relaxed shadow-xs outline-none focus-visible:ring-[3px]';
 </script>
 
 <template>
@@ -94,14 +92,14 @@ const textarea =
 
         <div class="grid gap-2">
             <Label for="answer">Answer</Label>
-            <textarea
+            <Textarea
                 id="answer"
                 v-model="form.answer"
                 rows="6"
                 maxlength="2000"
-                :class="textarea"
+                class="leading-relaxed"
                 data-test="faq-answer"
-            ></textarea>
+            />
             <InputError :message="form.errors.answer" />
         </div>
 

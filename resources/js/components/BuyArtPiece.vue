@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { getStripe } from '@/lib/stripe';
+import { dollars } from '@/lib/format';
 
 const props = defineProps<{
     artPieceId: number;
@@ -56,8 +57,6 @@ const http = useHttp<
         country: 'US',
     },
 });
-
-const dollars = (cents: number): string => `$${(cents / 100).toFixed(2)}`;
 
 /** Validation errors arrive keyed like "shipping_address.city". */
 const fieldError = (field: string): string | undefined =>

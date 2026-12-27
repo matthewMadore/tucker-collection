@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { visitorId } from '@/lib/analytics';
+import { Textarea } from '@/components/ui/textarea';
 
 const props = defineProps<{
     /** The piece they're asking about (from "Ask about this piece"). */
@@ -119,16 +120,16 @@ const fieldClass =
 
             <div class="grid gap-2">
                 <Label for="message">Message</Label>
-                <textarea
+                <Textarea
                     id="message"
                     name="message"
-                    :value="question"
+                    :default-value="question"
                     rows="6"
                     required
                     minlength="10"
                     maxlength="5000"
-                    :class="fieldClass"
-                ></textarea>
+                    class="md:text-sm"
+                />
                 <InputError :message="errors.message" />
             </div>
 

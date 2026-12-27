@@ -9,6 +9,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { Badge } from '@/components/ui/badge';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
+import { dollars } from '@/lib/format';
 
 const props = defineProps<{
     piece: {
@@ -46,7 +47,7 @@ const priceLine = computed(() => {
         return props.piece.status_label;
     }
 
-    return `$${(props.piece.price_cents / 100).toFixed(2)}`;
+    return dollars(props.piece.price_cents);
 });
 </script>
 

@@ -30,6 +30,8 @@ import { index as sales } from '@/actions/App/Http/Controllers/SalesController';
 import { dashboard } from '@/routes';
 import { listError } from '@/lib/utils';
 import type { ImageUploadLimits } from '@/types';
+import { dollars, priceInput } from '@/lib/format';
+import { Textarea } from '@/components/ui/textarea';
 
 const props = defineProps<{
     artPiece: {
@@ -83,7 +85,7 @@ const editing = ref(false);
 
 const detailsForm = useForm({
     name: props.artPiece.name,
-    price: (props.artPiece.price_cents / 100).toFixed(2),
+    price: priceInput(props.artPiece.price_cents),
     description: props.artPiece.description,
     series: props.artPiece.series ?? '',
     is_scene: props.artPiece.is_scene,
@@ -93,7 +95,7 @@ const detailsForm = useForm({
 function startEditing(): void {
     detailsForm.defaults({
         name: props.artPiece.name,
-        price: (props.artPiece.price_cents / 100).toFixed(2),
+        price: priceInput(props.artPiece.price_cents),
         description: props.artPiece.description,
         series: props.artPiece.series ?? '',
         is_scene: props.artPiece.is_scene,
@@ -221,12 +223,12 @@ function changeStatus(status: string): void {
 
                 <div class="grid gap-2">
                     <Label for="description">Description</Label>
-                    <textarea
+                    <Textarea
                         id="description"
-                        rows="4"
-                        class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-base shadow-xs outline-none focus-visible:ring-[3px] md:text-sm"
                         v-model="detailsForm.description"
-                    ></textarea>
+                        rows="4"
+                        class="md:text-sm"
+                    />
                     <InputError :message="detailsForm.errors.description" />
                 </div>
 
@@ -258,7 +260,7 @@ function changeStatus(status: string): void {
                     }}
                 </p>
                 <p class="text-lg">
-                    ${{ (artPiece.price_cents / 100).toFixed(2) }}
+                    {{ dollars(artPiece.price_cents) }}
                 </p>
                 <p
                     v-if="artPiece.description"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { home } from '@/routes';
+import { dollars } from '@/lib/format';
 
 defineProps<{
     order: {
@@ -23,8 +24,6 @@ const headings: Record<string, string> = {
     refunded: 'This order was refunded',
     cancelled: "This order wasn't completed",
 };
-
-const dollars = (cents: number): string => `$${(cents / 100).toFixed(2)}`;
 </script>
 
 <template>

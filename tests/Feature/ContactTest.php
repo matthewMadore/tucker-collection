@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Data\Option;
 use App\Enums\AnalyticsEventType;
 use App\Enums\ContactTopic;
 use App\Mail\ContactMessageReceived;
@@ -38,7 +39,7 @@ test('anyone can open the contact page and choose a topic', function () {
         ->assertInertia(fn ($page) => $page
             ->component('gallery/Contact')
             ->where('piece', null)
-            ->where('topics', ContactTopic::options()));
+            ->where('topics', array_map(fn (Option $option): array => $option->toArray(), ContactTopic::options())));
 });
 
 test('asking about a piece fills it in, but not a draft', function () {

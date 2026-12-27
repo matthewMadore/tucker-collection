@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Data\Option;
 use App\Enums\GallerySort;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceViewCount;
@@ -56,7 +57,7 @@ test('the page gets the sort and its options, and an unknown sort is the usual o
     $this->get(route('home', ['sort' => 'most-viewed']))
         ->assertInertia(fn ($page) => $page
             ->where('sort', 'most-viewed')
-            ->where('sortOptions', GallerySort::options()));
+            ->where('sortOptions', array_map(fn (Option $option): array => $option->toArray(), GallerySort::options())));
 
     $this->get(route('home', ['sort' => 'cheapest']))
         ->assertInertia(fn ($page) => $page->where('sort', 'featured'));
