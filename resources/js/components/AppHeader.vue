@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { Folder, Images, LayoutGrid, Mail, Menu, Receipt } from '@lucide/vue';
+import {
+    Folder,
+    History,
+    Images,
+    LayoutGrid,
+    Mail,
+    Menu,
+    Receipt,
+} from '@lucide/vue';
 import { computed, onUnmounted, ref } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
@@ -35,6 +43,7 @@ import UserMenuContent from '@/components/UserMenuContent.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
+import { index as activity } from '@/actions/App/Http/Controllers/AuditEntryController';
 import { index as messages } from '@/actions/App/Http/Controllers/ContactMessageController';
 import { index as sales } from '@/actions/App/Http/Controllers/SalesController';
 import { dashboard, home } from '@/routes';
@@ -74,6 +83,11 @@ const mainNavItems: NavItem[] = [
         title: 'Messages',
         href: messages(),
         icon: Mail,
+    },
+    {
+        title: 'Activity',
+        href: activity(),
+        icon: History,
     },
     {
         title: 'Gallery',

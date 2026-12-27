@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\AnalyticsEventController;
 use App\Http\Controllers\ArtPieceController;
 use App\Http\Controllers\ArtPieceImageController;
+use App\Http\Controllers\AuditEntryController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContactMessageController;
@@ -50,6 +51,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('art-pieces/{artPiece}/images/{image}/rotate', [ArtPieceImageController::class, 'rotate'])->scopeBindings()->name('art-pieces.images.rotate');
     Route::delete('art-pieces/{artPiece}/images/{image}', [ArtPieceImageController::class, 'destroy'])->scopeBindings()->name('art-pieces.images.destroy');
     Route::get('messages', [ContactMessageController::class, 'index'])->name('messages.index');
+    Route::get('activity', [AuditEntryController::class, 'index'])->name('activity.index');
     Route::post('stats/refresh', [StatsController::class, 'refresh'])
         ->middleware('throttle:analytics-refresh')
         ->name('stats.refresh');

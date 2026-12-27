@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\User;
+use App\Services\AuditLog;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -32,8 +34,10 @@ final class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request, #[CurrentUser] User $user): RedirectResponse
+    public function update(ProfileUpdateRequest $request, #[CurrentUser] User $user, AuditLog $audit): RedirectResponse
     {
+        $before = ['name' => $user->name, 'email' => $user->email];
+
         $user->fill([
             'name' => $request->string('name')->value(),
             'email' => $request->string('email')->value(),
@@ -45,6 +49,11 @@ final class ProfileController extends Controller
 
         $user->save();
 
+        $changes = AuditLog::differences($before, ['name' => $user->name, 'email' => $user->email]);
+        if ($changes !== []) {
+            $audit->record(AuditAction::ProfileUpdated, $user, $user->name, $changes);
+        }
+
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 
         return to_route('profile.edit');
@@ -53,8 +62,11 @@ final class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request, #[CurrentUser] User $user): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, #[CurrentUser] User $user, AuditLog $audit): RedirectResponse
     {
+        // Recorded first: the entry keeps their name after the account is gone.
+        $audit->record(AuditAction::AccountDeleted, $user, $user->name);
+
         Auth::logout();
 
         $user->delete();

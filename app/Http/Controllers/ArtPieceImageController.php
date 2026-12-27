@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Http\Requests\ReplaceArtPieceImageRequest;
 use App\Http\Requests\RotateArtPieceImageRequest;
 use App\Http\Requests\StoreArtPieceImagesRequest;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
 use App\Services\ArtPieceImageFiles;
+use App\Services\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +27,10 @@ use Throwable;
  */
 final class ArtPieceImageController extends Controller
 {
-    public function __construct(private readonly ArtPieceImageFiles $files) {}
+    public function __construct(
+        private readonly ArtPieceImageFiles $files,
+        private readonly AuditLog $audit,
+    ) {}
 
     public function store(StoreArtPieceImagesRequest $request, ArtPiece $artPiece): RedirectResponse
     {
@@ -54,6 +59,7 @@ final class ArtPieceImageController extends Controller
             throw $exception;
         }
 
+        $this->audit->record(AuditAction::PhotosAdded, $artPiece, $artPiece->name, ['photos' => [null, (string) count($storedPaths)]]);
         $this->toast(trans_choice('{1} Photo added.|[2,*] :count photos added.', count($storedPaths)));
 
         return redirect()->back();
@@ -65,6 +71,7 @@ final class ArtPieceImageController extends Controller
         $upload = $request->file('image');
 
         $this->swapFile($image, $this->files->store($upload));
+        $this->audit->record(AuditAction::PhotoReplaced, $artPiece, $artPiece->name, self::photo($image));
         $this->toast(__('Photo replaced.'));
 
         return redirect()->back();
@@ -72,7 +79,12 @@ final class ArtPieceImageController extends Controller
 
     public function rotate(RotateArtPieceImageRequest $request, ArtPiece $artPiece, ArtPieceImage $image): RedirectResponse
     {
-        $this->swapFile($image, $this->files->rotate($image->path, $request->integer('degrees')));
+        $degrees = $request->integer('degrees');
+        $this->swapFile($image, $this->files->rotate($image->path, $degrees));
+        $this->audit->record(AuditAction::PhotoRotated, $artPiece, $artPiece->name, [
+            ...self::photo($image),
+            'turned' => [null, $degrees > 0 ? 'right' : 'left'],
+        ]);
         $this->toast(__('Photo rotated.'));
 
         return redirect()->back();
@@ -82,6 +94,7 @@ final class ArtPieceImageController extends Controller
     {
         $image->delete();
         $this->files->delete($image->path);
+        $this->audit->record(AuditAction::PhotoRemoved, $artPiece, $artPiece->name, self::photo($image));
         $this->toast(__('Photo removed.'));
 
         return redirect()->back();
@@ -103,6 +116,16 @@ final class ArtPieceImageController extends Controller
         }
 
         $this->files->delete($oldPath);
+    }
+
+    /**
+     * Which photo, as the page counts them (photo 1 is the cover).
+     *
+     * @return array{photo: array{0: null, 1: string}}
+     */
+    private static function photo(ArtPieceImage $image): array
+    {
+        return ['photo' => [null, (string) ($image->position + 1)]];
     }
 
     private function toast(string $message): void

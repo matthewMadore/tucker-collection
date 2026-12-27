@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\ArtPieceDetails;
 use App\Enums\ArtPieceStatus;
+use App\Enums\AuditAction;
 use App\Http\Requests\StoreArtPieceRequest;
 use App\Http\Requests\UpdateArtPieceRequest;
 use App\Http\Requests\UpdateArtPieceStatusRequest;
@@ -15,6 +16,7 @@ use App\Models\ArtPieceImage;
 use App\Models\Character;
 use App\Models\Series;
 use App\Services\ArtPieceImageFiles;
+use App\Services\AuditLog;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -73,9 +75,13 @@ final class ArtPieceController extends Controller
         ]);
     }
 
-    public function updateStatus(UpdateArtPieceStatusRequest $request, ArtPiece $artPiece): RedirectResponse
+    public function updateStatus(UpdateArtPieceStatusRequest $request, ArtPiece $artPiece, AuditLog $audit): RedirectResponse
     {
+        $before = $artPiece->status->label();
         $artPiece->transitionTo(ArtPieceStatus::from($request->string('status')->value()));
+        $audit->record(AuditAction::StatusChanged, $artPiece, $artPiece->name, [
+            'status' => [$before, $artPiece->status->label()],
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Status changed to :status.', [
             'status' => $artPiece->status->label(),
@@ -84,13 +90,17 @@ final class ArtPieceController extends Controller
         return redirect()->back();
     }
 
-    public function updateGalleryPosition(UpdateGalleryPositionRequest $request, ArtPiece $artPiece): RedirectResponse
+    public function updateGalleryPosition(UpdateGalleryPositionRequest $request, ArtPiece $artPiece, AuditLog $audit): RedirectResponse
     {
+        $before = self::rank($artPiece);
+
         // An empty box unranks it.
         if ($request->filled('gallery_position')) {
             $artPiece->moveToGalleryPosition($request->integer('gallery_position'));
+            $audit->record(AuditAction::Ranked, $artPiece, $artPiece->name, ['rank' => [$before, self::rank($artPiece)]]);
         } else {
             $artPiece->removeFromGalleryRanking();
+            $audit->record(AuditAction::Unranked, $artPiece, $artPiece->name, ['rank' => [$before, null]]);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $artPiece->gallery_position === null
@@ -100,9 +110,10 @@ final class ArtPieceController extends Controller
         return redirect()->back();
     }
 
-    public function update(UpdateArtPieceRequest $request, ArtPiece $artPiece): RedirectResponse
+    public function update(UpdateArtPieceRequest $request, ArtPiece $artPiece, AuditLog $audit): RedirectResponse
     {
         $details = $request->artPieceDetails();
+        $before = self::auditedDetails($artPiece);
 
         DB::transaction(function () use ($artPiece, $details): void {
             $artPiece->update([
@@ -114,6 +125,12 @@ final class ArtPieceController extends Controller
             $artPiece->syncCharacterNames($details->characterNames);
         });
 
+        // Saving without changing anything isn't worth an entry.
+        $changes = AuditLog::differences($before, self::auditedDetails($artPiece->refresh()));
+        if ($changes !== []) {
+            $audit->record(AuditAction::PieceEdited, $artPiece, $artPiece->name, $changes);
+        }
+
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Art piece updated.')]);
 
         return redirect()->back();
@@ -124,7 +141,7 @@ final class ArtPieceController extends Controller
      * reference to their piece as a sales record. Move those to Draft to hide
      * them instead.
      */
-    public function destroy(ArtPiece $artPiece, ArtPieceImageFiles $files): RedirectResponse
+    public function destroy(ArtPiece $artPiece, ArtPieceImageFiles $files, AuditLog $audit): RedirectResponse
     {
         if ($artPiece->orderItems()->exists()) {
             return redirect()->back()->withErrors([
@@ -138,13 +155,14 @@ final class ArtPieceController extends Controller
         // rows are gone, so a failed delete never leaves rows without files.
         $artPiece->delete();
         $files->delete($imagePaths);
+        $audit->record(AuditAction::PieceDeleted, $artPiece, $artPiece->name);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Art piece deleted.')]);
 
         return redirect()->route('dashboard');
     }
 
-    public function store(StoreArtPieceRequest $request, ArtPieceImageFiles $files): RedirectResponse
+    public function store(StoreArtPieceRequest $request, ArtPieceImageFiles $files, AuditLog $audit): RedirectResponse
     {
         $details = $request->artPieceDetails();
         $rotations = $request->imageRotations();
@@ -157,7 +175,7 @@ final class ArtPieceController extends Controller
                 $storedPaths[] = $files->store($image, $rotations[$index] ?? 0);
             }
 
-            DB::transaction(function () use ($details, $storedPaths): void {
+            $artPiece = DB::transaction(function () use ($details, $storedPaths): ArtPiece {
                 $artPiece = ArtPiece::create([
                     'name' => $details->name,
                     'description' => $details->description,
@@ -172,12 +190,16 @@ final class ArtPieceController extends Controller
                         'position' => $position,
                     ]);
                 }
+
+                return $artPiece;
             });
         } catch (Throwable $exception) {
             $files->delete($storedPaths);
 
             throw $exception;
         }
+
+        $audit->record(AuditAction::PieceAdded, $artPiece, $artPiece->name, AuditLog::differences([], self::auditedDetails($artPiece)));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Art piece added.')]);
 
@@ -190,5 +212,33 @@ final class ArtPieceController extends Controller
     private function seriesId(ArtPieceDetails $details): ?int
     {
         return $details->seriesName === null ? null : Series::findOrCreateByName($details->seriesName)?->id;
+    }
+
+    /**
+     * The details the audit trail compares, as they read on the page.
+     *
+     * @return array<string, string|null>
+     */
+    private static function auditedDetails(ArtPiece $artPiece): array
+    {
+        $artPiece->load(['series', 'characters']);
+
+        return [
+            'name' => $artPiece->name,
+            'price' => '$'.number_format($artPiece->price_cents / 100, 2),
+            'series' => $artPiece->series?->name,
+            'characters' => $artPiece->characters->isEmpty()
+                ? null
+                : $artPiece->characters->map(fn (Character $character): string => $character->name)->join(', '),
+            'description' => $artPiece->description === '' ? null : $artPiece->description,
+        ];
+    }
+
+    /**
+     * The piece's gallery rank as it reads on the page ("#2"), if ranked.
+     */
+    private static function rank(ArtPiece $artPiece): ?string
+    {
+        return $artPiece->gallery_position === null ? null : '#'.$artPiece->gallery_position;
     }
 }

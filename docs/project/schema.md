@@ -279,6 +279,18 @@ sequenceDiagram
 - `position` — integer, for ordering multiple images
 - `created_at` / `updated_at`
 
+### `audit_entries` (the Activity page)
+
+- `user_id` — the admin, `ON DELETE SET NULL`; `user_name` — their name
+  at the time, so the entry still reads after the account is deleted
+- `action` — what happened ([AuditAction](../../app/Enums/AuditAction.php))
+- `subject_type`, `subject_id`, `subject_label` — what it was done to (no
+  foreign key, so it survives the piece or order being deleted; the label
+  is its name at the time)
+- `changes` — `jsonb`, field → `[before, after]` as display text
+- `ip_address`, `created_at` — no `updated_at`: entries are never edited
+  (the model throws if anything tries)
+
 ## Why this schema, and what it's scoped to
 
 This is deliberately scoped to exactly what the current admin "Add Art

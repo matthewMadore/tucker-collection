@@ -131,6 +131,18 @@ accounts are created from the command line.
 - **Accounts:** sign-up is disabled (`/register` is 404). Anyone with an
   account can manage every piece; only the people who run the site have
   accounts.
+- **Activity (audit trail):** the **Activity** page lists, newest first,
+  every admin change with who made it, when, from which IP, and what
+  changed (before → after): adding, editing, deleting, status, gallery
+  rank and photo changes, shipping and refunding orders, and account
+  events (logins and logouts, profile and password changes, password
+  resets, two-factor on or off). Entries are never edited, and they keep
+  the admin's name and the piece's name so they still read correctly
+  after either is deleted ([AuditLog](../../app/Services/AuditLog.php)).
+  Passwords and tokens are never recorded. **Failed logins** and
+  **lockouts** aren't entries (nobody is logged in to attribute them to);
+  they go to the log as warnings, with the email masked
+  (`gi***@example.com`) and the IP.
 - **iPhone:** Safari → Share → **Add to Home Screen** installs the site
   as a full-screen app (with the store picture as its icon, opens at
   `/dashboard`). The upload

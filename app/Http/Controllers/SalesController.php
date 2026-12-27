@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Http\Requests\ShipOrderRequest;
 use App\Models\Order;
+use App\Services\AuditLog;
 use App\Services\OrderService;
 use Closure;
 use DomainException;
@@ -48,20 +50,40 @@ final class SalesController extends Controller
         return Inertia::render('sales/Index', ['orders' => $orders]);
     }
 
-    public function ship(ShipOrderRequest $request, Order $order, OrderService $orders): RedirectResponse
+    public function ship(ShipOrderRequest $request, Order $order, OrderService $orders, AuditLog $audit): RedirectResponse
     {
+        $trackingNumber = $request->string('tracking_number')->value();
+
         return $this->attempt(
-            fn () => $orders->ship($order, $request->string('tracking_number')->value()),
+            function () use ($orders, $order, $audit, $trackingNumber): void {
+                $orders->ship($order, $trackingNumber);
+                $audit->record(AuditAction::OrderShipped, $order, self::orderLabel($order), ['tracking number' => [null, $trackingNumber]]);
+            },
             'Marked shipped. The buyer has been emailed the tracking number.',
         );
     }
 
-    public function refund(Order $order, OrderService $orders): RedirectResponse
+    public function refund(Order $order, OrderService $orders, AuditLog $audit): RedirectResponse
     {
         return $this->attempt(
-            fn () => $orders->refund($order),
+            function () use ($orders, $order, $audit): void {
+                $orders->refund($order);
+                $audit->record(AuditAction::OrderRefunded, $order, self::orderLabel($order), [
+                    'amount' => [null, '$'.number_format($order->total_cents / 100, 2)],
+                ]);
+            },
             'Refunded. The buyer has been emailed.',
         );
+    }
+
+    /**
+     * How an order reads in the audit trail: "Order 12 (Owl)".
+     */
+    private static function orderLabel(Order $order): string
+    {
+        $piece = $order->items()->firstOrFail()->name_snapshot;
+
+        return "Order {$order->id} ({$piece})";
     }
 
     /**
