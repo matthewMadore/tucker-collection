@@ -12,6 +12,9 @@ enum ChatAnswerSource: string
     /** One of the store's published FAQ answers. */
     case Faq = 'faq';
 
+    /** An offer to filter the gallery to the series or character asked about. */
+    case Filter = 'filter';
+
     /** The AI, from the store's public information. */
     case Ai = 'ai';
 

@@ -20,10 +20,13 @@ use Illuminate\Support\Facades\Log;
 /**
  * Answers a chat question the cheapest way that works:
  *
- * 1. The store's FAQ (free, no AI).
- * 2. The AI, with only the store's public information, while this
+ * 1. The store's FAQ (free, no AI), with an offer to filter the gallery
+ *    when the question names a series or character.
+ * 2. A question naming a series or character the gallery has: "Yes! We
+ *    have 4 ... pieces. Want me to show them?" (free, no AI).
+ * 3. The AI, with only the store's public information, while this
  *    month's AI spending is under the budget. Not for bots.
- * 3. Otherwise, the store: the chat offers to send them the question.
+ * 4. Otherwise, the store: the chat offers to send them the question.
  *
  * Every AI call is recorded with its tokens and cost (chat_ai_calls), and
  * the budget is checked against those before each call.
@@ -32,6 +35,7 @@ final readonly class ChatAssistant
 {
     public function __construct(
         private FaqMatcher $faq,
+        private GalleryFilterMatcher $filters,
         private ChatModel $model,
         private ChatStoreInfo $storeInfo,
     ) {}
@@ -39,9 +43,14 @@ final readonly class ChatAssistant
     public function answer(string $question, ?ArtPiece $piece, bool $fromBot): ChatAnswer
     {
         $entry = $this->faq->match($question);
+        $filter = $this->filters->match($question);
 
         if ($entry !== null) {
-            return new ChatAnswer(ChatAnswerSource::Faq, $entry->answer, $entry->question, $entry->id);
+            return new ChatAnswer(ChatAnswerSource::Faq, $entry->answer, $entry->question, $entry->id, $filter);
+        }
+
+        if ($filter !== null) {
+            return new ChatAnswer(ChatAnswerSource::Filter, $filter->question(), filter: $filter);
         }
 
         if ($fromBot || ChatAiCall::spentThisMonth() >= Config::float('chat.monthly_budget_dollars')) {

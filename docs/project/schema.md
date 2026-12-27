@@ -310,7 +310,13 @@ sequenceDiagram
   10 a minute and 60 an hour per visitor) and shows the matched answer
   as plain text. With no match it links to the contact page with the
   question (and the piece, on a piece's page) filled in.
-- Questions the FAQ doesn't answer go to the AI
+- A question naming a series or character the gallery has pieces for
+  ([GalleryFilterMatcher](../../app/Services/GalleryFilterMatcher.php):
+  "sponge bob", "Bart's", "squidward") gets a button to filter the
+  gallery to it: alongside an FAQ answer, or on its own as "Yes! We have
+  4 SpongeBob SquarePants pieces. Want me to show them?" (free, before
+  the AI). The app builds the link from its own data, never the AI.
+- Questions neither answers go to the AI
   ([ChatAssistant](../../app/Services/ChatAssistant.php)): Claude Haiku
   ([AnthropicChatModel](../../app/Gateways/AnthropicChatModel.php)), given
   only public information

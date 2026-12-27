@@ -21,8 +21,8 @@ type Question = {
     /** Emails and long numbers are masked. */
     question: string;
     answer: string | null;
-    /** faq, ai, or store (no answer: offered to message the store). */
-    source: 'faq' | 'ai' | 'store';
+    /** faq, filter (offered to show pieces), ai, or store (no answer: offered to message the store). */
+    source: 'faq' | 'filter' | 'ai' | 'store';
     /** The piece whose page they asked from. */
     piece: string | null;
     at: string;
@@ -41,6 +41,7 @@ defineProps<{
 
 const sourceLabel: Record<Question['source'], string> = {
     faq: 'Your answer',
+    filter: 'Showed pieces',
     ai: 'AI answered',
     store: 'Not answered',
 };
@@ -120,7 +121,10 @@ function saveAsFaq(question: Question): string {
                         >
                     </span>
                     <Link
-                        v-if="question.source !== 'faq'"
+                        v-if="
+                            question.source === 'ai' ||
+                            question.source === 'store'
+                        "
                         :href="saveAsFaq(question)"
                         class="text-foreground text-sm font-medium underline underline-offset-4"
                         data-test="save-as-faq"

@@ -180,9 +180,9 @@ test('the chat endpoint says where an answer came from', function () {
 
     $this->postJson(route('chat.ask'), ['question' => 'anything with bart?', 'piece' => $piece->id])
         ->assertOk()
-        ->assertExactJson(['answer' => 'It has Bart.', 'source' => 'ai', 'matched_question' => null]);
+        ->assertExactJson(['answer' => 'It has Bart.', 'source' => 'ai', 'matched_question' => null, 'filter' => null]);
 
     $this->withHeader('User-Agent', 'Googlebot/2.1')
         ->postJson(route('chat.ask'), ['question' => 'anything with bart?'])
-        ->assertExactJson(['answer' => null, 'source' => 'store', 'matched_question' => null]);
+        ->assertExactJson(['answer' => null, 'source' => 'store', 'matched_question' => null, 'filter' => null]);
 });

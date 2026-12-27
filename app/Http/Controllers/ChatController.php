@@ -45,6 +45,11 @@ final class ChatController extends Controller
             'answer' => $answer->text,
             'source' => $answer->source->value,
             'matched_question' => $answer->matchedQuestion,
+            'filter' => $answer->filter === null ? null : [
+                'label' => $answer->filter->buttonLabel(),
+                'url' => $answer->filter->url,
+                'analytics' => $answer->filter->analyticsFilter,
+            ],
         ]);
     }
 }

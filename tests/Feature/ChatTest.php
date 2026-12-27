@@ -10,7 +10,7 @@ test('a question the FAQ answers gets that answer', function () {
 
     $this->postJson(route('chat.ask'), ['question' => 'do u ship to canada?'])
         ->assertOk()
-        ->assertExactJson(['answer' => 'Yes, worldwide.', 'source' => 'faq', 'matched_question' => 'Do you ship internationally?']);
+        ->assertExactJson(['answer' => 'Yes, worldwide.', 'source' => 'faq', 'matched_question' => 'Do you ship internationally?', 'filter' => null]);
 });
 
 test('a question no published answer covers gets none, so the chat offers the store', function () {
@@ -18,7 +18,7 @@ test('a question no published answer covers gets none, so the chat offers the st
 
     $this->postJson(route('chat.ask'), ['question' => 'gift wrap?'])
         ->assertOk()
-        ->assertExactJson(['answer' => null, 'source' => 'store', 'matched_question' => null]);
+        ->assertExactJson(['answer' => null, 'source' => 'store', 'matched_question' => null, 'filter' => null]);
 });
 
 test('a question is required and kept short', function (string $question) {

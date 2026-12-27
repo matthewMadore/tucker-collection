@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, useHttp, usePage } from '@inertiajs/vue3';
+import { Link, router, useHttp, usePage } from '@inertiajs/vue3';
 import { MessageCircleQuestion, SendHorizontal } from '@lucide/vue';
 import { DialogDescription } from 'reka-ui';
 import { computed, nextTick, ref } from 'vue';
@@ -12,6 +12,7 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
+import { track } from '@/lib/analytics';
 import { contact } from '@/routes';
 
 /**
@@ -22,15 +23,29 @@ import { contact } from '@/routes';
  * links are this site's own piece pages (/art/...).
  */
 
+/** A gallery filter the chat offers (built by the app, never the AI). */
+type FilterOffer = {
+    label: string;
+    url: string;
+    /** How the Stats page names the filter. */
+    analytics: string;
+};
+
 type Reply = {
     answer: string | null;
-    source: 'faq' | 'ai' | 'store';
+    source: 'faq' | 'filter' | 'ai' | 'store';
     matched_question: string | null;
+    filter: FilterOffer | null;
 };
 
 type Message =
     | { from: 'visitor'; text: string }
-    | { from: 'store'; text: string; byAi: boolean }
+    | {
+          from: 'store';
+          text: string;
+          byAi: boolean;
+          filter: FilterOffer | null;
+      }
     | { from: 'handoff'; question: string; reason: 'unanswered' | 'busy' };
 
 /** A piece's path on this site, e.g. /art/10/sideshow-bob. */
@@ -51,6 +66,7 @@ const piece = computed(() =>
     page.component === 'gallery/Show' ? (page.props.artPiece ?? null) : null,
 );
 
+const open = ref(false);
 const messages = ref<Message[]>([]);
 const http = useHttp<{ question: string; piece: number | null }, Reply>({
     question: '',
@@ -84,6 +100,7 @@ async function send(): Promise<void> {
                       from: 'store',
                       text: reply.answer,
                       byAi: reply.source === 'ai',
+                      filter: reply.filter,
                   },
         );
         http.question = '';
@@ -96,6 +113,13 @@ async function send(): Promise<void> {
     void scrollDown();
 }
 
+/** Filter the gallery, and close the chat so the pieces show. */
+function showFiltered(filter: FilterOffer): void {
+    track('filter_used', { filter: filter.analytics });
+    open.value = false;
+    router.visit(filter.url);
+}
+
 function contactUrl(question: string): string {
     return contact.url({
         query: piece.value ? { piece: piece.value.id, question } : { question },
@@ -104,7 +128,7 @@ function contactUrl(question: string): string {
 </script>
 
 <template>
-    <Sheet>
+    <Sheet v-model:open="open">
         <SheetTrigger as-child>
             <Button
                 class="fixed right-4 bottom-4 z-40 h-12 rounded-full px-4 shadow-lg"
@@ -167,6 +191,16 @@ function contactUrl(question: string): string {
                                 <template v-else>{{ part.text }}</template>
                             </template>
                         </p>
+                        <Button
+                            v-if="message.filter"
+                            type="button"
+                            size="sm"
+                            class="mt-1 justify-self-start"
+                            data-test="chat-filter"
+                            @click="showFiltered(message.filter)"
+                        >
+                            {{ message.filter.label }}
+                        </Button>
                         <p
                             v-if="message.byAi"
                             class="text-muted-foreground text-xs"
