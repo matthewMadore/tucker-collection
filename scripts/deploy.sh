@@ -23,6 +23,10 @@ main() {
     # Each is safe to run on every deploy: only new migrations run, and only
     # missing photo copies are made.
     "${compose[@]}" exec -T app php artisan migrate --force
+    # Cache config, routes, events and views (Laravel's deployment advice):
+    # requests skip reading them again. The config is read from .env now,
+    # so after editing .env, run this script again (a restart isn't enough).
+    "${compose[@]}" exec -T app php artisan optimize
     "${compose[@]}" exec -T app php artisan app:make-photo-sizes
 
     # The analytics worker reads the store's tables, so restart it once the

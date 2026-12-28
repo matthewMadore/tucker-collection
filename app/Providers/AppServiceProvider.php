@@ -38,7 +38,11 @@ final class AppServiceProvider extends ServiceProvider
             $secret = config('services.stripe.secret');
 
             return is_string($secret) && $secret !== ''
-                ? new StripePaymentGateway(new StripeClient($secret))
+                ? new StripePaymentGateway(new StripeClient([
+                    'api_key' => $secret,
+                    // Retries network failures; safe, since each call carries an idempotency key.
+                    'max_network_retries' => 2,
+                ]))
                 : new FakeStripePaymentGateway;
         });
 

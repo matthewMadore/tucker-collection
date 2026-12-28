@@ -78,12 +78,12 @@ docker --version && docker compose version    # check
 
 ## 7. Production Docker setup (Mac, committed to the repo)
 
-| File                | Purpose                                                                                                                                                                                                                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Dockerfile`        | Builds the app: PHP extensions, Composer packages, the Vue/CSS bundle. Node only exists in the build stage                                                                                                                                                          |
-| `compose.prod.yaml` | Runs 5 containers: `app` (web + HTTPS), `queue` (emails), `scheduler` (releases expired holds, requests the hourly analytics run, deletes chat questions older than 90 days), `analytics` (the [pipeline](../../analytics/README.md)'s worker, 256 MB cap), `pgsql` |
-| `docker/php.ini`    | Upload limits matching the art-piece form                                                                                                                                                                                                                           |
-| `.dockerignore`     | Keeps `.env`, `node_modules`, `vendor` and tests out of the image                                                                                                                                                                                                   |
+| File                | Purpose                                                                                                                                                                                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Dockerfile`        | Builds the app: PHP extensions, Composer packages, the Vue/CSS bundle. Node only exists in the build stage                                                                                                                                                                                                          |
+| `compose.prod.yaml` | Runs 5 containers: `app` (web + HTTPS), `queue` (emails; a failed one is retried after 30 s, then 2 min), `scheduler` (releases expired holds, requests the hourly analytics run, deletes chat questions older than 90 days), `analytics` (the [pipeline](../../analytics/README.md)'s worker, 256 MB cap), `pgsql` |
+| `docker/php.ini`    | Upload limits matching the art-piece form                                                                                                                                                                                                                                                                           |
+| `.dockerignore`     | Keeps `.env`, `node_modules`, `vendor` and tests out of the image                                                                                                                                                                                                                                                   |
 
 Sail (`compose.yaml`) is for local development only.
 
@@ -110,8 +110,9 @@ Logging is set in
 `compose.prod.yaml`, not `.env` (see [Logs](#logs-server)). Optional:
 `ANTHROPIC_API_KEY` turns on the chat's AI step, and
 `CHAT_MONTHLY_BUDGET` caps it (dollars a month, default 5); see
-[chat.md](chat.md#settings). After changing `.env`, redeploy (or restart
-the containers) so the app reads it.
+[chat.md](chat.md#settings). After changing `.env`, run the deploy script again
+(`./scripts/deploy.sh`): the deploy caches the config
+(`php artisan optimize`), so a restart alone keeps the old values.
 
 ## 9. Build and start (Server)
 
@@ -153,6 +154,9 @@ git push → CI (lint, types, tests) → ✅ → GitHub logs in to AWS (OIDC)
 - **GitHub settings** (Settings → Secrets and variables → Actions →
   Variables; none are secret): `AWS_DEPLOY_ROLE_ARN`, `AWS_REGION`
   (`us-east-2`), `EC2_INSTANCE_ID`.
+- Each deploy rebuilds, migrates, caches config/routes/events/views
+  (`php artisan optimize`) and makes missing photo copies
+  ([deploy.sh](../../scripts/deploy.sh)).
 - One deploy at a time (`concurrency`); a failed deploy fails the job, and
   the log shows the server's output.
 - Requires the AWS paid plan with advanced features (IAM identity
