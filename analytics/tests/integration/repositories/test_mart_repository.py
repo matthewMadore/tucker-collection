@@ -19,7 +19,7 @@ def test_each_mart_is_read_in_the_order_the_page_shows(conn: Connection) -> None
 
     assert marts.totals().page_views == 4
     assert [day.date for day in marts.daily()][-1] == date(2026, 12, 20)
-    assert [step.step for step in marts.funnel()][0] == "viewed_piece"
+    assert marts.funnel()[0].step == "viewed_piece"
     assert [piece.name for piece in marts.pieces(limit=1)] == ["Busy"]
     assert marts.series() == []
     assert [choice.label for choice in marts.filters()] == ["Sold"]

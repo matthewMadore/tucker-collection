@@ -25,7 +25,28 @@ target-version = "py314"
 src = ["src"]
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "N", "B", "UP", "ANN", "D", "G", "LOG"]
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "N",
+    "B",
+    "UP",
+    "ANN",
+    "D",
+    "G",
+    "LOG",
+    "DTZ", # datetimes must carry a timezone (naive times are a classic pipeline bug)
+    "RET",
+    "SIM",
+    "C4",
+    "PERF", # simpler returns, conditions, comprehensions, loops
+    "PTH", # pathlib instead of os.path
+    "ERA", # no commented-out code
+    "BLE", # no bare `except Exception` that swallows everything
+    "RUF", # ruff's own checks
+]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["N803", "D103"]

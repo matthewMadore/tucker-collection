@@ -67,10 +67,12 @@ class SampleEventGenerator:
         ]
         events.sort(key=lambda event: event.occurred_at)
         columns = ", ".join(SampleEvent.columns())
-        with self._conn.cursor() as cursor:
-            with cursor.copy(f"copy public.events ({columns}) from stdin") as copy:
-                for event in events:
-                    copy.write_row(event.values())
+        with (
+            self._conn.cursor() as cursor,
+            cursor.copy(f"copy public.events ({columns}) from stdin") as copy,
+        ):
+            for event in events:
+                copy.write_row(event.values())
         return len(events)
 
     def _appeal(self, pieces: tuple[SamplePiece, ...]) -> list[float]:
