@@ -473,8 +473,11 @@ The payment port from Fable is complete. Next candidates:
 - **No UPS tracking sync:** shipments stop at `label_created`; orders
   never reach `delivered` and `shipments.last_carrier_sync_at` is unused
   until tracking is pulled from UPS.
-- **US shipping only:** the form sends `country: US`; international needs
-  a country field and UPS international services.
+- **US shipping only (a decision):** the form sends `country: US` and
+  the server refuses any other country ("We only ship within the United
+  States."). Overseas shipping would add customs forms, import VAT for
+  buyers and harder insurance; reopening it needs a country field and
+  UPS international services.
 - **Buy section placement on phones:** on pieces with many photos it sits
   below all the thumbnails, so buyers scroll to find it.
 - **Flat-rate shipping only:** live UPS rates wait for a UPS business

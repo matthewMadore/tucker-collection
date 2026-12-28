@@ -6,10 +6,13 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Guest checkout. Deliberately has no amount field: the price is always
- * read from the art piece in CheckoutService.
+ * read from the art piece in CheckoutService. Ships within the United
+ * States only (customs, import VAT and overseas insurance aren't worth it
+ * at this size), so the country must be US.
  */
 final class CheckoutRequest extends FormRequest
 {
@@ -29,7 +32,7 @@ final class CheckoutRequest extends FormRequest
             'shipping_address.city' => ['required', 'string', 'max:255'],
             'shipping_address.state' => ['required', 'string', 'max:255'],
             'shipping_address.postal_code' => ['required', 'string', 'max:20'],
-            'shipping_address.country' => ['required', 'string', 'size:2'],
+            'shipping_address.country' => ['required', 'string', Rule::in(['US'])],
         ];
     }
 
@@ -49,6 +52,16 @@ final class CheckoutRequest extends FormRequest
             'shipping_address.state' => 'state',
             'shipping_address.postal_code' => 'ZIP / postal code',
             'shipping_address.country' => 'country',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'shipping_address.country.in' => __('We only ship within the United States.'),
         ];
     }
 

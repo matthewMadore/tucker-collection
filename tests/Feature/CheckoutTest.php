@@ -112,6 +112,17 @@ test('checkout requires a valid email and a full shipping address', function () 
     expect($piece->fresh()->status)->toBe(ArtPieceStatus::Published);
 });
 
+test('checkout only ships within the United States', function () {
+    $piece = ArtPiece::factory()->create(['status' => 'published']);
+    $this->payload['shipping_address']['country'] = 'DE';
+
+    $this->postJson(route('checkout.store', $piece), $this->payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['shipping_address.country' => 'We only ship within the United States.']);
+
+    expect($piece->fresh()->status)->toBe(ArtPieceStatus::Published);
+});
+
 test('if the payment gateway fails, nothing is saved and the piece stays published', function () {
     $this->mock(PaymentGateway::class)->shouldReceive('createIntent')->andThrow(new RuntimeException('Stripe is down.'));
     $piece = ArtPiece::factory()->create(['status' => 'published']);
