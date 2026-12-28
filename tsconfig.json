@@ -95,6 +95,11 @@
         /* Type Checking */
         "strict": true /* Enable all strict type-checking options. */,
         "noUncheckedIndexedAccess": true /* items[0] may be undefined: handle the empty case. */,
+        "noImplicitReturns": true /* Every path of a function that returns a value must return one. */,
+        "noFallthroughCasesInSwitch": true /* A switch case can't run on into the next one. */,
+        "noUnusedLocals": true /* No unused variables or imports. */,
+        "noUnusedParameters": true /* No unused function parameters. */,
+        "verbatimModuleSyntax": true /* Type-only imports must say `import type`. */,
         // "noImplicitAny": true,                            /* Enable error reporting for expressions and declarations with an implied 'any' type. */
         // "strictNullChecks": true,                         /* When type checking, take into account 'null' and 'undefined'. */
         // "strictFunctionTypes": true,                      /* When assigning functions, check to ensure parameters and the return values are subtype-compatible. */
