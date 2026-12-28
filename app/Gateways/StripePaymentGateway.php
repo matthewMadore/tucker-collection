@@ -22,7 +22,11 @@ final class StripePaymentGateway implements PaymentGateway
         $intent = $this->stripe->paymentIntents->create([
             'amount' => $order->total_cents,
             'currency' => strtolower($order->currency),
-            'automatic_payment_methods' => ['enabled' => true],
+            // Cards only (Apple Pay and Google Pay are cards, so they show
+            // too). Methods that take days to settle, like bank debits, would
+            // outlive the 20-minute hold: expiry couldn't cancel them, and a
+            // later failure would leave the piece held.
+            'payment_method_types' => ['card'],
             'metadata' => ['order_id' => (string) $order->id],
             // Stripe emails the buyer a receipt when the payment succeeds.
             'receipt_email' => $order->buyer_email,

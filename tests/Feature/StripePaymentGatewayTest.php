@@ -63,7 +63,7 @@ test('creating a payment sends the order total, currency, receipt email and an i
             'currency' => 'usd',
             'receipt_email' => 'buyer@example.com',
             'metadata' => ['order_id' => (string) $order->id],
-            'automatic_payment_methods' => ['enabled' => true],
+            'payment_method_types' => ['card'],
         ])
         ->and($request['headers'])->toContain("Idempotency-Key: order-{$order->id}-payment-intent");
 });
