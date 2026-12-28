@@ -54,6 +54,16 @@ const day = (iso: string): string =>
 const busiestDay = computed(() =>
     Math.max(1, ...(props.stats?.daily.map((d) => d.page_views) ?? [1])),
 );
+/**
+ * The first and last days on the chart, for the labels under it.
+ */
+const dailyRange = computed(() => {
+    const daily = props.stats?.daily ?? [];
+    const first = daily[0];
+    const last = daily[daily.length - 1];
+
+    return first && last ? { from: day(first.date), to: day(last.date) } : null;
+});
 const funnelTop = computed(() =>
     Math.max(1, props.stats?.funnel[0]?.visitors ?? 1),
 );
@@ -219,13 +229,11 @@ function requestRefresh(): void {
                     ></div>
                 </div>
                 <p
-                    v-if="stats.daily.length"
+                    v-if="dailyRange"
                     class="text-muted-foreground flex justify-between text-xs"
                 >
-                    <span>{{ day(stats.daily[0].date) }}</span>
-                    <span>{{
-                        day(stats.daily[stats.daily.length - 1].date)
-                    }}</span>
+                    <span>{{ dailyRange.from }}</span>
+                    <span>{{ dailyRange.to }}</span>
                 </p>
             </section>
 

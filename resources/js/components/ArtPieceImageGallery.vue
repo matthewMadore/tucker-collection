@@ -26,8 +26,14 @@ const emit = defineEmits<{
 const imageIndex = ref(props.initialIndex ?? 0);
 
 function selectImage(index: number) {
+    const image = props.images[index];
+
+    if (!image) {
+        return;
+    }
+
     imageIndex.value = index;
-    emit('select', props.images[index], index);
+    emit('select', image, index);
 }
 
 const selectedImage = computed(() => props.images[imageIndex.value]);

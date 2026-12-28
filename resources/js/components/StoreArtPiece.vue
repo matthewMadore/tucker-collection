@@ -211,7 +211,12 @@ function handleFileInputChange(event: Event) {
 }
 
 function removeImage(index: number) {
-    URL.revokeObjectURL(previewUrls.value[index]);
+    const previewUrl = previewUrls.value[index];
+
+    if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+    }
+
     previewUrls.value.splice(index, 1);
     form.images.splice(index, 1);
     form.rotations.splice(index, 1);
@@ -225,7 +230,8 @@ function removeImage(index: number) {
  * A quarter turn of one photo: 90 is clockwise (right), -90 left.
  */
 function rotateImage(index: number, degrees: 90 | -90) {
-    form.rotations[index] = (form.rotations[index] + degrees + 360) % 360;
+    form.rotations[index] =
+        ((form.rotations[index] ?? 0) + degrees + 360) % 360;
 }
 
 function clearImages() {
