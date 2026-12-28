@@ -135,6 +135,7 @@ const showingAll = computed(
 
 <template>
     <Head title="Gallery" />
+    <h1 class="sr-only">The Tucker Collection: gallery</h1>
 
     <!--
         Laid out like the admin dashboard: the Filter button on its own row at

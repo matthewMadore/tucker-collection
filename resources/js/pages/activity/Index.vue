@@ -39,6 +39,7 @@ defineProps<{
 
 <template>
     <Head title="Activity" />
+    <h1 class="sr-only">Activity</h1>
 
     <!-- The admin audit trail: who changed what, newest first. -->
     <div class="grid gap-4 p-4">

@@ -70,6 +70,7 @@ function refundOrder(sale: Sale): void {
 
 <template>
     <Head title="Sales" />
+    <h1 class="sr-only">Sales</h1>
 
     <div class="grid gap-4 p-4">
         <p v-if="orders.data.length === 0">No sales yet.</p>

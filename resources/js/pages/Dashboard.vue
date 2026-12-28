@@ -53,6 +53,7 @@ defineProps<{
 
 <template>
     <Head title="Dashboard" />
+    <h1 class="sr-only">Dashboard</h1>
 
     <StoreArtPiece
         :limits="imageUploadLimits"

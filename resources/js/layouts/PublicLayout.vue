@@ -121,14 +121,14 @@ onMounted(() => loadStripeWhenIdle(usePage().props.stripeKey));
                     </Button>
                 </nav>
             </div>
+            <p
+                v-if="$page.props.underConstruction"
+                role="note"
+                class="bg-muted text-foreground px-4 py-2 text-center text-sm"
+            >
+                Site under construction: pieces aren't for sale yet.
+            </p>
         </header>
-        <p
-            v-if="$page.props.underConstruction"
-            role="note"
-            class="bg-muted text-muted-foreground px-4 py-2 text-center text-sm"
-        >
-            Site under construction: pieces aren't for sale yet.
-        </p>
         <!-- Room at the bottom so the chat button never covers the end of a page. -->
         <main
             class="mx-auto w-full max-w-7xl flex-1"

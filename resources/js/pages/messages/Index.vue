@@ -37,6 +37,7 @@ defineProps<{
 
 <template>
     <Head title="Messages" />
+    <h1 class="sr-only">Messages</h1>
 
     <!-- Messages from the public contact form, newest first. -->
     <div class="grid gap-4 p-4">
