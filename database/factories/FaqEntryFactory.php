@@ -15,7 +15,7 @@ final class FaqEntryFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<FaqEntry>, mixed>
      */
     public function definition(): array
     {

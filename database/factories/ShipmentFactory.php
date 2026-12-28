@@ -16,7 +16,7 @@ final class ShipmentFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<Shipment>, mixed>
      */
     public function definition(): array
     {

@@ -17,7 +17,7 @@ final class PipelineRunFactory extends Factory
     /**
      * Define the model's default state: a finished, successful run.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<PipelineRun>, mixed>
      */
     public function definition(): array
     {

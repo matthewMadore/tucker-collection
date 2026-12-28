@@ -16,7 +16,7 @@ final class ChatQuestionFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<ChatQuestion>, mixed>
      */
     public function definition(): array
     {

@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 trait TransitionsStatus
 {
     /**
-     * @param  array<string, \DateTimeInterface|string|null>  $attributes  other columns saved with the move
+     * @param  array<model-property<static>, \DateTimeInterface|string|null>  $attributes  other columns saved with the move
      *
      * @throws DomainException
      */

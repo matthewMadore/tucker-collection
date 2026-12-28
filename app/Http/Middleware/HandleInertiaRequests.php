@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Models\FaqEntry;
 use App\Models\User;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Inertia\AlwaysProp;
@@ -44,7 +45,7 @@ final class HandleInertiaRequests extends Middleware
      * every prop's type exact. SharedPropsTest fails if a future Inertia
      * shares anything this doesn't.
      *
-     * @return array{errors: AlwaysProp, name: string, shopEnabled: bool, underConstruction: bool, auth: array{user: User|null}}
+     * @return array{errors: AlwaysProp, name: string, shopEnabled: bool, underConstruction: bool, stripeKey: string|null, chatEnabled: Closure(): bool, auth: array{user: User|null}}
      */
     public function share(Request $request): array
     {

@@ -16,7 +16,7 @@ final class CharacterFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<Character>, mixed>
      */
     public function definition(): array
     {

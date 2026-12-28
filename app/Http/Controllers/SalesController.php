@@ -73,6 +73,8 @@ final class SalesController extends Controller
     /**
      * A refused move (e.g. a second click after the order already shipped)
      * comes back as an error toast instead of an error page.
+     *
+     * @param  Closure(): void  $action
      */
     private function attempt(Closure $action, string $success): RedirectResponse
     {

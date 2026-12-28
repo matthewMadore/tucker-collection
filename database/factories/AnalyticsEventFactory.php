@@ -17,7 +17,7 @@ final class AnalyticsEventFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<AnalyticsEvent>, mixed>
      */
     public function definition(): array
     {

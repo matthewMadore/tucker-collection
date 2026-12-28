@@ -17,7 +17,7 @@ final class PaymentFactory extends Factory
     /**
      * Define the model's default state. The amount matches the order total.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<Payment>, mixed>
      */
     public function definition(): array
     {

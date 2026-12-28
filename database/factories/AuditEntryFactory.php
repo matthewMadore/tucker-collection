@@ -17,7 +17,7 @@ final class AuditEntryFactory extends Factory
     /**
      * Define the model's default state: an admin editing a piece's price.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<AuditEntry>, mixed>
      */
     public function definition(): array
     {

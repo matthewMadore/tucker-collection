@@ -16,7 +16,7 @@ final class ArtPieceImageFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<ArtPieceImage>, mixed>
      */
     public function definition(): array
     {

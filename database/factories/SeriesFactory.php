@@ -16,7 +16,7 @@ final class SeriesFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<Series>, mixed>
      */
     public function definition(): array
     {

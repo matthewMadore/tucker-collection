@@ -16,7 +16,7 @@ final class ArtPieceViewCountFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<ArtPieceViewCount>, mixed>
      */
     public function definition(): array
     {

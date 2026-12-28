@@ -15,7 +15,7 @@ final class ChatAiCallFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<ChatAiCall>, mixed>
      */
     public function definition(): array
     {

@@ -18,7 +18,7 @@ final class OrderItemFactory extends Factory
      * Define the model's default state. The snapshot copies the piece's
      * current name and price, as checkout does.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<OrderItem>, mixed>
      */
     public function definition(): array
     {

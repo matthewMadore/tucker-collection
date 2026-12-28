@@ -16,7 +16,7 @@ final class ContactMessageFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<ContactMessage>, mixed>
      */
     public function definition(): array
     {

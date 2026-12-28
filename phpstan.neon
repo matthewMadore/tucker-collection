@@ -1,4 +1,8 @@
 includes:
+    # PHPStan's upcoming checks, early (e.g. sealed array shapes: it caught
+    # a Stripe parameter Stripe had removed, which the fake-Stripe tests
+    # couldn't see).
+    - phar://phpstan.phar/conf/bleedingEdge.neon
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
     - vendor/phpstan/phpstan-strict-rules/rules.neon
@@ -14,6 +18,13 @@ parameters:
     # The strictest level: mixed (an unknown type) can't be used without a
     # check, so values from requests, config and APIs are narrowed first.
     level: 10
+
+    # A Closure or callable parameter must say what it takes and returns.
+    checkMissingCallableSignature: true
+
+    # Larastan: array keys given to a model (create, update, factories)
+    # must be real columns, so a misspelled column fails here, not at runtime.
+    checkModelProperties: true
 
     # phpstan-strict-rules, minus one rule that's a false positive for
     # Laravel: Eloquent's query builder declares methods like orderBy()

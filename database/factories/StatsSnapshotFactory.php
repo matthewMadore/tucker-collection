@@ -16,7 +16,7 @@ final class StatsSnapshotFactory extends Factory
     /**
      * Define the model's default state: a small, valid payload.
      *
-     * @return array<string, mixed>
+     * @return array<model-property<StatsSnapshot>, mixed>
      */
     public function definition(): array
     {
