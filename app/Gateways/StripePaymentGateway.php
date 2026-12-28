@@ -26,9 +26,10 @@ final class StripePaymentGateway implements PaymentGateway
              * Cards only (Apple Pay and Google Pay are cards, so they show
              * too). Methods that take days to settle, like bank debits, would
              * outlive the 20-minute hold: expiry couldn't cancel them, and a
-             * later failure would leave the piece held.
+             * later failure would leave the piece held. (Stripe renamed the
+             * old payment_method_types, which it now refuses with a 400.)
              */
-            'payment_method_types' => ['card'],
+            'allowed_payment_method_types' => ['card'],
             'metadata' => ['order_id' => (string) $order->id],
             // Stripe emails the buyer a receipt when the payment succeeds.
             'receipt_email' => $order->buyer_email,
