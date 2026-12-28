@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Concerns\RepliesToStore;
 use App\Models\Order;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -18,7 +19,7 @@ use Illuminate\Queue\SerializesModels;
  */
 final class OrderConfirmed extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, RepliesToStore, SerializesModels;
 
     public function __construct(public Order $order)
     {
@@ -31,7 +32,7 @@ final class OrderConfirmed extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Your order is confirmed');
+        return new Envelope(subject: 'Your order is confirmed', replyTo: $this->storeReplyTo());
     }
 
     public function content(): Content

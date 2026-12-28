@@ -117,4 +117,16 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Where buyers' replies go
+    |--------------------------------------------------------------------------
+    |
+    | The store's real inbox. Order emails come from MAIL_FROM_ADDRESS, which
+    | receives nothing, so they set this as their reply-to (RepliesToStore).
+    |
+    */
+
+    'store_reply_to' => env('MAIL_REPLY_TO_ADDRESS'),
+
 ];

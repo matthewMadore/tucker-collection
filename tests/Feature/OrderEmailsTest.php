@@ -39,6 +39,21 @@ test('the buyer\'s confirmation has the piece, total, address and their order li
         ->assertSeeInHtml($this->order->viewUrl());
 });
 
+test('buyer emails reply to the store\'s inbox when one is set, and to nobody otherwise', function () {
+    $this->order->update(['status' => 'fulfilled']);
+    $buyerEmails = [new OrderConfirmed($this->order), new OrderUpdated($this->order->fresh())];
+
+    foreach ($buyerEmails as $mail) {
+        expect($mail->hasReplyTo('store@example.com'))->toBeFalse();
+    }
+
+    config(['mail.store_reply_to' => 'store@example.com']);
+
+    foreach ($buyerEmails as $mail) {
+        $mail->assertHasReplyTo('store@example.com');
+    }
+});
+
 test('the owners\' notice has what sold, where to ship it and a link to the piece', function () {
     $mail = new OrderReceived($this->order);
 

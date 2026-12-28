@@ -450,7 +450,7 @@ The payment port from Fable is complete. Next candidates:
 - **Live Stripe:** try declines, refunds, disputes, shipping and hold
   expiry in test mode on the live site, then Gina verifies the Stripe
   account and the keys switch to live.
-- **Real email** (Resend), so buyers and owners actually receive the
+- **Real email** (Amazon SES, see [deploy.md](deploy.md#email-amazon-ses)), so buyers and owners actually receive the
   order emails (the server logs them for now).
 
 ## Known gaps

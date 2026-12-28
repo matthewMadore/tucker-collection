@@ -104,7 +104,7 @@ Production `.env` settings that differ from local: `APP_ENV=production`,
 `APP_DEBUG=false`, `APP_URL=https://thetuckercollection.com`,
 `SERVER_NAME` (the domains FrankenPHP requests certificates for),
 `DB_HOST=pgsql` (the container's name), `SESSION_SECURE_COOKIE=true`,
-`MAIL_MAILER=log`, and Stripe **test** keys with `SHOP_ENABLED=true`
+the email settings in [Email](#email-amazon-ses), and Stripe **test** keys with `SHOP_ENABLED=true`
 (selling is being tested; the "under construction" banner stays up).
 Logging is set in
 `compose.prod.yaml`, not `.env` (see [Logs](#logs-server)). Optional:
@@ -129,6 +129,62 @@ docker compose -f compose.prod.yaml ps
 - `--no-deps` skips starting Postgres just to print a key
 - `--force` is required to migrate when `APP_ENV=production`
 - The queue restarted until the migration created its `jobs` table
+
+## Email (Amazon SES)
+
+The store's emails (order confirmations, shipped and refunded notices,
+new orders, contact messages, error alerts) go out through Amazon SES in
+us-east-2, over SMTP, so Laravel needs no extra package. Until this is
+set up, `MAIL_MAILER=log` writes them to the log instead of sending.
+
+**1. The domain (SES console, us-east-2):** Identities → Create identity
+→ Domain `thetuckercollection.com`, Easy DKIM (RSA 2048) on. Under
+"Custom MAIL FROM domain", use `mail.thetuckercollection.com`.
+
+**2. DNS (GoDaddy → Domain → DNS):** add the records SES lists. GoDaddy's
+"Name" field leaves off `.thetuckercollection.com`.
+
+| Type  | Name                       | Value                                                | Why                                     |
+| ----- | -------------------------- | ---------------------------------------------------- | --------------------------------------- |
+| CNAME | `xxxx._domainkey` (3 rows) | `xxxx.dkim.amazonses.com` (copy from SES)            | DKIM: proves the mail is really from us |
+| MX    | `mail`                     | `feedback-smtp.us-east-2.amazonses.com`, priority 10 | Bounces for the MAIL FROM domain        |
+| TXT   | `mail`                     | `v=spf1 include:amazonses.com ~all`                  | SPF: SES may send for `mail.`           |
+
+The existing `_dmarc` record stays. SES shows "Verified" once the records
+are found (minutes to an hour).
+
+**3. Leave the sandbox:** Account dashboard → Request production access.
+A new account can only send to addresses it has verified; the request
+(mail type "Transactional", the website, "order confirmations and
+shipping notices to buyers who placed an order; a few a week; bounces
+and complaints go to SES's suppression list") is usually approved
+within a day. Meanwhile, verify your own address (Identities → Email
+address) to test.
+
+**4. SMTP credentials:** SMTP settings → Create SMTP credentials (makes an
+IAM user that can only send mail). Copy the username and password once.
+
+**5. `.env` on the server**, then `./scripts/deploy.sh`:
+
+```ini
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=email-smtp.us-east-2.amazonaws.com
+MAIL_PORT=587
+MAIL_USERNAME=<SMTP username>
+MAIL_PASSWORD=<SMTP password>
+MAIL_FROM_ADDRESS=orders@thetuckercollection.com
+MAIL_FROM_NAME="The Tucker Collection"
+MAIL_REPLY_TO_ADDRESS=<the store's real inbox>
+```
+
+`orders@` receives nothing (the domain has no inbox), so buyer emails
+set `MAIL_REPLY_TO_ADDRESS` as their reply-to: a buyer's reply reaches
+the store instead of bouncing. Contact-form emails reply to the visitor.
+
+**6. Test:** a test purchase with your own (verified) address as the
+buyer: the confirmation arrives, Reply goes to the store's inbox, and the
+admins get the new-order email.
 
 ## Automatic deploys (CD)
 
@@ -236,7 +292,7 @@ S3) is left until the server's own logs aren't enough.
 
 - [ ] Backups: nightly `pg_dump` + uploaded images, copied to S3 (and home lab)
 - [x] Stripe **test** keys and `SHOP_ENABLED=true` (first test purchase worked, 2026-12-13)
-- [ ] Real email (Resend), the rest of the test-mode checks ([checkout.md](checkout.md#known-gaps)), then live keys
+- [ ] Real email ([Amazon SES](#email-amazon-ses)), the rest of the test-mode checks ([checkout.md](checkout.md#known-gaps)), then live keys
 - [x] Health check: the `queue` and `scheduler` containers skip the web check
 - [ ] Upgrade the AWS free plan before it ends (~157 days from 2026-12-11)
 - [x] CI on every push, and automatic deploys (see [Automatic deploys](#automatic-deploys-cd))

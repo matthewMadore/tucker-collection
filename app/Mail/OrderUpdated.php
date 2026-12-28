@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Concerns\RepliesToStore;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use Illuminate\Bus\Queueable;
@@ -18,7 +19,7 @@ use Illuminate\Queue\SerializesModels;
  */
 final class OrderUpdated extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, RepliesToStore, SerializesModels;
 
     /** The status this email announces, fixed when it's queued. */
     public OrderStatus $status;
@@ -32,9 +33,10 @@ final class OrderUpdated extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->status === OrderStatus::Fulfilled
-            ? 'Your order has shipped'
-            : 'Your order has been refunded');
+        return new Envelope(
+            subject: $this->status === OrderStatus::Fulfilled ? 'Your order has shipped' : 'Your order has been refunded',
+            replyTo: $this->storeReplyTo(),
+        );
     }
 
     public function content(): Content
