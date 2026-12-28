@@ -369,6 +369,16 @@ sequenceDiagram
 - `ip_address`, `created_at` — no `updated_at`: entries are never edited
   (the model throws if anything tries)
 
+## Indexes on foreign keys
+
+PostgreSQL indexes a foreign key's referenced side (a primary key) but not
+the column that points to it, so every foreign-key column has its own
+index (migration `add_foreign_key_indexes`): photos by
+`(art_piece_id, position)` (how pages load them), an order's items,
+payment and shipment by `order_id`, and the rest so deleting a parent
+doesn't scan its children. `QueryCountTest` checks list pages for N+1
+queries (the same query count for 2 rows as for 12).
+
 ## Why this schema, and what it's scoped to
 
 This is deliberately scoped to exactly what the current admin "Add Art

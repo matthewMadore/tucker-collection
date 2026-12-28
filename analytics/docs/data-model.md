@@ -56,6 +56,9 @@ Grain: **one cleaned event**. Built from `stg_events` after:
    new one after 30 minutes without activity (SQL window functions:
    `lag()` over the visitor's events, then a running sum).
 
+Indexed by time, by visitor and time, and by `piece_key` and `date_key`
+(migration 007), the keys the marts join on.
+
 | Column                                                                  | Notes                                                          |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------- |
 | `event_id`                                                              | from `public.events.id`; unique, so reloading is safe          |
