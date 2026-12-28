@@ -18,8 +18,10 @@ final class HandleAppearance
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // The cookie is set by the browser and isn't encrypted, so only a
-        // known value is passed to the page (it's written into a script).
+        /*
+         * The cookie is set by the browser and isn't encrypted, so only a
+         * known value is passed to the page (it's written into a script).
+         */
         $appearance = $request->cookie('appearance');
 
         View::share('appearance', in_array($appearance, ['light', 'dark', 'system'], true) ? $appearance : 'system');

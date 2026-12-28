@@ -121,8 +121,10 @@ test('webhooks are refused when no webhook secret is configured', function () {
 });
 
 test('a redelivered event is applied only once', function () {
-    // An amount mismatch is logged every time it's applied, so the log
-    // shows whether the second delivery was skipped.
+    /*
+     * An amount mismatch is logged every time it's applied, so the log
+     * shows whether the second delivery was skipped.
+     */
     Log::spy();
     $mismatch = ($this->succeeded)('evt_1', ['amount' => 1]);
 

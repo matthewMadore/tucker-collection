@@ -22,8 +22,10 @@ final class OrderConfirmed extends Mailable implements ShouldQueue
 
     public function __construct(public Order $order)
     {
-        // Queued only once the payment transaction commits: a rolled-back
-        // payment never emails, and a mail outage never rolls one back.
+        /*
+         * Queued only once the payment transaction commits: a rolled-back
+         * payment never emails, and a mail outage never rolls one back.
+         */
         $this->afterCommit();
     }
 

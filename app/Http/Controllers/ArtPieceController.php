@@ -124,8 +124,10 @@ final class ArtPieceController extends Controller
 
         $imagePaths = $artPiece->images->map(fn (ArtPieceImage $image): string => $image->path)->values()->all();
 
-        // Image rows go with it (cascade); the files are removed once the
-        // rows are gone, so a failed delete never leaves rows without files.
+        /*
+         * Image rows go with it (cascade); the files are removed once the
+         * rows are gone, so a failed delete never leaves rows without files.
+         */
         $artPiece->delete();
         $files->delete($imagePaths);
         $audit->record(AuditAction::PieceDeleted, $artPiece, $artPiece->name);

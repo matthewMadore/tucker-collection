@@ -21,8 +21,10 @@ use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [GalleryController::class, 'index'])->name('home');
-// /art/10 or /art/10/the-pieces-name: the number finds the piece, and any
-// other words redirect to its current ones.
+/*
+ * /art/10 or /art/10/the-pieces-name: the number finds the piece, and any
+ * other words redirect to its current ones.
+ */
 Route::get('art/{artPiece}/{slug?}', [GalleryController::class, 'show'])->name('gallery.show');
 Route::get('about', [AboutPageController::class, 'show'])->name('about');
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
@@ -44,8 +46,10 @@ Route::get('checkout/complete', [CheckoutController::class, 'complete'])->name('
 Route::get('orders/{order}', [OrderController::class, 'show'])->middleware('signed')->name('orders.show');
 Route::post('stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 
-// The admin pages, all under /admin (the login protects them, not the
-// address).
+/*
+ * The admin pages, all under /admin (the login protects them, not the
+ * address).
+ */
 Route::middleware(['auth', 'verified'])->prefix('admin')->group(function () {
     Route::get('/', [ArtPieceController::class, 'index'])->name('dashboard');
     Route::post('art-pieces', [ArtPieceController::class, 'store'])->name('art-pieces.store');
@@ -78,8 +82,10 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->group(function () {
     Route::post('sales/{order}/refund', [SalesController::class, 'refund'])->name('sales.refund');
 });
 
-// The admin pages' addresses before /admin, kept working for bookmarks and
-// the phone home-screen icon (it opened /dashboard).
+/*
+ * The admin pages' addresses before /admin, kept working for bookmarks and
+ * the phone home-screen icon (it opened /dashboard).
+ */
 Route::permanentRedirect('dashboard', '/admin');
 Route::permanentRedirect('art-pieces/{artPiece}', '/admin/art-pieces/{artPiece}')->whereNumber('artPiece');
 Route::permanentRedirect('messages', '/admin/messages');

@@ -77,8 +77,10 @@ final class StripeWebhookHandler
             return;
         }
 
-        // Already paid through an earlier event (Stripe can send the same
-        // outcome under a new event id): never move it backwards.
+        /*
+         * Already paid through an earlier event (Stripe can send the same
+         * outcome under a new event id): never move it backwards.
+         */
         if ($payment->status === PaymentStatus::Succeeded) {
             return;
         }
@@ -86,11 +88,13 @@ final class StripeWebhookHandler
         // Lock the order so the hold-expiry job can't cancel it mid-update.
         $order = Order::with('items.artPiece')->lockForUpdate()->findOrFail($payment->order_id);
 
-        // The hold expired and the order was cancelled before the payment
-        // landed. Expiry cancels the payment at Stripe first, so this should
-        // be rare, but if it happens the buyer was charged for a piece that's
-        // back on sale: refund them instead of selling it. If the refund
-        // fails, the webhook fails and Stripe's retry tries again.
+        /*
+         * The hold expired and the order was cancelled before the payment
+         * landed. Expiry cancels the payment at Stripe first, so this should
+         * be rare, but if it happens the buyer was charged for a piece that's
+         * back on sale: refund them instead of selling it. If the refund
+         * fails, the webhook fails and Stripe's retry tries again.
+         */
         if ($order->status !== OrderStatus::Pending) {
             $this->gateway->refund($payment->stripe_payment_intent_id);
 
@@ -104,8 +108,10 @@ final class StripeWebhookHandler
             return;
         }
 
-        // The charge must match what we asked for, or the order is flagged
-        // for review instead of paid.
+        /*
+         * The charge must match what we asked for, or the order is flagged
+         * for review instead of paid.
+         */
         $amountMatches = $intent->amount === $payment->amount_cents;
         $currencyMatches = strtoupper($intent->currency) === $payment->currency;
 

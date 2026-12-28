@@ -57,9 +57,11 @@ final class OrderService
 
             $this->recordRefund($order);
 
-            // Last, after every state check passed. If Stripe fails, all of
-            // the above rolls back; if saving fails after Stripe refunded, the
-            // retry reuses Stripe's refund (idempotency key) instead of paying twice.
+            /*
+             * Last, after every state check passed. If Stripe fails, all of
+             * the above rolls back; if saving fails after Stripe refunded, the
+             * retry reuses Stripe's refund (idempotency key) instead of paying twice.
+             */
             $this->gateway->refund((string) $order->payment?->stripe_payment_intent_id);
 
             Mail::to($order->buyer_email)->queue(new OrderUpdated($order));
@@ -82,9 +84,11 @@ final class OrderService
         $order->payment?->transitionTo(PaymentStatus::Refunded);
 
         foreach ($order->items as $item) {
-            // A refunded order is closed: voiding its item frees the piece
-            // for a new order (one live item per piece) and for the status
-            // buttons, e.g. to relist a shipped piece once it's returned.
+            /*
+             * A refunded order is closed: voiding its item frees the piece
+             * for a new order (one live item per piece) and for the status
+             * buttons, e.g. to relist a shipped piece once it's returned.
+             */
             $item->update(['voided_at' => now()]);
 
             if (! $hasShipped) {

@@ -170,8 +170,10 @@ test('loading more art doesn\'t recompute the filter', function () {
         ->assertJsonMissingPath('props.seriesFilters')
         ->assertJsonMissingPath('props.hasSold');
 
-    // Neither the filter list (series with public pieces) nor the Sold
-    // check ran.
+    /*
+     * Neither the filter list (series with public pieces) nor the Sold
+     * check ran.
+     */
     $queries = collect(DB::getQueryLog())->pluck('query');
     expect($queries->filter(fn (string $sql) => str_contains($sql, 'select "series_id" from "art_pieces"')))->toBeEmpty()
         ->and($queries->filter(fn (string $sql) => str_starts_with($sql, 'select exists')))->toBeEmpty();

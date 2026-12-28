@@ -18,8 +18,10 @@ final class StripeWebhookController extends Controller
     {
         $secret = config('services.stripe.webhook_secret');
 
-        // Without a secret, anyone could sign a fake "payment succeeded".
-        // Fail loudly; Stripe keeps retrying until it's configured.
+        /*
+         * Without a secret, anyone could sign a fake "payment succeeded".
+         * Fail loudly; Stripe keeps retrying until it's configured.
+         */
         if (! is_string($secret) || $secret === '') {
             Log::error('STRIPE_WEBHOOK_SECRET is not set; refusing Stripe webhooks.');
 

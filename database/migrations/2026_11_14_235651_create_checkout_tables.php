@@ -45,8 +45,10 @@ return new class extends Migration
         });
 
         DB::statement('ALTER TABLE order_items ADD CONSTRAINT order_items_price_non_negative CHECK (price_cents_snapshot >= 0)');
-        // One-of-a-kind backstop: a piece can be on at most one live (not
-        // voided) order item, even if two checkouts race past the app code.
+        /*
+         * One-of-a-kind backstop: a piece can be on at most one live (not
+         * voided) order item, even if two checkouts race past the app code.
+         */
         DB::statement('CREATE UNIQUE INDEX order_items_piece_once_live ON order_items (art_piece_id) WHERE voided_at IS NULL');
 
         Schema::create('payments', function (Blueprint $table) {
@@ -63,8 +65,10 @@ return new class extends Migration
         DB::statement('ALTER TABLE payments ADD CONSTRAINT payments_amount_non_negative CHECK (amount_cents >= 0)');
         DB::statement("ALTER TABLE payments ADD CONSTRAINT payments_status_valid CHECK (status IN ('pending', 'processing', 'succeeded', 'failed', 'refunded', 'disputed'))");
 
-        // Webhook idempotency ledger: Stripe delivers at least once, so each
-        // event id is inserted once and duplicates are skipped.
+        /*
+         * Webhook idempotency ledger: Stripe delivers at least once, so each
+         * event id is inserted once and duplicates are skipped.
+         */
         Schema::create('stripe_events_processed', function (Blueprint $table) {
             $table->string('stripe_event_id')->primary();
             $table->string('type');

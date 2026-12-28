@@ -37,8 +37,10 @@ final class ReleaseExpiredHoldsCommand extends Command
                 $checkout->releaseHold($order);
                 $released++;
             } catch (Throwable $exception) {
-                // Usually: the payment went through just before expiry. Leave
-                // it for the webhook; report anything else and keep going.
+                /*
+                 * Usually: the payment went through just before expiry. Leave
+                 * it for the webhook; report anything else and keep going.
+                 */
                 report($exception);
             }
         }

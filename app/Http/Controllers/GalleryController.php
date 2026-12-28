@@ -35,9 +35,11 @@ final class GalleryController extends Controller
      */
     public function index(Request $request): Response
     {
-        // ?series=the-simpsons shows one series, ?character=sideshow-bob the
-        // pieces a character is in, ?show=scenes only scenes, ?show=sold only
-        // sold pieces; anything else (or nothing) shows everything for sale.
+        /*
+         * ?series=the-simpsons shows one series, ?character=sideshow-bob the
+         * pieces a character is in, ?show=scenes only scenes, ?show=sold only
+         * sold pieces; anything else (or nothing) shows everything for sale.
+         */
         $selected = Series::where('slug', (string) $request->query('series', ''))->first();
         $character = Character::where('slug', (string) $request->query('character', ''))->first();
         $soldOnly = $request->query('show') === 'sold';
@@ -58,8 +60,10 @@ final class GalleryController extends Controller
             ->paginate(24)
             ->through(fn (ArtPiece $artPiece): GalleryCard => GalleryCard::fromArtPiece($artPiece));
 
-        // The first two cards' photos: what a visitor sees first (two fit
-        // on a phone's screen).
+        /*
+         * The first two cards' photos: what a visitor sees first (two fit
+         * on a phone's screen).
+         */
         $preload = [];
         foreach (array_slice($artPieces->items(), 0, 2) as $card) {
             if ($card->coverImageUrl !== null) {
@@ -68,13 +72,17 @@ final class GalleryController extends Controller
         }
 
         return Inertia::render('gallery/Index', [
-            // A scroll prop: the page loads the next page and appends it as
-            // the visitor nears the bottom (endless scroll).
+            /*
+             * A scroll prop: the page loads the next page and appends it as
+             * the visitor nears the bottom (endless scroll).
+             */
             'artPieces' => Inertia::scroll($artPieces),
-            // Only series with something to show, so a new series appears as
-            // soon as one of its pieces is published. This and hasSold are
-            // closures, so loading more art (a partial reload of
-            // artPieces only) doesn't query them again.
+            /*
+             * Only series with something to show, so a new series appears as
+             * soon as one of its pieces is published. This and hasSold are
+             * closures, so loading more art (a partial reload of
+             * artPieces only) doesn't query them again.
+             */
             'seriesFilters' => fn () => Series::whereIn('id', ArtPiece::inGallery()->select('series_id'))
                 ->orderBy('name')
                 ->get()
@@ -92,8 +100,10 @@ final class GalleryController extends Controller
             'selectedCharacter' => $character?->slug,
             'soldOnly' => $soldOnly,
             'scenesOnly' => $scenesOnly,
-            // The Sold filter shows only once something has sold, and Scenes
-            // once a gallery piece is a scene.
+            /*
+             * The Sold filter shows only once something has sold, and Scenes
+             * once a gallery piece is a scene.
+             */
             'hasSold' => fn () => ArtPiece::where('status', ArtPieceStatus::Sold)->exists(),
             'hasScenes' => fn () => ArtPiece::inGallery()->scenes()->exists(),
             'sort' => $sort->value,
@@ -119,8 +129,10 @@ final class GalleryController extends Controller
         }
 
         $artPiece->load(['images' => fn (Relation $query) => $query->orderBy('position'), 'characters']);
-        // The photo the page opens on (?photo=3 is the third): what a visitor
-        // sees first.
+        /*
+         * The photo the page opens on (?photo=3 is the third): what a visitor
+         * sees first.
+         */
         $photoIndex = $this->photoIndex($request, $artPiece->images->count());
         $mainPhoto = $artPiece->images->get($photoIndex);
 

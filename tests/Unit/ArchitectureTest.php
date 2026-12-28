@@ -22,13 +22,17 @@ use App\Http\Controllers\StatsController;
  *   #[Scope] methods, the base Controller).
  */
 
-// No dd()/dump()/var_dump left behind, no eval, no md5/sha1 for security,
-// no shell calls, and the like.
+/*
+ * No dd()/dump()/var_dump left behind, no eval, no md5/sha1 for security,
+ * no shell calls, and the like.
+ */
 arch('plain PHP and security')->preset()->php();
 arch()->preset()->security();
 
-// Laravel's conventions: requests end in Request and extend FormRequest,
-// mail is queued, env() only in config, models only in App\Models, ...
+/*
+ * Laravel's conventions: requests end in Request and extend FormRequest,
+ * mail is queued, env() only in config, models only in App\Models, ...
+ */
 arch('Laravel conventions')->preset()->laravel()->ignoring([
     ArtPieceController::class,
     ArtPieceImageController::class,
@@ -42,8 +46,10 @@ arch('strict types and strict comparisons everywhere')
     ->toUseStrictTypes()
     ->toUseStrictEquality();
 
-// Classes are closed to extension unless designed for it (Pint's
-// final_class rule adds the keyword; this keeps it that way).
+/*
+ * Classes are closed to extension unless designed for it (Pint's
+ * final_class rule adds the keyword; this keeps it that way).
+ */
 arch('classes are final')
     ->expect('App')
     ->classes()

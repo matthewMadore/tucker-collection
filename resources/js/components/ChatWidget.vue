@@ -105,8 +105,10 @@ async function send(): Promise<void> {
         );
         http.question = '';
     } catch {
-        // Too many questions, or the site is having trouble: the store can
-        // still answer by message.
+        /*
+         * Too many questions, or the site is having trouble: the store can
+         * still answer by message.
+         */
         messages.value.push({ from: 'handoff', question, reason: 'busy' });
     }
 

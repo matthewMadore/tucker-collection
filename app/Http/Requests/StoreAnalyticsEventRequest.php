@@ -46,8 +46,10 @@ final class StoreAnalyticsEventRequest extends FormRequest
                 'nullable',
                 'string',
                 'required_if:event_type,filter_used',
-                // A series by its slug; a character as "character:<slug>" (a
-                // character and a series can share a slug, like SpongeBob).
+                /*
+                 * A series by its slug; a character as "character:<slug>" (a
+                 * character and a series can share a slug, like SpongeBob).
+                 */
                 Rule::in([
                     'all',
                     'sold',

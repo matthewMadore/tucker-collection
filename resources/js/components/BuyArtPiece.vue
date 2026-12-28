@@ -122,8 +122,10 @@ async function pay(): Promise<void> {
     paying.value = true;
     problem.value = null;
 
-    // On success Stripe redirects to the confirmation page; we only get here
-    // if the card was declined or needs fixing, and the buyer can retry.
+    /*
+     * On success Stripe redirects to the confirmation page; we only get here
+     * if the card was declined or needs fixing, and the buyer can retry.
+     */
     const { error } = await stripe.confirmPayment({
         elements,
         confirmParams: {

@@ -34,8 +34,10 @@ return new class extends Migration
             $table->index(['status', 'finished_at']);
         });
 
-        // At most one run waiting or running, so a double click, or the
-        // hourly request during a manual run, can't queue a second one.
+        /*
+         * At most one run waiting or running, so a double click, or the
+         * hourly request during a manual run, can't queue a second one.
+         */
         DB::statement("create unique index pipeline_runs_one_active on pipeline_runs ((true)) where status in ('requested', 'running')");
     }
 

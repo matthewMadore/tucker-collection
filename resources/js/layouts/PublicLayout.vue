@@ -9,8 +9,10 @@ import { loadStripeWhenIdle } from '@/lib/stripe';
 import { onMounted } from 'vue';
 import { about, contact, dashboard, home, login, stats } from '@/routes';
 
-// Stripe's fraud signals cover the whole visit, so its script loads on
-// every public page, after the page itself (only when selling is on).
+/*
+ * Stripe's fraud signals cover the whole visit, so its script loads on
+ * every public page, after the page itself (only when selling is on).
+ */
 onMounted(() => loadStripeWhenIdle(usePage().props.stripeKey));
 </script>
 

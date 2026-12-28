@@ -86,9 +86,11 @@ final class ArtPieceImageFiles
         $dimensions = getimagesizefromstring($contents);
 
         $source = new Imagick;
-        // Lets the JPEG decoder skip detail the copies don't need, which is
-        // much faster and lighter for phone photos. Only for photos bigger
-        // than the copies: for smaller ones it would enlarge them.
+        /*
+         * Lets the JPEG decoder skip detail the copies don't need, which is
+         * much faster and lighter for phone photos. Only for photos bigger
+         * than the copies: for smaller ones it would enlarge them.
+         */
         if ($dimensions !== false && max($dimensions[0], $dimensions[1]) > $largest) {
             $source->setOption('jpeg:size', "{$largest}x{$largest}");
         }

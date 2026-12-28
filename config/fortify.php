@@ -145,8 +145,10 @@ return [
     |
     */
 
-    // Registration is off: only the people who manage the art pieces have
-    // accounts. Create them with `php artisan app:create-user`.
+    /*
+     * Registration is off: only the people who manage the art pieces have
+     * accounts. Create them with `php artisan app:create-user`.
+     */
     'features' => [
         Features::resetPasswords(),
         Features::emailVerification(),

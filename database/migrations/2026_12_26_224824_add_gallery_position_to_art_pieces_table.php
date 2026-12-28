@@ -20,8 +20,10 @@ return new class extends Migration
         });
 
         DB::statement('alter table art_pieces add constraint art_pieces_gallery_position_check check (gallery_position > 0)');
-        // Deferred to the end of the transaction: moving a piece shifts the
-        // others one at a time, and two can briefly share a number.
+        /*
+         * Deferred to the end of the transaction: moving a piece shifts the
+         * others one at a time, and two can briefly share a number.
+         */
         DB::statement('alter table art_pieces add constraint art_pieces_gallery_position_unique unique (gallery_position) deferrable initially deferred');
     }
 

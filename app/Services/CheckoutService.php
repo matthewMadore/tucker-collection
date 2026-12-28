@@ -40,9 +40,11 @@ final class CheckoutService
     public function checkout(ArtPiece $piece, string $buyerEmail, array $shippingAddress): array
     {
         return DB::transaction(function () use ($piece, $buyerEmail, $shippingAddress): array {
-            // The conditional UPDATE is the lock: there is no gap between
-            // checking the status and changing it, so two buyers can't both
-            // win. 0 rows means someone else held or bought it first.
+            /*
+             * The conditional UPDATE is the lock: there is no gap between
+             * checking the status and changing it, so two buyers can't both
+             * win. 0 rows means someone else held or bought it first.
+             */
             $held = ArtPiece::whereKey($piece->id)
                 ->where('status', ArtPieceStatus::Published->value)
                 ->update([
@@ -56,8 +58,10 @@ final class CheckoutService
 
             $piece->refresh();
 
-            // Prices come from the database row and the carrier, never from
-            // the request.
+            /*
+             * Prices come from the database row and the carrier, never from
+             * the request.
+             */
             $shipping = $this->shipping->quote($piece, $shippingAddress);
 
             $order = Order::create([

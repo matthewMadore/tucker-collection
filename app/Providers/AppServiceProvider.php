@@ -32,8 +32,10 @@ final class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Real Stripe when a secret key is configured, the fake otherwise.
-        // phpunit.xml clears the key, so tests never call Stripe.
+        /*
+         * Real Stripe when a secret key is configured, the fake otherwise.
+         * phpunit.xml clears the key, so tests never call Stripe.
+         */
         $this->app->bind(PaymentGateway::class, function (): PaymentGateway {
             $secret = config('services.stripe.secret');
 
@@ -46,13 +48,17 @@ final class AppServiceProvider extends ServiceProvider
                 : new FakeStripePaymentGateway;
         });
 
-        // A flat rate for now. Live UPS rates need a UPS business account;
-        // that code is set aside on the keep/ups-shipping branch (see
-        // docs/project/checkout.md, "Live UPS rates").
+        /*
+         * A flat rate for now. Live UPS rates need a UPS business account;
+         * that code is set aside on the keep/ups-shipping branch (see
+         * docs/project/checkout.md, "Live UPS rates").
+         */
         $this->app->bind(ShippingRateProvider::class, FlatRateShippingProvider::class);
 
-        // The chat's AI step: Claude when there's a key, otherwise none (the
-        // chat offers the store instead), so a laptop never calls the API.
+        /*
+         * The chat's AI step: Claude when there's a key, otherwise none (the
+         * chat offers the store instead), so a laptop never calls the API.
+         */
         $this->app->bind(ChatModel::class, function (): ChatModel {
             $key = Config::string('services.anthropic.key');
 
@@ -75,15 +81,19 @@ final class AppServiceProvider extends ServiceProvider
         // Card-testing bots hammer checkout with stolen cards; cap attempts per IP.
         RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
-        // The contact form is public: a few messages per visitor, so a bot
-        // can't flood the admins' inbox.
+        /*
+         * The contact form is public: a few messages per visitor, so a bot
+         * can't flood the admins' inbox.
+         */
         RateLimiter::for('contact', fn (Request $request) => [
             Limit::perMinute(3)->by($request->ip()),
             Limit::perDay(20)->by($request->ip()),
         ]);
 
-        // Analytics beacons: plenty for real browsing, too few to flood.
-        // The chat is public: plenty for a real visitor, not for a script.
+        /*
+         * Analytics beacons: plenty for real browsing, too few to flood.
+         * The chat is public: plenty for a real visitor, not for a script.
+         */
         RateLimiter::for('chat', fn (Request $request) => [
             Limit::perMinute(10)->by($request->ip()),
             Limit::perHour(60)->by($request->ip()),
@@ -102,11 +112,13 @@ final class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
-        // Outside production, Eloquent mistakes throw instead of passing
-        // silently: lazy loading in a loop (an N+1 query), an attribute
-        // dropped by create()/fill() because it isn't fillable or is
-        // misspelled, and reading a column the query didn't select. In
-        // production they'd only be logged noise, so they're off there.
+        /*
+         * Outside production, Eloquent mistakes throw instead of passing
+         * silently: lazy loading in a loop (an N+1 query), an attribute
+         * dropped by create()/fill() because it isn't fillable or is
+         * misspelled, and reading a column the query didn't select. In
+         * production they'd only be logged noise, so they're off there.
+         */
         Model::shouldBeStrict(! app()->isProduction());
 
         DB::prohibitDestructiveCommands(

@@ -22,17 +22,21 @@ final class StripePaymentGateway implements PaymentGateway
         $intent = $this->stripe->paymentIntents->create([
             'amount' => $order->total_cents,
             'currency' => strtolower($order->currency),
-            // Cards only (Apple Pay and Google Pay are cards, so they show
-            // too). Methods that take days to settle, like bank debits, would
-            // outlive the 20-minute hold: expiry couldn't cancel them, and a
-            // later failure would leave the piece held.
+            /*
+             * Cards only (Apple Pay and Google Pay are cards, so they show
+             * too). Methods that take days to settle, like bank debits, would
+             * outlive the 20-minute hold: expiry couldn't cancel them, and a
+             * later failure would leave the piece held.
+             */
             'payment_method_types' => ['card'],
             'metadata' => ['order_id' => (string) $order->id],
             // Stripe emails the buyer a receipt when the payment succeeds.
             'receipt_email' => $order->buyer_email,
         ], [
-            // A retried request (e.g. after a network timeout) returns the
-            // same PaymentIntent instead of creating a second one.
+            /*
+             * A retried request (e.g. after a network timeout) returns the
+             * same PaymentIntent instead of creating a second one.
+             */
             'idempotency_key' => "order-{$order->id}-payment-intent",
         ]);
 
@@ -44,8 +48,10 @@ final class StripePaymentGateway implements PaymentGateway
         try {
             $this->stripe->paymentIntents->cancel($intentId);
         } catch (InvalidRequestException $exception) {
-            // Cancelling twice is fine; anything else (e.g. it already
-            // succeeded) must stop the caller from releasing the hold.
+            /*
+             * Cancelling twice is fine; anything else (e.g. it already
+             * succeeded) must stop the caller from releasing the hold.
+             */
             if ($this->stripe->paymentIntents->retrieve($intentId)->status !== 'canceled') {
                 throw $exception;
             }
@@ -56,13 +62,17 @@ final class StripePaymentGateway implements PaymentGateway
     {
         try {
             $this->stripe->refunds->create(['payment_intent' => $intentId], [
-                // One refund per payment, however many times staff click
-                // Refund or the late-payment webhook is retried.
+                /*
+                 * One refund per payment, however many times staff click
+                 * Refund or the late-payment webhook is retried.
+                 */
                 'idempotency_key' => "refund-{$intentId}",
             ]);
         } catch (InvalidRequestException $exception) {
-            // Stripe forgets idempotency keys after 24 hours; a later retry
-            // gets this error instead, and the money is already back.
+            /*
+             * Stripe forgets idempotency keys after 24 hours; a later retry
+             * gets this error instead, and the money is already back.
+             */
             if ($exception->getStripeCode() !== 'charge_already_refunded') {
                 throw $exception;
             }

@@ -53,8 +53,10 @@ final class ContactController extends Controller
             'message' => $request->string('message')->value(),
         ]);
 
-        // Only that a message was sent (and about which piece): no name,
-        // email or text goes into analytics.
+        /*
+         * Only that a message was sent (and about which piece): no name,
+         * email or text goes into analytics.
+         */
         $analytics->record($request, AnalyticsEventType::ContactSent, [
             'visitor_id' => $request->filled('visitor_id') ? $request->string('visitor_id')->value() : null,
             'path' => '/contact',
@@ -63,8 +65,10 @@ final class ContactController extends Controller
 
         Mail::to(User::all())->queue(new ContactMessageReceived($message));
 
-        // The page shows its own "sent" confirmation (public pages have no
-        // toasts).
+        /*
+         * The page shows its own "sent" confirmation (public pages have no
+         * toasts).
+         */
         return redirect()->route('contact');
     }
 }

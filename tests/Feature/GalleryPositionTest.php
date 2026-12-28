@@ -103,8 +103,10 @@ test('a rank must be a whole number from 1', function (int|float|string $value) 
 
 test('two pieces can never share a rank', function () {
     ArtPiece::factory()->create(['gallery_position' => 1]);
-    // The rule is checked when a transaction commits; each test runs in one
-    // that never does, so check it now instead.
+    /*
+     * The rule is checked when a transaction commits; each test runs in one
+     * that never does, so check it now instead.
+     */
     DB::statement('set constraints art_pieces_gallery_position_unique immediate');
 
     expect(fn () => ArtPiece::factory()->create(['gallery_position' => 1]))

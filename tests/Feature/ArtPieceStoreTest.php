@@ -179,8 +179,10 @@ function phonePhotoWithGps(): string
     imagejpeg($canvas);
     $jpeg = (string) ob_get_clean();
 
-    // TIFF (little-endian): IFD0 = Orientation 6 + pointer to the GPS IFD;
-    // GPS IFD = latitude ref "N" + latitude (3 rationals: 45° 31' 0").
+    /*
+     * TIFF (little-endian): IFD0 = Orientation 6 + pointer to the GPS IFD;
+     * GPS IFD = latitude ref "N" + latitude (3 rationals: 45° 31' 0").
+     */
     $entry = fn (int $tag, int $type, int $count, string $value): string => pack('vvV', $tag, $type, $count).str_pad($value, 4, "\0");
     $ifd0 = pack('v', 2).$entry(0x0112, 3, 1, pack('v', 6)).$entry(0x8825, 4, 1, pack('V', 38)).pack('V', 0);
     $gps = pack('v', 2).$entry(0x0001, 2, 2, "N\0").$entry(0x0002, 5, 3, pack('V', 68)).pack('V', 0);

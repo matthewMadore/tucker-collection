@@ -23,11 +23,15 @@ return new class extends Migration
             $table->id();
             $table->string('question', 200);
             $table->text('answer');
-            // Other words people use for the same question ("canada,
-            // overseas, abroad"), so they match too.
+            /*
+             * Other words people use for the same question ("canada,
+             * overseas, abroad"), so they match too.
+             */
             $table->string('keywords', 300)->default('');
-            // Drafts are never shown or matched, so an answer goes out only
-            // once an admin has approved it.
+            /*
+             * Drafts are never shown or matched, so an answer goes out only
+             * once an admin has approved it.
+             */
             $table->boolean('is_published')->default(false);
             $table->timestampsTz();
         });

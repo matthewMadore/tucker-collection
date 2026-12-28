@@ -30,18 +30,24 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    // The chat's AI step (config/chat.php). Empty: no AI, the chat offers
-    // the store instead.
+    /*
+     * The chat's AI step (config/chat.php). Empty: no AI, the chat offers
+     * the store instead.
+     */
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY', ''),
     ],
 
     'stripe' => [
-        // Publishable key (pk_test_... / pk_live_...) for the card form in the
-        // browser. Safe to expose; the secret key below is not.
+        /*
+         * Publishable key (pk_test_... / pk_live_...) for the card form in the
+         * browser. Safe to expose; the secret key below is not.
+         */
         'key' => env('STRIPE_KEY'),
-        // Secret key (sk_test_... / sk_live_...). When empty, the app uses the
-        // fake payment gateway, so local development works without Stripe.
+        /*
+         * Secret key (sk_test_... / sk_live_...). When empty, the app uses the
+         * fake payment gateway, so local development works without Stripe.
+         */
         'secret' => env('STRIPE_SECRET'),
         // From the Stripe dashboard's webhook endpoint, or `stripe listen` locally.
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),

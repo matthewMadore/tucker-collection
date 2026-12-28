@@ -126,8 +126,10 @@ test('removing a photo or its piece deletes its copies too', function () {
 test('if making the copies fails, the upload fails and leaves no files', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
-    // The original saves; writing its smaller copy fails (a full disk,
-    // say), so the copies step throws partway through.
+    /*
+     * The original saves; writing its smaller copy fails (a full disk,
+     * say), so the copies step throws partway through.
+     */
     $disk = Storage::disk('public');
     $failingDisk = Mockery::mock($disk)->makePartial();
     $failingDisk->shouldReceive('put')->andReturnFalse();

@@ -66,8 +66,10 @@ const page = usePage();
 const auth = computed(() => page.props.auth);
 const { isCurrentUrl, whenCurrentUrl } = useCurrentUrl();
 
-// The header stays mounted between admin pages, so close the phone menu
-// after it navigates instead of leaving it open over the new page.
+/*
+ * The header stays mounted between admin pages, so close the phone menu
+ * after it navigates instead of leaving it open over the new page.
+ */
 const isMenuOpen = ref(false);
 onUnmounted(router.on('navigate', () => (isMenuOpen.value = false)));
 

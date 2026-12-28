@@ -7,8 +7,10 @@ use App\Models\ArtPiece;
 use App\Models\Order;
 use Symfony\Component\Process\Process;
 
-// Truncation only clears data before each test; clear it after too, so the
-// committed rows don't leak into suites that run later in the same process.
+/*
+ * Truncation only clears data before each test; clear it after too, so the
+ * committed rows don't leak into suites that run later in the same process.
+ */
 afterEach(fn () => $this->truncateDatabaseTables());
 
 test('two buyers checking out the same piece at the same moment: exactly one wins', function () {
