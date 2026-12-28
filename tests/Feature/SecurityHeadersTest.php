@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 
 test('pages forbid framing by other sites and send the other security headers', function () {
     $this->get(route('home'))
@@ -36,3 +37,12 @@ test('only a known appearance cookie value reaches the page script', function (s
     'light' => ['light', 'light'],
     'anything else' => ["x';alert(1)//", 'system'],
 ]);
+
+test('a JSON "not found" doesn\'t name the internal model, even with debug off', function () {
+    config(['app.debug' => false]);
+
+    $this->withoutMiddleware(ValidateCsrfToken::class)
+        ->postJson('/art/999999/checkout', [])
+        ->assertNotFound()
+        ->assertExactJson(['message' => 'Not found.']);
+});
