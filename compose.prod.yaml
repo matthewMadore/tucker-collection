@@ -85,6 +85,20 @@ services:
     pgsql:
         image: postgres:18-alpine
         restart: unless-stopped
+        # Query statistics (pg_stat_statements), slow queries (over 0.5 s)
+        # and long lock waits in the log, and a stuck transaction holding
+        # locks ends after 10 minutes. Read them with
+        # the queries in docs/project/schema.md#query-statistics.
+        command:
+            - postgres
+            - -c
+            - shared_preload_libraries=pg_stat_statements
+            - -c
+            - log_min_duration_statement=500
+            - -c
+            - log_lock_waits=on
+            - -c
+            - idle_in_transaction_session_timeout=10min
         <<: *logging
         environment:
             POSTGRES_DB: '${DB_DATABASE}'

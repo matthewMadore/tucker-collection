@@ -379,6 +379,35 @@ payment and shipment by `order_id`, and the rest so deleting a parent
 doesn't scan its children. `QueryCountTest` checks list pages for N+1
 queries (the same query count for 2 rows as for 12).
 
+## Query statistics
+
+PostgreSQL runs with four settings (`command:` in `compose.yaml` and
+`compose.prod.yaml`):
+
+- `pg_stat_statements`: per-query totals (how often each runs, how long
+  it takes), in a view of the same name (migration
+  `enable_pg_stat_statements`). Counts reset when the database restarts.
+- `log_min_duration_statement=500`: any query over 0.5 s goes to the
+  database's log.
+- `log_lock_waits=on`: so does any wait of over 1 s on another
+  transaction's lock.
+- `idle_in_transaction_session_timeout=10min`: a connection that opens a
+  transaction and then sits idle (a crashed worker, say) is closed, so it
+  can't hold locks for hours. Far above any real request or pipeline run.
+
+On the server:
+
+```bash
+cd ~/tucker-collection
+# The 10 queries that take the most time in total
+docker compose -f compose.prod.yaml exec pgsql sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "
+  select calls, round(mean_exec_time::numeric, 1) as avg_ms,
+         round(total_exec_time::numeric) as total_ms, left(query, 80) as query
+  from pg_stat_statements order by total_exec_time desc limit 10"'
+# Slow queries and lock waits
+docker compose -f compose.prod.yaml logs pgsql | grep -E "duration:|still waiting"
+```
+
 ## Why this schema, and what it's scoped to
 
 This is deliberately scoped to exactly what the current admin "Add Art

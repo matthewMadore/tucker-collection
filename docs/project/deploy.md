@@ -200,6 +200,10 @@ docker compose -f compose.prod.yaml exec app sh -c 'tail -50 storage/logs/larave
 docker compose -f compose.prod.yaml exec app sh -c 'grep -h "Failed login" storage/logs/*.log | tail'
 ```
 
+**Slow queries:** the database logs any query over 0.5 s, and keeps
+per-query totals; see [schema.md](schema.md#query-statistics). A deploy
+that changes the database's settings restarts it (a few seconds).
+
 **Error alerts:** when the site hits an unexpected error (one that shows
 a 500 page, not a 404 or a form error), every admin gets an email with
 the error, the page (method and path, never the query string, which can
