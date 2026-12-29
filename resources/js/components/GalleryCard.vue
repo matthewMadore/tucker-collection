@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * One piece in the public gallery, the same card as on the admin
- * dashboard: the photo, the full name, the price and the number of images
- * (in smaller type than the dashboard's). No status tag. Prices always
+ * One piece in the public gallery: the photo, the full name, the show,
+ * the characters, then the price and the number of images on one row. The
+ * description is on the piece's own page. No status tag. Prices always
  * show; gallery-only mode only hides the Buy button.
  */
 import { Link } from '@inertiajs/vue3';
@@ -26,6 +26,9 @@ const props = defineProps<{
         /** The cover in several widths, for the browser to pick from. */
         cover_srcset: string;
         image_count: number;
+        /** The show (series), or null for none. */
+        series: string | null;
+        characters: string[];
     };
     /**
      * Its place in the gallery (0 is first). The first row loads its
@@ -52,13 +55,16 @@ const priceLine = computed(() => {
 </script>
 
 <template>
-    <!-- The same card as the admin dashboard's (Dashboard.vue). -->
+    <!--
+        A column, so cards in a row (equal heights) keep their price rows
+        level whatever the name, show and characters above take.
+    -->
     <Link
         :href="piece.url"
         data-test="gallery-card"
-        class="border-sidebar-border/70 hover:border-primary focus-visible:ring-ring block overflow-hidden rounded-xl border bg-white transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        class="border-sidebar-border/70 hover:border-primary focus-visible:ring-ring flex flex-col overflow-hidden rounded-xl border bg-white transition-colors focus-visible:ring-2 focus-visible:outline-none"
     >
-        <div class="relative aspect-video">
+        <div class="relative aspect-video overflow-hidden">
             <img
                 v-if="piece.cover_image_url"
                 :src="piece.cover_image_url"
@@ -81,17 +87,29 @@ const priceLine = computed(() => {
                 Scene
             </Badge>
         </div>
-        <div class="p-3">
+        <div class="flex flex-1 flex-col gap-0.5 p-3">
             <p class="font-medium">{{ piece.name }}</p>
-            <p v-if="priceLine">{{ priceLine }}</p>
-            <p
-                v-if="piece.image_count > 0"
-                data-test="photo-count"
-                class="text-muted-foreground text-sm"
-            >
-                {{ piece.image_count }}
-                {{ piece.image_count === 1 ? 'image' : 'images' }}
+            <p v-if="piece.series" class="text-sm" data-test="card-series">
+                {{ piece.series }}
             </p>
+            <p
+                v-if="piece.characters.length > 0"
+                class="text-muted-foreground text-sm"
+                data-test="card-characters"
+            >
+                {{ piece.characters.join(', ') }}
+            </p>
+            <div class="mt-auto flex items-baseline justify-between gap-2 pt-1">
+                <span v-if="priceLine">{{ priceLine }}</span>
+                <span
+                    v-if="piece.image_count > 0"
+                    data-test="photo-count"
+                    class="text-muted-foreground text-sm"
+                >
+                    {{ piece.image_count }}
+                    {{ piece.image_count === 1 ? 'image' : 'images' }}
+                </span>
+            </div>
         </div>
     </Link>
 </template>

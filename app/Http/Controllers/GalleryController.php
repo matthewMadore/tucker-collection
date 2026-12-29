@@ -50,7 +50,7 @@ final class GalleryController extends Controller
             ->when($scenesOnly, fn (Builder $query) => $query->scenes())
             ->when($selected !== null, fn (Builder $query) => $query->where('series_id', $selected?->id))
             ->when($character !== null, fn (Builder $query) => $query->whereRelation('characters', 'characters.id', $character?->id))
-            ->with(['images' => fn (Relation $query) => $query->orderBy('position')])
+            ->with(['images' => fn (Relation $query) => $query->orderBy('position'), 'series', 'characters'])
             ->when($sort === GallerySort::MostViewed, fn (Builder $query) => $query->mostViewed())
             ->when(
                 $soldOnly,
@@ -128,7 +128,7 @@ final class GalleryController extends Controller
             return redirect()->to($artPiece->publicUrl().($query === null ? '' : '?'.$query), 301);
         }
 
-        $artPiece->load(['images' => fn (Relation $query) => $query->orderBy('position'), 'characters']);
+        $artPiece->load(['images' => fn (Relation $query) => $query->orderBy('position'), 'series', 'characters']);
         /*
          * The photo the page opens on (?photo=3 is the third): what a visitor
          * sees first.

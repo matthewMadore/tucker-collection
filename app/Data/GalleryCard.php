@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Models\ArtPiece;
+use App\Models\Character;
 use Illuminate\Contracts\Support\Arrayable;
 
 /**
  * One piece as a gallery card shows it (GalleryCard.vue): the photo, name,
- * price or status, a Scene tag and the number of photos. The images must
- * be loaded, in position order (the first is the cover).
+ * show (series), characters, price or status, a Scene tag and the number
+ * of photos. The images (in position order; the first is the cover), the
+ * series and the characters must be loaded.
  *
- * @implements Arrayable<string, int|string|bool|null>
+ * @implements Arrayable<string, int|string|bool|list<string>|null>
  */
 final readonly class GalleryCard implements Arrayable
 {
@@ -38,6 +40,10 @@ final readonly class GalleryCard implements Arrayable
         /** The cover's sizes for the browser to choose from ('' if none yet). */
         public string $coverSrcset,
         public int $imageCount,
+        /** The show (series) name, or null for none. */
+        public ?string $seriesName,
+        /** @var list<string> */
+        public array $characterNames,
     ) {}
 
     public static function fromArtPiece(ArtPiece $artPiece): self
@@ -53,6 +59,8 @@ final readonly class GalleryCard implements Arrayable
             coverImageUrl: $artPiece->images->first()?->thumbnail_url,
             coverSrcset: $artPiece->images->first()?->cardSrcset() ?? '',
             imageCount: $artPiece->images->count(),
+            seriesName: $artPiece->series?->name,
+            characterNames: array_values($artPiece->characters->map(fn (Character $character): string => $character->name)->all()),
         );
     }
 
@@ -60,7 +68,7 @@ final readonly class GalleryCard implements Arrayable
      * The props GalleryCard.vue reads (snake_case, like the rest of the
      * app's props).
      *
-     * @return array{id: int, name: string, url: string, price_cents: int, status: string, status_label: string, is_scene: bool, cover_image_url: ?string, cover_srcset: string, image_count: int}
+     * @return array{id: int, name: string, url: string, price_cents: int, status: string, status_label: string, is_scene: bool, cover_image_url: ?string, cover_srcset: string, image_count: int, series: ?string, characters: list<string>}
      */
     public function toArray(): array
     {
@@ -75,6 +83,8 @@ final readonly class GalleryCard implements Arrayable
             'cover_image_url' => $this->coverImageUrl,
             'cover_srcset' => $this->coverSrcset,
             'image_count' => $this->imageCount,
+            'series' => $this->seriesName,
+            'characters' => $this->characterNames,
         ];
     }
 }
