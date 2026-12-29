@@ -173,7 +173,9 @@ function changeStatus(status: string): void {
             </form>
 
             <template v-else>
-                <h1 class="text-xl font-semibold">{{ artPiece.name }}</h1>
+                <h1 class="text-xl font-semibold wrap-anywhere">
+                    {{ artPiece.name }}
+                </h1>
                 <p class="text-muted-foreground text-sm">
                     {{ artPiece.series ?? 'No series' }}
                     <template v-if="artPiece.is_scene"> · Scene</template>
@@ -190,7 +192,7 @@ function changeStatus(status: string): void {
                 </p>
                 <p
                     v-if="artPiece.description"
-                    class="text-muted-foreground whitespace-pre-line"
+                    class="text-muted-foreground wrap-anywhere whitespace-pre-line"
                 >
                     {{ artPiece.description }}
                 </p>

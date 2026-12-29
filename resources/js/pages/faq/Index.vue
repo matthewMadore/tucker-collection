@@ -101,7 +101,7 @@ function tryQuestion(): void {
             </div>
         </form>
 
-        <ul class="grid gap-2">
+        <ul class="grid gap-2 wrap-anywhere">
             <li v-for="entry in entries" :key="entry.id">
                 <Link
                     :href="edit(entry.id)"

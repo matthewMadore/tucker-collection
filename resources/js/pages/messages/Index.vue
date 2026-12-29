@@ -47,7 +47,7 @@ defineProps<{
             v-for="message in messages.data"
             :key="message.id"
             data-test="contact-message"
-            class="grid gap-2 rounded-xl border p-4"
+            class="grid gap-2 rounded-xl border p-4 wrap-anywhere"
         >
             <div class="flex flex-wrap items-center gap-2">
                 <Badge v-if="message.is_new">New</Badge>

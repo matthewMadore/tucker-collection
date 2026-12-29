@@ -277,7 +277,7 @@ function requestRefresh(): void {
                     >
                         <thead class="text-muted-foreground border-b">
                             <tr>
-                                <th class="p-3 font-medium">Piece</th>
+                                <th class="min-w-44 p-3 font-medium">Piece</th>
                                 <th class="p-3 text-right font-medium">
                                     Views
                                 </th>

@@ -80,7 +80,7 @@ function saveAsFaq(question: Question): string {
             No questions yet.
         </p>
 
-        <ul class="grid gap-2">
+        <ul class="grid gap-2 wrap-anywhere">
             <li
                 v-for="question in questions.data"
                 :key="question.id"

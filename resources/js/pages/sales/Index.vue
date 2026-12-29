@@ -78,7 +78,7 @@ function refundOrder(sale: Sale): void {
         <article
             v-for="sale in orders.data"
             :key="sale.id"
-            class="grid gap-3 rounded-xl border p-4 md:grid-cols-[1fr_1fr_minmax(0,18rem)]"
+            class="grid gap-3 rounded-xl border p-4 wrap-anywhere md:grid-cols-[1fr_1fr_minmax(0,18rem)]"
             :aria-label="`Order ${sale.id}`"
         >
             <div class="grid content-start gap-1">

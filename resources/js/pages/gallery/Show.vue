@@ -77,7 +77,9 @@ function rememberPhoto(index: number): void {
 
             <section class="grid content-start gap-3" aria-label="Details">
                 <div class="flex items-start justify-between gap-2">
-                    <h1 class="text-xl font-semibold">{{ artPiece.name }}</h1>
+                    <h1 class="text-xl font-semibold wrap-anywhere">
+                        {{ artPiece.name }}
+                    </h1>
                     <div class="flex shrink-0 gap-1">
                         <Badge v-if="artPiece.is_scene" variant="secondary"
                             >Scene</Badge
@@ -113,7 +115,7 @@ function rememberPhoto(index: number): void {
                 </p>
                 <p
                     v-if="artPiece.description"
-                    class="text-muted-foreground whitespace-pre-line"
+                    class="text-muted-foreground wrap-anywhere whitespace-pre-line"
                 >
                     {{ artPiece.description }}
                 </p>

@@ -45,7 +45,7 @@ defineProps<{
     <div class="grid gap-4 p-4">
         <p v-if="entries.data.length === 0">No changes recorded yet.</p>
 
-        <ol class="grid gap-3">
+        <ol class="grid gap-3 wrap-anywhere">
             <li
                 v-for="entry in entries.data"
                 :key="entry.id"
