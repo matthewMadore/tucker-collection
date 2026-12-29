@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, Link } from '@inertiajs/vue3';
+import { Form, Head, InfiniteScroll, Link } from '@inertiajs/vue3';
 import {
     show,
     updateGalleryPosition,
@@ -15,8 +15,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes';
 import { dollars } from '@/lib/format';
-import Pager from '@/components/Pager.vue';
 import ReorderList from '@/components/ReorderList.vue';
+import { Spinner } from '@/components/ui/spinner';
 
 defineOptions({
     layout: {
@@ -103,94 +103,115 @@ defineProps<{
         <template v-else>
             <p v-if="artPieces.data.length === 0">No art pieces yet.</p>
 
-            <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-                <!--
+            <InfiniteScroll
+                data="artPieces"
+                only-next
+                preserve-url
+                :buffer="800"
+                class="grid gap-4"
+            >
+                <div class="grid auto-rows-min gap-4 md:grid-cols-3">
+                    <!--
                 Pieces in gallery order. The rank form sits outside the link: a
                 form can't go inside one.
             -->
-                <div
-                    v-for="artPiece in artPieces.data"
-                    :key="artPiece.id"
-                    class="border-sidebar-border/70 dark:border-sidebar-border hover:border-primary flex flex-col overflow-hidden rounded-xl border transition-colors"
-                    data-test="dashboard-card"
-                >
-                    <Link
-                        :href="show(artPiece.id)"
-                        class="focus-visible:ring-ring flex flex-1 flex-col focus-visible:ring-2 focus-visible:outline-none"
+                    <div
+                        v-for="artPiece in artPieces.data"
+                        :key="artPiece.id"
+                        class="border-sidebar-border/70 dark:border-sidebar-border hover:border-primary flex flex-col overflow-hidden rounded-xl border transition-colors"
+                        data-test="dashboard-card"
                     >
-                        <div class="relative aspect-video overflow-hidden">
-                            <img
-                                v-if="artPiece.images.length > 0"
-                                :src="artPiece.images[0]"
-                                :alt="artPiece.name"
-                                loading="lazy"
-                                decoding="async"
-                                class="size-full object-cover"
-                            />
-                            <PlaceholderPattern v-else />
-                            <Badge
-                                v-if="artPiece.gallery_position !== null"
-                                class="absolute top-2 left-2"
-                            >
-                                #{{ artPiece.gallery_position }}
-                            </Badge>
-                        </div>
-                        <!-- The public gallery card's text, plus the status. -->
-                        <ArtPieceCardText
-                            :series="artPiece.series"
-                            :characters="artPiece.characters"
-                            :price-line="dollars(artPiece.price_cents)"
-                            :image-count="artPiece.images.length"
-                            class="p-3 pb-0"
+                        <Link
+                            :href="show(artPiece.id)"
+                            class="focus-visible:ring-ring flex flex-1 flex-col focus-visible:ring-2 focus-visible:outline-none"
                         >
-                            <template #badge>
-                                <Badge variant="secondary" class="shrink-0">{{
-                                    artPiece.status
-                                }}</Badge>
-                            </template>
-                        </ArtPieceCardText>
-                    </Link>
+                            <div class="relative aspect-video overflow-hidden">
+                                <img
+                                    v-if="artPiece.images.length > 0"
+                                    :src="artPiece.images[0]"
+                                    :alt="artPiece.name"
+                                    loading="lazy"
+                                    decoding="async"
+                                    class="size-full object-cover"
+                                />
+                                <PlaceholderPattern v-else />
+                                <Badge
+                                    v-if="artPiece.gallery_position !== null"
+                                    class="absolute top-2 left-2"
+                                >
+                                    #{{ artPiece.gallery_position }}
+                                </Badge>
+                            </div>
+                            <!-- The public gallery card's text, plus the status. -->
+                            <ArtPieceCardText
+                                :series="artPiece.series"
+                                :characters="artPiece.characters"
+                                :price-line="dollars(artPiece.price_cents)"
+                                :image-count="artPiece.images.length"
+                                class="p-3 pb-0"
+                            >
+                                <template #badge>
+                                    <Badge
+                                        variant="secondary"
+                                        class="shrink-0"
+                                        >{{ artPiece.status }}</Badge
+                                    >
+                                </template>
+                            </ArtPieceCardText>
+                        </Link>
 
-                    <!-- Empty unranks it; a number moves it there. -->
-                    <Form
-                        v-bind="updateGalleryPosition.form(artPiece.id)"
-                        :options="{ preserveScroll: true }"
-                        class="grid gap-1 p-3"
-                        #default="{ errors, processing }"
-                    >
-                        <div class="flex items-center gap-2">
-                            <Label
-                                :for="`gallery-position-${artPiece.id}`"
-                                class="text-muted-foreground text-sm font-normal"
-                            >
-                                Gallery rank
-                            </Label>
-                            <Input
-                                :id="`gallery-position-${artPiece.id}`"
-                                :key="artPiece.gallery_position ?? 'none'"
-                                name="gallery_position"
-                                type="number"
-                                inputmode="numeric"
-                                min="1"
-                                placeholder="None"
-                                :default-value="artPiece.gallery_position ?? ''"
-                                class="h-8 w-20"
-                            />
-                            <Button
-                                type="submit"
-                                size="sm"
-                                variant="outline"
-                                :disabled="processing"
-                            >
-                                Move
-                            </Button>
-                        </div>
-                        <InputError :message="errors.gallery_position" />
-                    </Form>
+                        <!--
+                            Empty unranks it; a number moves it there. Then the
+                            page goes to the top, where a ranked or unranked
+                            piece lands; it stays put on an error, to show it.
+                        -->
+                        <Form
+                            v-bind="updateGalleryPosition.form(artPiece.id)"
+                            :options="{ preserveScroll: 'errors' }"
+                            class="grid gap-1 p-3"
+                            #default="{ errors, processing }"
+                        >
+                            <div class="flex items-center gap-2">
+                                <Label
+                                    :for="`gallery-position-${artPiece.id}`"
+                                    class="text-muted-foreground text-sm font-normal"
+                                >
+                                    Gallery rank
+                                </Label>
+                                <Input
+                                    :id="`gallery-position-${artPiece.id}`"
+                                    :key="artPiece.gallery_position ?? 'none'"
+                                    name="gallery_position"
+                                    type="number"
+                                    inputmode="numeric"
+                                    min="1"
+                                    placeholder="None"
+                                    :default-value="
+                                        artPiece.gallery_position ?? ''
+                                    "
+                                    class="h-8 w-20"
+                                />
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    variant="outline"
+                                    :disabled="processing"
+                                >
+                                    Move
+                                </Button>
+                            </div>
+                            <InputError :message="errors.gallery_position" />
+                        </Form>
+                    </div>
                 </div>
-            </div>
 
-            <Pager :page="artPieces" />
+                <template #loading>
+                    <div class="text-muted-foreground flex justify-center py-6">
+                        <Spinner />
+                        <span class="sr-only">Loading more pieces</span>
+                    </div>
+                </template>
+            </InfiniteScroll>
         </template>
     </div>
 </template>

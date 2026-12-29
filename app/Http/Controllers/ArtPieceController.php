@@ -46,7 +46,8 @@ final class ArtPieceController extends Controller
             ->through(fn (ArtPiece $artPiece): DashboardCard => DashboardCard::fromArtPiece($artPiece));
 
         return Inertia::render('Dashboard', [
-            'artPieces' => $artPieces,
+            // Endless scroll, like the gallery: more cards load near the bottom.
+            'artPieces' => Inertia::scroll($artPieces),
             // Ranked pieces come first (1 to this); dragging snaps to them.
             'rankedCount' => ArtPiece::whereNotNull('gallery_position')->count(),
             'reorderPieces' => $request->boolean('reorder')
