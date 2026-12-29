@@ -27,6 +27,8 @@ type GalleryPiece = {
     status_label: string;
     cover_image_url: string | null;
     image_count: number;
+    series: string | null;
+    characters: string[];
 };
 
 const props = defineProps<{

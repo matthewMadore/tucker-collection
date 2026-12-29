@@ -65,11 +65,13 @@ test('character names are validated', function (array $characters) {
     'too many' => [array_map(fn (int $i) => "Character {$i}", range(1, 21))],
 ]);
 
-test('the admin pages list a piece\'s characters and suggest existing ones', function () {
+test('the admin pages list a piece\'s characters and suggest the ones some piece uses', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
     $piece->syncCharacterNames(['Patrick', 'SpongeBob']);
-    Character::factory()->create(['name' => 'Plankton']);
+    ArtPiece::factory()->create()->syncCharacterNames(['Plankton']);
+    // In no piece (left over, or a typo), so not offered.
+    Character::factory()->create(['name' => 'Squidward']);
 
     $this->get(route('art-pieces.show', $piece))
         ->assertInertia(fn ($page) => $page

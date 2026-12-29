@@ -26,6 +26,8 @@ defineProps<{
         }[];
         /** Who appears in it; each links to the gallery filtered to them. */
         characters: { value: string; label: string }[];
+        /** The show; links to the gallery filtered to it. Null for none. */
+        series: { value: string; label: string } | null;
     };
     /** ?photo=3 opens on the third photo (index 2). */
     initialPhotoIndex: number;
@@ -91,6 +93,20 @@ function rememberPhoto(index: number): void {
                 </div>
                 <p class="text-lg">
                     {{ dollars(artPiece.price_cents) }}
+                </p>
+                <p
+                    v-if="artPiece.series"
+                    class="text-sm"
+                    data-test="piece-series"
+                >
+                    <span class="text-muted-foreground">Show: </span>
+                    <Link
+                        :href="
+                            home({ query: { series: artPiece.series.value } })
+                        "
+                        class="underline underline-offset-4"
+                        >{{ artPiece.series.label }}</Link
+                    >
                 </p>
                 <p
                     v-if="artPiece.characters.length > 0"

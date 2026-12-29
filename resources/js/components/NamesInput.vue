@@ -3,11 +3,14 @@
  * Several names in one box, like a piece's characters: type a name and
  * press Enter (or a comma) to add it; existing names are suggested, and a
  * new one is created on save. Each name shows as a chip with a remove
- * button. A name left typed in the box is added when the box loses focus,
- * so pressing Save doesn't drop it.
+ * button. While the box has focus, the existing names not yet chosen are
+ * listed under it (NameSuggestions); tapping one adds it and keeps the list
+ * open for the next. A name left typed in the box is added when the box
+ * loses focus, so pressing Save doesn't drop it.
  */
 import { X } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import NameSuggestions from '@/components/NameSuggestions.vue';
 import { Input } from '@/components/ui/input';
 
 const props = defineProps<{
@@ -19,6 +22,10 @@ const props = defineProps<{
 const model = defineModel<string[]>({ required: true });
 
 const draft = ref('');
+
+const focused = ref(false);
+
+const suggestionList = ref<InstanceType<typeof NameSuggestions> | null>(null);
 
 /** Suggestions not already chosen (compared ignoring case and spaces). */
 const remainingSuggestions = computed(() =>
@@ -44,8 +51,29 @@ function addDraft(): void {
     }
 }
 
+function pick(name: string): void {
+    draft.value = '';
+
+    if (!includes(name)) {
+        model.value = [...model.value, name];
+    }
+}
+
+function onBlur(): void {
+    focused.value = false;
+    addDraft();
+}
+
 function onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' || event.key === ',') {
+    if (suggestionList.value?.keyDown(event)) {
+        return;
+    }
+
+    if (event.key === 'Escape' && focused.value) {
+        // Close the list, not the dialog around the form.
+        event.stopPropagation();
+        focused.value = false;
+    } else if (event.key === 'Enter' || event.key === ',') {
         // Enter would otherwise submit the whole form.
         event.preventDefault();
         addDraft();
@@ -91,18 +119,24 @@ function remove(name: string): void {
             v-model="draft"
             type="text"
             autocomplete="off"
-            :list="`${id}-suggestions`"
+            role="combobox"
+            :aria-controls="`${id}-suggestions`"
+            :aria-expanded="focused"
+            :aria-activedescendant="suggestionList?.highlightedId"
             :placeholder="placeholder"
+            @focus="focused = true"
+            @input="focused = true"
             @keydown="onKeydown"
             @change="addDraft"
-            @blur="addDraft"
+            @blur="onBlur"
         />
-        <datalist :id="`${id}-suggestions`">
-            <option
-                v-for="suggestion in remainingSuggestions"
-                :key="suggestion"
-                :value="suggestion"
-            />
-        </datalist>
+        <NameSuggestions
+            v-if="focused"
+            ref="suggestionList"
+            :id="id"
+            :names="remainingSuggestions"
+            :query="draft"
+            @pick="pick"
+        />
     </div>
 </template>

@@ -75,6 +75,29 @@ test('a gallery card uses the first image by position as its cover and counts th
         ->and($cards[$piece->id]['image_count'])->toBe(2);
 });
 
+test('a gallery card names the piece\'s show and characters, and says so when it has none', function () {
+    $piece = ArtPiece::factory()->for(Series::factory()->create(['name' => 'The Simpsons']))->create(['status' => 'published']);
+    $piece->syncCharacterNames(['Homer', 'Marge']);
+    $bare = ArtPiece::factory()->create(['status' => 'published', 'series_id' => null]);
+
+    $cards = collect($this->get(route('home'))->viewData('page')['props']['artPieces']['data'])->keyBy('id');
+
+    expect($cards[$piece->id]['series'])->toBe('The Simpsons')
+        ->and($cards[$piece->id]['characters'])->toEqualCanonicalizing(['Homer', 'Marge'])
+        ->and($cards[$bare->id]['series'])->toBeNull()
+        ->and($cards[$bare->id]['characters'])->toBe([]);
+});
+
+test('a piece page names its show, as a link value for the gallery filter, or none', function () {
+    $piece = ArtPiece::factory()->for(Series::factory()->create(['name' => 'The Simpsons', 'slug' => 'the-simpsons']))->create(['status' => 'published']);
+    $bare = ArtPiece::factory()->create(['status' => 'published', 'series_id' => null]);
+
+    $this->get($piece->publicUrl())
+        ->assertInertia(fn ($page) => $page->where('artPiece.series', ['value' => 'the-simpsons', 'label' => 'The Simpsons']));
+    $this->get($bare->publicUrl())
+        ->assertInertia(fn ($page) => $page->where('artPiece.series', null));
+});
+
 test('guests can view a published piece with its images in position order', function () {
     $piece = ArtPiece::factory()->create([
         'name' => 'Charcoal Owl',

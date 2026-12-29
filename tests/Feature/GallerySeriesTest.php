@@ -107,17 +107,20 @@ test('an unknown or missing filter shows everything', function (?string $filter)
     'unknown' => ['futurama'],
 ]);
 
-test('the admin pages get the existing series names and the piece\'s series', function () {
+test('the admin pages suggest the series some piece uses, and show the piece\'s series', function () {
     $this->actingAs(User::factory()->create());
     Series::factory()->create(['name' => 'Rugrats', 'slug' => 'rugrats']);
     $piece = ArtPiece::factory()->for(Series::factory()->create(['name' => 'Doug', 'slug' => 'doug']))->create();
 
+    ArtPiece::factory()->for(Series::factory()->create(['name' => 'Arthur', 'slug' => 'arthur']))->create();
+
+    // Rugrats has no piece (left over, or a typo), so it isn't offered.
     $this->get(route('dashboard'))
-        ->assertInertia(fn ($page) => $page->where('seriesNames', ['Doug', 'Rugrats']));
+        ->assertInertia(fn ($page) => $page->where('seriesNames', ['Arthur', 'Doug']));
     $this->get(route('art-pieces.show', $piece))
         ->assertInertia(fn ($page) => $page
             ->where('artPiece.series', 'Doug')
-            ->where('seriesNames', ['Doug', 'Rugrats']));
+            ->where('seriesNames', ['Arthur', 'Doug']));
 });
 
 test('deleting a series leaves its pieces without one', function () {
