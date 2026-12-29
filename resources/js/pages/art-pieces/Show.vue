@@ -44,6 +44,8 @@ const props = defineProps<{
         can_delete: boolean;
         /** Its public page, /art/10/its-name. */
         public_url: string;
+        /** The eBay listing it was imported from, or null (added here). */
+        ebay_item_number: string | null;
         images: {
             id: number;
             url: string;
@@ -265,6 +267,21 @@ function changeStatus(status: string): void {
                             View public page
                         </Link>
                     </template>
+                </p>
+                <!-- Imported pieces: which eBay listing, to match the photos. -->
+                <p
+                    v-if="artPiece.ebay_item_number"
+                    class="text-muted-foreground text-sm"
+                    data-test="ebay-listing"
+                >
+                    From eBay listing
+                    <a
+                        :href="`https://www.ebay.com/itm/${artPiece.ebay_item_number}`"
+                        target="_blank"
+                        rel="noopener"
+                        class="text-foreground underline underline-offset-4"
+                        >{{ artPiece.ebay_item_number }} ↗</a
+                    >
                 </p>
             </div>
 

@@ -54,7 +54,7 @@ final class StoreArtPieceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            ...$this->artPieceDetailRules(),
+            ...self::artPieceDetailRules(),
             'images' => ['nullable', 'array', 'max:'.self::MAX_IMAGES, new MaxTotalFileSize(self::MAX_TOTAL_KILOBYTES)],
             'images.*' => [
                 'required',

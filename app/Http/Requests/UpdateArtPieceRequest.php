@@ -22,7 +22,7 @@ final class UpdateArtPieceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            ...$this->artPieceDetailRules(),
+            ...self::artPieceDetailRules(),
         ];
     }
 }
