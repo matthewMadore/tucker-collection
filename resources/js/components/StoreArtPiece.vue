@@ -278,18 +278,11 @@ function handleSubmit() {
             <DialogHeader>
                 <DialogTitle>Add a new art piece</DialogTitle>
                 <DialogDescription>
-                    Enter the details for the new piece.
+                    Add its photos, then its details.
                 </DialogDescription>
             </DialogHeader>
 
             <form class="grid gap-4" @submit.prevent="handleSubmit">
-                <ArtPieceDetailsFields
-                    :form="form"
-                    :series-names="seriesNames"
-                    :character-names="characterNames"
-                    :description-rows="3"
-                />
-
                 <div class="grid gap-2">
                     <Label for="images">Images</Label>
                     <div
@@ -450,6 +443,14 @@ function handleSubmit() {
                     </ul>
                     <InputError :message="form.errors.images" />
                 </div>
+
+                <!-- Photos first: Gina picks them, sees what the piece is, then names it. -->
+                <ArtPieceDetailsFields
+                    :form="form"
+                    :series-names="seriesNames"
+                    :character-names="characterNames"
+                    :description-rows="3"
+                />
 
                 <progress
                     v-if="form.progress"
