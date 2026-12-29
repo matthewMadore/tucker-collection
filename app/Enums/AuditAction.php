@@ -16,6 +16,7 @@ enum AuditAction: string
     case StatusChanged = 'status_changed';
     case Ranked = 'ranked';
     case Unranked = 'unranked';
+    case Reordered = 'reordered';
     case PhotosAdded = 'photos_added';
     case PhotoReplaced = 'photo_replaced';
     case PhotoRotated = 'photo_rotated';
@@ -48,6 +49,7 @@ enum AuditAction: string
             self::StatusChanged => __('changed the status of'),
             self::Ranked => __('ranked'),
             self::Unranked => __('unranked'),
+            self::Reordered => __('moved'),
             self::PhotosAdded => __('added photos to'),
             self::PhotoReplaced => __('replaced a photo of'),
             self::PhotoRotated => __('rotated a photo of'),

@@ -13,12 +13,14 @@ use App\Http\Requests\StoreArtPieceRequest;
 use App\Http\Requests\UpdateArtPieceRequest;
 use App\Http\Requests\UpdateArtPieceStatusRequest;
 use App\Http\Requests\UpdateGalleryPositionRequest;
+use App\Http\Requests\UpdateUnrankedPositionRequest;
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
 use App\Models\Character;
 use App\Models\Series;
 use App\Services\ArtPieceImageFiles;
 use App\Services\AuditLog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +40,8 @@ final class ArtPieceController extends Controller
 
         return Inertia::render('Dashboard', [
             'artPieces' => $artPieces,
+            // Ranked pieces come first (1 to this); dragging snaps to them.
+            'rankedCount' => ArtPiece::whereNotNull('gallery_position')->count(),
             ...$this->formChoices(),
         ]);
     }
@@ -84,6 +88,25 @@ final class ArtPieceController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => $artPiece->gallery_position === null
             ? __(':name is no longer ranked.', ['name' => $artPiece->name])
             : __(':name moved to #:position.', ['name' => $artPiece->name, 'position' => $artPiece->gallery_position])]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Move an unranked piece within the unranked ones (dragged on the
+     * dashboard). Ranked pieces move with updateGalleryPosition.
+     */
+    public function updateUnrankedPosition(UpdateUnrankedPositionRequest $request, ArtPiece $artPiece, AuditLog $audit): RedirectResponse
+    {
+        $before = self::unrankedPlace($artPiece);
+        $artPiece->moveToUnrankedPosition($request->integer('unranked_position'));
+        $after = self::unrankedPlace($artPiece);
+
+        if ($before !== $after) {
+            $audit->record(AuditAction::Reordered, $artPiece, $artPiece->name, ['unranked order' => [$before, $after]]);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name moved to :place among the unranked.', ['name' => $artPiece->name, 'place' => $after])]);
 
         return redirect()->back();
     }
@@ -211,6 +234,22 @@ final class ArtPieceController extends Controller
     private static function rank(ArtPiece $artPiece): ?string
     {
         return $artPiece->gallery_position === null ? null : '#'.$artPiece->gallery_position;
+    }
+
+    /**
+     * An unranked piece's place among the unranked, as it reads on the
+     * page ("3rd" is "3"): how many come before it, plus one.
+     */
+    private static function unrankedPlace(ArtPiece $artPiece): string
+    {
+        $ahead = ArtPiece::whereNull('gallery_position')
+            ->whereKeyNot($artPiece->id)
+            ->where(fn (Builder $query) => $query
+                ->where('unranked_position', '<', $artPiece->unranked_position)
+                ->orWhere(fn (Builder $tie) => $tie->where('unranked_position', $artPiece->unranked_position)->where('id', '>', $artPiece->id)))
+            ->count();
+
+        return (string) ($ahead + 1);
     }
 
     /**

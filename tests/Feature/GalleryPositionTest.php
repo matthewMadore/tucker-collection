@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Enums\AuditAction;
 use App\Models\ArtPiece;
+use App\Models\AuditEntry;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -121,4 +123,87 @@ test('guests cannot rank pieces', function () {
         ->assertRedirect(route('login'));
 
     expect($piece->fresh()->gallery_position)->toBeNull();
+});
+
+/**
+ * Each unranked piece's name, in gallery order (the ranked ones are left out).
+ *
+ * @return list<string>
+ */
+function unrankedOrder(): array
+{
+    return ArtPiece::whereNull('gallery_position')->inGalleryOrder()->pluck('name')->all();
+}
+
+test('new pieces go to the front of the unranked ones', function () {
+    ArtPiece::factory()->create(['name' => 'Old']);
+    ArtPiece::factory()->create(['name' => 'Newer']);
+    ArtPiece::factory()->create(['name' => 'Newest']);
+
+    expect(unrankedOrder())->toBe(['Newest', 'Newer', 'Old']);
+});
+
+test('moving an unranked piece reorders only the unranked ones, and the gallery follows', function (int $to, array $expected) {
+    $pieces = rankedPieces();
+    ArtPiece::factory()->create(['name' => 'E']);
+    ArtPiece::factory()->create(['name' => 'F']);
+    // Unranked now: F, E, D (newest first).
+
+    $this->patch(route('art-pieces.unranked-position.update', $pieces['D']), ['unranked_position' => $to])
+        ->assertRedirect();
+
+    expect(unrankedOrder())->toBe($expected)
+        ->and(ranking())->toBe(['A', 'B', 'C'])
+        ->and(ArtPiece::inGalleryOrder()->pluck('name')->all())->toBe(['A', 'B', 'C', ...$expected]);
+})->with([
+    'to the front' => [1, ['D', 'F', 'E']],
+    'to the middle' => [2, ['F', 'D', 'E']],
+    'past the end goes last' => [99, ['F', 'E', 'D']],
+]);
+
+test('moving an unranked piece is recorded and confirmed', function () {
+    rankedPieces();
+    $piece = ArtPiece::factory()->create(['name' => 'Owl']);
+    ArtPiece::factory()->create(['name' => 'Newer']);
+
+    $this->patch(route('art-pieces.unranked-position.update', $piece), ['unranked_position' => 1])
+        ->assertInertiaFlash('toast.message', 'Owl moved to 1 among the unranked.');
+
+    expect(AuditEntry::sole())
+        ->action->toBe(AuditAction::Reordered)
+        ->changes->toBe(['unranked order' => ['2', '1']]);
+});
+
+test('a ranked piece cannot be moved among the unranked', function () {
+    $pieces = rankedPieces();
+
+    $this->patch(route('art-pieces.unranked-position.update', $pieces['A']), ['unranked_position' => 1])
+        ->assertSessionHasErrors('unranked_position');
+
+    expect(ranking())->toBe(['A', 'B', 'C']);
+});
+
+test('an unranked place must be a whole number from 1', function (int|float|string $value) {
+    $piece = ArtPiece::factory()->create();
+
+    $this->patch(route('art-pieces.unranked-position.update', $piece), ['unranked_position' => $value])
+        ->assertSessionHasErrors('unranked_position');
+})->with([0, -1, 1.5, 'abc', '']);
+
+test('an unranked piece goes to the front of the unranked ones', function () {
+    $pieces = rankedPieces();
+    ArtPiece::factory()->create(['name' => 'E']);
+    // Unranked now: E, D.
+
+    $this->patch(route('art-pieces.gallery-position.update', $pieces['B']), ['gallery_position' => '']);
+
+    expect(unrankedOrder())->toBe(['B', 'E', 'D']);
+});
+
+test('guests cannot reorder unranked pieces', function () {
+    auth()->logout();
+    $piece = ArtPiece::factory()->create();
+
+    $this->patch(route('art-pieces.unranked-position.update', $piece), ['unranked_position' => 1])
+        ->assertRedirect(route('login'));
 });

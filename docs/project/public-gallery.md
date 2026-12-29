@@ -71,13 +71,28 @@ created from the command line.
   pieces from #2 on move down one; a number past the end puts it last
   among the ranked pieces; an empty box unranks it. Ranks stay 1, 2, 3...
   with no gaps (removing or deleting a ranked piece closes its place up).
-  Ranked pieces show first, then unranked ones, newest first, so a new
-  upload appears right after the ranked ones. The dashboard lists pieces
+  Ranked pieces show first, then the unranked ones in the admin's order
+  (below); a new upload, or a piece just unranked, goes to the front of
+  the unranked, right after the ranked ones. The dashboard lists pieces
   in the same order and shows each rank (#2) on the photo. Moves are
   serialized with a Postgres advisory lock, a deferred unique constraint
   guarantees no two pieces share a rank, and reranking doesn't change
   `updated_at` (the Sold list sorts by it)
   ([ArtPiece::moveToGalleryPosition()](../../app/Models/ArtPiece.php)).
+- **Drag to reorder (dashboard):** drag a card by its photo (SortableJS:
+  mouse and touch). On a phone the drag starts after a short hold
+  (¼ second), so a swipe still scrolls and a tap still opens the piece;
+  the photo's long-press link menu is off, and the click that ends a drag
+  doesn't open the piece. A drag only
+  reorders, never ranks or unranks: a ranked piece takes the rank where
+  it's dropped (dropped among the unranked, it snaps to the last rank); an
+  unranked piece takes its place among the unranked (dropped in front of a
+  ranked one, it snaps to the front of the unranked)
+  ([galleryRank.ts](../../resources/js/lib/galleryRank.ts)). The card snaps
+  back and the server's saved order replaces the page, so the page never
+  shows an order that wasn't saved. Moves within the unranked are logged
+  on the Activity page ("moved", unranked order 3 → 1). Dragging works
+  within a page of 24; the rank box reaches any rank from any page.
 - **Series:** the show a piece comes from ([Series](../../app/Models/Series.php),
   e.g. The Simpsons). In the add and edit forms, **Series** is a text box
   that suggests existing series; typing a new name creates one on save.

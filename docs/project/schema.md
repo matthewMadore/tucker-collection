@@ -293,6 +293,11 @@ sequenceDiagram
   unique constraint, `DEFERRABLE INITIALLY DEFERRED` (checked at commit,
   since moving a piece shifts the others one at a time), keeps two pieces
   from sharing a rank.
+- `unranked_position` — the order of the unranked pieces (lowest first),
+  set by dragging on the dashboard. New and newly unranked pieces go to
+  the front (one below the lowest, so numbers can go below 1); a ranked
+  piece keeps its number unused. Filled newest first when added, so the
+  order didn't change.
 - `price_cents` — money stored as an integer count of cents, never a
   float, to avoid rounding errors. `CHECK (price_cents > 0)` — a piece
   worth $0 isn't a real listing.

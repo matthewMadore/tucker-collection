@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
  * @property ArtPieceStatus $status
  * @property ?int $series_id
  * @property ?int $gallery_position
+ * @property ?int $unranked_position
  * @property bool $is_scene
  * @property ?CarbonImmutable $held_until
  */
@@ -181,14 +182,17 @@ final class ArtPiece extends Model
     }
 
     /**
-     * Ranked pieces first (1, 2, 3...), then unranked ones, newest first.
+     * Ranked pieces first (1, 2, 3...), then the unranked ones in the order
+     * set by dragging (unranked_position; new pieces go to the front).
      *
      * @param  Builder<self>  $query
      */
     #[Scope]
     protected function inGalleryOrder(Builder $query): void
     {
-        $query->orderByRaw('art_pieces.gallery_position asc nulls last')->orderByDesc('art_pieces.id');
+        $query->orderByRaw('art_pieces.gallery_position asc nulls last')
+            ->orderByRaw('art_pieces.unranked_position asc nulls first')
+            ->orderByDesc('art_pieces.id');
     }
 
     /**
@@ -227,23 +231,83 @@ final class ArtPiece extends Model
     }
 
     /**
-     * Unrank this piece (it goes back among the unranked, newest first),
-     * closing up the place it left.
+     * Unrank this piece, closing up the place it left. It goes to the front
+     * of the unranked pieces, right behind the ranked ones.
      */
     public function removeFromGalleryRanking(): void
     {
-        DB::transaction(function (): void {
+        $front = 0;
+
+        DB::transaction(function () use (&$front): void {
             self::lockGalleryRanking();
             $this->leaveGalleryRanking();
-            self::whereKey($this->id)->toBase()->update(['gallery_position' => null]);
+            $front = self::frontOfUnranked();
+            self::whereKey($this->id)->toBase()->update(['gallery_position' => null, 'unranked_position' => $front]);
         });
 
         $this->gallery_position = null;
-        $this->syncOriginalAttribute('gallery_position');
+        $this->unranked_position = $front;
+        $this->syncOriginal();
+    }
+
+    /**
+     * Put this unranked piece at a place among the unranked pieces (1 is the
+     * front, right behind the ranked ones; past the end puts it last). The
+     * group is renumbered 1, 2, 3... in its new order.
+     */
+    public function moveToUnrankedPosition(int $position): void
+    {
+        DB::transaction(function () use ($position): void {
+            self::lockGalleryRanking();
+
+            $ids = self::whereNull('gallery_position')
+                ->whereKeyNot($this->id)
+                ->orderByRaw('unranked_position asc nulls first')
+                ->orderByDesc('id')
+                ->pluck('id')
+                ->all();
+            array_splice($ids, max(0, min($position, count($ids) + 1) - 1), 0, [$this->id]);
+
+            $places = [];
+            $bindings = [];
+            foreach (array_values($ids) as $index => $id) {
+                $places[] = '(?::bigint, ?::integer)';
+                array_push($bindings, $id, $index + 1);
+            }
+
+            DB::update(
+                'update art_pieces set unranked_position = places.place
+                 from (values '.implode(', ', $places).') as places (id, place)
+                 where art_pieces.id = places.id',
+                $bindings,
+            );
+        });
+
+        $place = self::whereKey($this->id)->value('unranked_position');
+        $this->unranked_position = is_numeric($place) ? (int) $place : null;
+        $this->syncOriginalAttribute('unranked_position');
+    }
+
+    /**
+     * One less than the lowest unranked place: the front of the unranked
+     * pieces (numbers may go below 1; only their order matters).
+     */
+    private static function frontOfUnranked(): int
+    {
+        $lowest = self::whereNull('gallery_position')->min('unranked_position');
+
+        return (is_numeric($lowest) ? (int) $lowest : 1) - 1;
     }
 
     protected static function booted(): void
     {
+        // A new piece goes to the front of the unranked ones.
+        self::creating(function (ArtPiece $artPiece): void {
+            if ($artPiece->gallery_position === null && $artPiece->unranked_position === null) {
+                $artPiece->unranked_position = self::frontOfUnranked();
+            }
+        });
+
         // A deleted piece's place closes up, like unranking it.
         self::deleted(function (ArtPiece $artPiece): void {
             $position = $artPiece->gallery_position;

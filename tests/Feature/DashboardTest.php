@@ -93,5 +93,6 @@ test('dashboard lists ranked pieces first, in gallery order', function () {
             ->where('artPieces.data.0.name', 'First')
             ->where('artPieces.data.0.gallery_position', 1)
             ->where('artPieces.data.1.name', 'Second')
-            ->where('artPieces.data.2.name', 'Unranked'));
+            ->where('artPieces.data.2.name', 'Unranked')
+            ->where('rankedCount', 2));
 });
