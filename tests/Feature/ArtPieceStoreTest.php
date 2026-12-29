@@ -168,6 +168,16 @@ test('invalid art piece input is rejected with validation errors', function (arr
     'rotation that is not a number' => [['rotations' => ['left']], 'rotations.0'],
 ]);
 
+test('a rejected photo is named by its place in the list, not its array key', function () {
+    $this->actingAs(User::factory()->create())
+        ->post(route('art-pieces.store'), [
+            'name' => 'Owl',
+            'price' => '10',
+            'images' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')],
+        ])
+        ->assertSessionHasErrors(['images.1' => 'The photo 2 field must be a file of type: jpg, jpeg, png, webp.']);
+});
+
 /**
  * A JPEG the way a phone saves it: EXIF with GPS coordinates and an
  * orientation tag saying "rotate 90° to display". 40×20 pixels as stored.

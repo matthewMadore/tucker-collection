@@ -66,6 +66,17 @@ final class StoreArtPieceRequest extends FormRequest
     }
 
     /**
+     * Each photo by its place in the list ("The photo 2 field must be a file
+     * of type…"), not its array key ("images.1").
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return ['images.*' => __('photo :position')];
+    }
+
+    /**
      * The upload limits in the shape the upload dialog expects.
      *
      * @return array{max_images: int, max_image_bytes: int, max_total_bytes: int, accepted_extensions: list<string>}

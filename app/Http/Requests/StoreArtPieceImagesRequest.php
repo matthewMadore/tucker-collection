@@ -40,6 +40,17 @@ final class StoreArtPieceImagesRequest extends FormRequest
     }
 
     /**
+     * Each photo by its place in the list ("The photo 2 field must be a file
+     * of type…"), not its array key ("images.1").
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return ['images.*' => __('photo :position')];
+    }
+
+    /**
      * @return list<callable(Validator): void>
      */
     public function after(): array
