@@ -12,8 +12,11 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse as SuccessfulResetLinkContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse;
 
 final class FortifyServiceProvider extends ServiceProvider
 {
@@ -22,7 +25,18 @@ final class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        /*
+         * "Forgot password" answers the same whether or not the email has an
+         * account. Fortify's own replies ("We can't find a user with that
+         * email address." vs "We have emailed your password reset link.")
+         * told anyone which emails can log in. Throttled requests (only real
+         * accounts get those) answer the same too.
+         */
+        $sameReply = fn (): SuccessfulPasswordResetLinkRequestResponse => new SuccessfulPasswordResetLinkRequestResponse(
+            __('If that email has an account, a reset link is on its way.'),
+        );
+        $this->app->bind(SuccessfulResetLinkContract::class, $sameReply);
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, $sameReply);
     }
 
     /**
