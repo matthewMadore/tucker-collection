@@ -235,23 +235,6 @@ docker compose -f compose.prod.yaml exec analytics tucker-analytics status
 git pull --ff-only && ./scripts/deploy.sh
 ```
 
-**Importing eBay listings:** in Seller Hub, Reports → Downloads → Create
-report → **All active listings** (CSV). Copy it to the server (`scp`),
-then, with `alias dc='docker compose -f compose.prod.yaml'`:
-
-```bash
-dc exec -T app php artisan app:import-ebay-listings - --dry-run < listings.csv
-dc exec -T app php artisan app:import-ebay-listings - < listings.csv
-```
-
-The dry run saves nothing and prints the counts per show and any pieces
-already on the site whose old title is an eBay title. Each listing
-becomes a **draft** with the eBay price, the eBay title as its
-description, the show when the title names one, and its eBay item number
-(the admin piece page links to the listing, to match photos). Already
-imported listings are skipped, so it's safe to run again
-([ImportEbayListingsCommand](../../app/Console/Commands/ImportEbayListingsCommand.php)).
-
 ## Logs (Server)
 
 | What                                                       | Where                                                       | Kept                             |

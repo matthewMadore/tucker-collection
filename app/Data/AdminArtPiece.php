@@ -40,8 +40,6 @@ final readonly class AdminArtPiece implements Arrayable
         public bool $canDelete,
         public string $publicUrl,
         public array $images,
-        /** The eBay listing it was imported from, or null (added here). */
-        public ?string $ebayItemNumber,
     ) {}
 
     public static function fromArtPiece(ArtPiece $artPiece): self
@@ -62,12 +60,11 @@ final readonly class AdminArtPiece implements Arrayable
             canDelete: ! $artPiece->orderItems()->exists(),
             publicUrl: $artPiece->publicUrl(),
             images: array_values($artPiece->images->map(fn (ArtPieceImage $image): array => $image->toDisplayArray())->all()),
-            ebayItemNumber: $artPiece->ebay_item_number,
         );
     }
 
     /**
-     * @return array{id: int, name: string, description: string, series: ?string, is_scene: bool, characters: list<string>, price_cents: int, status: string, allowed_statuses: list<string>, has_open_order: bool, can_delete: bool, public_url: string, images: list<array{id: int, url: string, small_url: string, thumbnail_url: string, original_url: string}>, ebay_item_number: ?string}
+     * @return array{id: int, name: string, description: string, series: ?string, is_scene: bool, characters: list<string>, price_cents: int, status: string, allowed_statuses: list<string>, has_open_order: bool, can_delete: bool, public_url: string, images: list<array{id: int, url: string, small_url: string, thumbnail_url: string, original_url: string}>}
      */
     public function toArray(): array
     {
@@ -85,7 +82,6 @@ final readonly class AdminArtPiece implements Arrayable
             'can_delete' => $this->canDelete,
             'public_url' => $this->publicUrl,
             'images' => $this->images,
-            'ebay_item_number' => $this->ebayItemNumber,
         ];
     }
 }

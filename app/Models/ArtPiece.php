@@ -23,7 +23,6 @@ use Illuminate\Support\Str;
  * @property ?int $series_id
  * @property ?int $gallery_position
  * @property ?int $unranked_position
- * @property ?string $ebay_item_number
  * @property bool $is_scene
  * @property ?CarbonImmutable $held_until
  */
