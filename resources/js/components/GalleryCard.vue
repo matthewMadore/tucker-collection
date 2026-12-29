@@ -89,7 +89,6 @@ const priceLine = computed(() => {
             </Badge>
         </div>
         <ArtPieceCardText
-            :name="piece.name"
             :series="piece.series"
             :characters="piece.characters"
             :price-line="priceLine"

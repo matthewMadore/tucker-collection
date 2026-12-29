@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 test('guests cannot edit or delete a piece', function () {
     $piece = ArtPiece::factory()->create(['name' => 'Original']);
 
-    $this->patch(route('art-pieces.update', $piece), ['name' => 'Changed', 'price' => '10'])
+    $this->patch(route('art-pieces.update', $piece), ['price' => '10'])
         ->assertRedirect(route('login'));
     $this->delete(route('art-pieces.destroy', $piece))
         ->assertRedirect(route('login'));
@@ -20,30 +20,46 @@ test('guests cannot edit or delete a piece', function () {
     expect($piece->fresh()->name)->toBe('Original');
 });
 
-test('editing a piece saves its details and converts the price to cents', function () {
+test('editing a piece saves its details, converts the price to cents, and builds its name from the show and characters', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
 
     $this->from(route('art-pieces.show', $piece))
         ->patch(route('art-pieces.update', $piece), [
-            'name' => 'Seaside cel',
             'price' => '1250.50',
             'description' => 'Hand-painted, 1999.',
+            'series' => 'The Simpsons',
+            'characters' => ['Marge', 'Homer'],
         ])
         ->assertRedirect(route('art-pieces.show', $piece))
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Art piece updated.']);
 
     expect($piece->fresh())
-        ->name->toBe('Seaside cel')
+        ->name->toBe('The Simpsons: Homer, Marge')
         ->price_cents->toBe(125050)
         ->description->toBe('Hand-painted, 1999.');
 });
+
+test('a piece\'s name is its show, its characters, both, or "Untitled piece"', function (?string $series, array $characters, string $name) {
+    $this->actingAs(User::factory()->create());
+    $piece = ArtPiece::factory()->create();
+
+    $this->patch(route('art-pieces.update', $piece), ['price' => '10', 'series' => $series, 'characters' => $characters])
+        ->assertSessionHasNoErrors();
+
+    expect($piece->fresh()->name)->toBe($name);
+})->with([
+    'show and characters' => ['Rugrats', ['Tommy'], 'Rugrats: Tommy'],
+    'show only' => ['Rugrats', [], 'Rugrats'],
+    'characters only' => [null, ['Tommy', 'Angelica'], 'Angelica, Tommy'],
+    'neither' => [null, [], 'Untitled piece'],
+]);
 
 test('clearing the description saves an empty string', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create(['description' => 'Old text']);
 
-    $this->patch(route('art-pieces.update', $piece), ['name' => 'Kept', 'price' => '10', 'description' => null])
+    $this->patch(route('art-pieces.update', $piece), ['price' => '10', 'description' => null])
         ->assertSessionHasNoErrors();
 
     expect($piece->fresh()->description)->toBe('');
@@ -51,12 +67,12 @@ test('clearing the description saves an empty string', function () {
 
 test('editing rejects invalid details', function () {
     $this->actingAs(User::factory()->create());
-    $piece = ArtPiece::factory()->create(['name' => 'Original']);
+    $piece = ArtPiece::factory()->create(['name' => 'Original', 'price_cents' => 5000]);
 
-    $this->patch(route('art-pieces.update', $piece), ['name' => '', 'price' => '0'])
-        ->assertSessionHasErrors(['name', 'price']);
+    $this->patch(route('art-pieces.update', $piece), ['price' => '0'])
+        ->assertSessionHasErrors(['price']);
 
-    expect($piece->fresh()->name)->toBe('Original');
+    expect($piece->fresh())->name->toBe('Original')->price_cents->toBe(5000);
 });
 
 test('editing a piece leaves its past orders unchanged', function () {
@@ -65,7 +81,7 @@ test('editing a piece leaves its past orders unchanged', function () {
     $item = OrderItem::factory()->for(Order::factory()->create(['status' => 'paid']))->for($piece)
         ->create(['name_snapshot' => 'Original', 'price_cents_snapshot' => 50000]);
 
-    $this->patch(route('art-pieces.update', $piece), ['name' => 'Renamed', 'price' => '900']);
+    $this->patch(route('art-pieces.update', $piece), ['price' => '900']);
 
     expect($item->fresh())
         ->name_snapshot->toBe('Original')

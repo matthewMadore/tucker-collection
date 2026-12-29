@@ -78,25 +78,26 @@ function rememberPhoto(index: number): void {
             />
 
             <section class="grid content-start gap-3" aria-label="Details">
-                <div class="flex items-start justify-between gap-2">
-                    <h1 class="text-xl font-semibold wrap-anywhere">
-                        {{ artPiece.name }}
-                    </h1>
-                    <div class="flex shrink-0 gap-1">
-                        <Badge v-if="artPiece.is_scene" variant="secondary"
-                            >Scene</Badge
-                        >
-                        <Badge v-if="artPiece.status !== 'published'">
-                            {{ artPiece.status_label }}
-                        </Badge>
-                    </div>
+                <!--
+                    No visible title: the show and characters say what it is.
+                    The name (built from them) stays as the page's heading
+                    for screen readers, and as the browser tab's title.
+                -->
+                <h1 class="sr-only">{{ artPiece.name }}</h1>
+                <div
+                    v-if="artPiece.is_scene || artPiece.status !== 'published'"
+                    class="flex gap-1"
+                >
+                    <Badge v-if="artPiece.is_scene" variant="secondary"
+                        >Scene</Badge
+                    >
+                    <Badge v-if="artPiece.status !== 'published'">
+                        {{ artPiece.status_label }}
+                    </Badge>
                 </div>
-                <p class="text-lg">
-                    {{ dollars(artPiece.price_cents) }}
-                </p>
                 <p
                     v-if="artPiece.series"
-                    class="text-sm"
+                    class="text-lg"
                     data-test="piece-series"
                 >
                     <span class="text-muted-foreground">Show: </span>
@@ -110,7 +111,7 @@ function rememberPhoto(index: number): void {
                 </p>
                 <p
                     v-if="artPiece.characters.length > 0"
-                    class="text-sm"
+                    class="text-base"
                     data-test="piece-characters"
                 >
                     <span class="text-muted-foreground">Characters: </span>
@@ -128,6 +129,9 @@ function rememberPhoto(index: number): void {
                             >,
                         </span>
                     </template>
+                </p>
+                <p class="text-lg">
+                    {{ dollars(artPiece.price_cents) }}
                 </p>
                 <p
                     v-if="artPiece.description"

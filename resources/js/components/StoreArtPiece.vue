@@ -59,7 +59,6 @@ const rejectionNotices = ref<string[]>([]);
 const previewUrls = ref<string[]>([]);
 
 const form = useForm({
-    name: '',
     price: '',
     description: '',
     series: '',

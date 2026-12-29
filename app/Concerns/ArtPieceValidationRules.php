@@ -24,7 +24,6 @@ trait ArtPieceValidationRules
     protected function artPieceDetailRules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
             'price' => ['required', 'decimal:0,2', 'min:0.01', 'max:1000000'],
             'description' => ['nullable', 'string', 'max:5000'],
             'series' => ['nullable', 'string', 'max:80'],
@@ -41,7 +40,6 @@ trait ArtPieceValidationRules
     public function artPieceDetails(): ArtPieceDetails
     {
         return new ArtPieceDetails(
-            name: $this->string('name')->value(),
             description: $this->string('description')->value(),
             seriesName: $this->filled('series') ? $this->string('series')->value() : null,
             isScene: $this->boolean('is_scene'),

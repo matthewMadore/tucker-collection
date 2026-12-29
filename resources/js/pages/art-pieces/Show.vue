@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, setLayoutProps, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watchEffect } from 'vue';
 import {
     destroy,
     show,
@@ -64,11 +64,14 @@ const props = defineProps<{
     characterNames: string[];
 }>();
 
-setLayoutProps({
-    breadcrumbs: [
-        { title: 'Dashboard', href: dashboard() },
-        { title: props.artPiece.name, href: show(props.artPiece.id) },
-    ],
+// Rerun when the name changes (it's rebuilt from the show and characters on save).
+watchEffect(() => {
+    setLayoutProps({
+        breadcrumbs: [
+            { title: 'Dashboard', href: dashboard() },
+            { title: props.artPiece.name, href: show(props.artPiece.id) },
+        ],
+    });
 });
 
 const statusForm = useForm({
@@ -80,7 +83,6 @@ const editing = ref(false);
 /** The edit form's fields as the piece is now (after a save, the new values). */
 function currentDetails() {
     return {
-        name: props.artPiece.name,
         price: priceInput(props.artPiece.price_cents),
         description: props.artPiece.description,
         series: props.artPiece.series ?? '',

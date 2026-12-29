@@ -137,7 +137,6 @@ defineProps<{
                         </div>
                         <!-- The public gallery card's text, plus the status. -->
                         <ArtPieceCardText
-                            :name="artPiece.name"
                             :series="artPiece.series"
                             :characters="artPiece.characters"
                             :price-line="dollars(artPiece.price_cents)"

@@ -40,7 +40,7 @@ beforeEach(function () {
 
 test('adding a piece records who added it, from where, and its details', function () {
     $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
-        ->post(route('art-pieces.store'), ['name' => 'Owl', 'price' => '250', 'series' => 'The Simpsons', 'characters' => ['Bart']])
+        ->post(route('art-pieces.store'), ['price' => '250', 'series' => 'The Simpsons', 'characters' => ['Bart']])
         ->assertSessionHasNoErrors();
 
     $entry = AuditEntry::sole();
@@ -51,9 +51,8 @@ test('adding a piece records who added it, from where, and its details', functio
         'ip_address' => '203.0.113.7',
     ])->and(onlyEntry())->toBe([
         'action' => AuditAction::PieceAdded,
-        'subject_label' => 'Owl',
+        'subject_label' => 'The Simpsons: Bart',
         'changes' => [
-            'name' => [null, 'Owl'],
             'price' => [null, '$250.00'],
             'series' => [null, 'The Simpsons'],
             'characters' => [null, 'Bart'],
@@ -62,8 +61,8 @@ test('adding a piece records who added it, from where, and its details', functio
 });
 
 test('editing a piece records only what changed, and saving no change records nothing', function () {
-    $piece = ArtPiece::factory()->for(Series::factory()->state(['name' => 'Rugrats']))->create(['name' => 'Owl', 'price_cents' => 25_000, 'description' => '']);
-    $edit = fn (array $fields) => $this->patch(route('art-pieces.update', $piece), ['name' => 'Owl', 'price' => '250', 'series' => 'Rugrats', ...$fields]);
+    $piece = ArtPiece::factory()->for(Series::factory()->state(['name' => 'Rugrats']))->create(['name' => 'Rugrats', 'price_cents' => 25_000, 'description' => '']);
+    $edit = fn (array $fields) => $this->patch(route('art-pieces.update', $piece), ['price' => '250', 'series' => 'Rugrats', ...$fields]);
 
     $edit([]);
     expect(AuditEntry::count())->toBe(0);
@@ -71,7 +70,7 @@ test('editing a piece records only what changed, and saving no change records no
     $edit(['price' => '200', 'description' => 'Pencil on paper']);
     expect(onlyEntry())->toBe([
         'action' => AuditAction::PieceEdited,
-        'subject_label' => 'Owl',
+        'subject_label' => 'Rugrats',
         'changes' => ['price' => ['$250.00', '$200.00'], 'description' => [null, 'Pencil on paper']],
     ]);
 });

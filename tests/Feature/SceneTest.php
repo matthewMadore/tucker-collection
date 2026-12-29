@@ -11,11 +11,11 @@ use App\Models\User;
 test('adding a piece can mark it as a scene, and editing can turn that off', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->post(route('art-pieces.store'), ['name' => 'Sideshow Bob', 'price' => '425', 'is_scene' => '1'])->assertSessionHasNoErrors();
+    $this->post(route('art-pieces.store'), ['price' => '425', 'is_scene' => '1'])->assertSessionHasNoErrors();
     $piece = ArtPiece::sole();
     expect($piece->is_scene)->toBeTrue();
 
-    $this->patch(route('art-pieces.update', $piece), ['name' => 'Sideshow Bob', 'price' => '425', 'is_scene' => '0']);
+    $this->patch(route('art-pieces.update', $piece), ['price' => '425', 'is_scene' => '0']);
     expect($piece->fresh()->is_scene)->toBeFalse()
         ->and(AuditEntry::where('action', AuditAction::PieceEdited)->sole()->changes)->toBe(['scene' => ['Yes', null]]);
 });
@@ -23,7 +23,7 @@ test('adding a piece can mark it as a scene, and editing can turn that off', fun
 test('a piece is not a scene unless marked', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->post(route('art-pieces.store'), ['name' => 'Owl', 'price' => '10']);
+    $this->post(route('art-pieces.store'), ['price' => '10']);
 
     expect(ArtPiece::sole()->is_scene)->toBeFalse();
 });

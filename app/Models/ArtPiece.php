@@ -28,6 +28,9 @@ use Illuminate\Support\Str;
  */
 final class ArtPiece extends Model
 {
+    /** The name of a piece with no show or characters yet. */
+    public const string UNTITLED = 'Untitled piece';
+
     /** @use HasFactory<ArtPieceFactory> */
     use HasFactory, TransitionsStatus;
 
@@ -71,6 +74,42 @@ final class ArtPiece extends Model
     public function characters(): BelongsToMany
     {
         return $this->belongsToMany(Character::class)->orderBy('name');
+    }
+
+    /**
+     * What a piece's name is built from, since it isn't typed: the show and
+     * the characters ("The Simpsons: Homer, Marge"), either one alone, or
+     * "Untitled piece". At most 255 characters (the column's limit).
+     *
+     * @param  list<string>  $characterNames
+     */
+    public static function nameFrom(?string $seriesName, array $characterNames): string
+    {
+        $series = trim($seriesName ?? '');
+        $characters = implode(', ', array_values(array_filter(array_map(trim(...), $characterNames), fn (string $name): bool => $name !== '')));
+
+        $name = match (true) {
+            $series !== '' && $characters !== '' => $series.': '.$characters,
+            $series !== '' => $series,
+            $characters !== '' => $characters,
+            default => self::UNTITLED,
+        };
+
+        return Str::limit($name, 254, '…');
+    }
+
+    /**
+     * Rebuild the name from the saved show and characters (call it after
+     * changing either).
+     */
+    public function refreshName(): void
+    {
+        $this->load(['series', 'characters']);
+        $name = self::nameFrom($this->series?->name, array_values($this->characters->map(fn (Character $character): string => $character->name)->all()));
+
+        if ($name !== $this->name) {
+            $this->forceFill(['name' => $name])->save();
+        }
     }
 
     /**

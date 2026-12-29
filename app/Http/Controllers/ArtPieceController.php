@@ -134,6 +134,7 @@ final class ArtPieceController extends Controller
         DB::transaction(function () use ($artPiece, $details): void {
             $artPiece->update($this->columns($details));
             $artPiece->syncCharacterNames($details->characterNames);
+            $artPiece->refreshName();
         });
 
         // Saving without changing anything isn't worth an entry.
@@ -191,6 +192,7 @@ final class ArtPieceController extends Controller
             $artPiece = DB::transaction(function () use ($details, $storedPaths): ArtPiece {
                 $artPiece = ArtPiece::create($this->columns($details));
                 $artPiece->syncCharacterNames($details->characterNames);
+                $artPiece->refreshName();
 
                 foreach ($storedPaths as $position => $path) {
                     $artPiece->images()->create([
@@ -232,7 +234,6 @@ final class ArtPieceController extends Controller
         $artPiece->load(['series', 'characters']);
 
         return [
-            'name' => $artPiece->name,
             'price' => '$'.number_format($artPiece->price_cents / 100, 2),
             'series' => $artPiece->series?->name,
             'scene' => $artPiece->is_scene ? 'Yes' : null,
@@ -276,7 +277,8 @@ final class ArtPieceController extends Controller
     private function columns(ArtPieceDetails $details): array
     {
         return [
-            'name' => $details->name,
+            // Built from the show and characters (the form has no name).
+            'name' => ArtPiece::nameFrom($details->seriesName, $details->characterNames),
             'description' => $details->description,
             'series_id' => $this->seriesId($details),
             'is_scene' => $details->isScene,

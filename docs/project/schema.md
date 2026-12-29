@@ -269,7 +269,9 @@ sequenceDiagram
 **`art_pieces`**
 
 - `id` — auto-incrementing primary key
-- `name` — the piece's title
+- `name` — built from the show and characters, not typed
+  ([ArtPiece::nameFrom()](../../app/Models/ArtPiece.php)); see
+  [public-gallery.md](public-gallery.md#behavior)
 - `description` — free text, defaults to empty string
 - `series_id` — the show a piece comes from (`series` table: `name`,
   unique `slug`), or `NULL`. Series are created from the piece forms by

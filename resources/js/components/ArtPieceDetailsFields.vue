@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * A piece's details fields, shared by the add dialog (StoreArtPiece) and
- * the edit form on the admin piece page: name, price, series, "This is a
+ * the edit form on the admin piece page: price, series, "This is a
  * scene", characters and description, each with its error.
  *
  * It fills in the parent's Inertia form (the usual Inertia pattern for a
@@ -19,7 +19,6 @@ import { listError } from '@/lib/utils';
 defineProps<{
     /** The parent's useForm(); these are the fields this component fills. */
     form: {
-        name: string;
         price: string;
         series: string;
         is_scene: boolean;
@@ -38,12 +37,6 @@ defineProps<{
 
 <template>
     <div class="grid gap-4">
-        <div class="grid gap-2">
-            <Label for="name">Name</Label>
-            <Input id="name" type="text" v-model="form.name" />
-            <InputError :message="form.errors.name" />
-        </div>
-
         <div class="grid gap-2">
             <Label for="price">Price</Label>
             <Input

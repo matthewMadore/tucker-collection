@@ -25,8 +25,19 @@ created from the command line.
   one is highlighted. Changing it flashes a toast ("Status changed to
   Published.") and, for non-drafts, shows a "View public page" link.
   Only moves the state machine allows are enabled (below).
-- **Editing:** **Edit details** on the admin detail page turns the name,
-  price and description into a form (Save / Cancel). Saving flashes
+- **No typed title:** a piece's name is built from its show and
+  characters ("The Simpsons: Homer, Marge"; either alone; or "Untitled
+  piece") whenever it's added or edited
+  ([ArtPiece::nameFrom()](../../app/Models/ArtPiece.php)), so the add and
+  edit forms have no Name box. The public site doesn't show it (cards and
+  the piece page show the show and characters); it's the browser tab's
+  title, the piece page's screen-reader heading, the web address
+  (/art/13/the-simpsons-homer-marge), and what the admin pages, emails,
+  Sales and Stats call the piece. Pieces with the same show and
+  characters share a name. The titles typed before this were moved to the
+  top of each description (migration `move_art_piece_titles_into_descriptions`).
+- **Editing:** **Edit details** on the admin detail page turns the price,
+  show, characters and description into a form (Save / Cancel). Saving flashes
   "Art piece updated." Orders keep their own name and price snapshots,
   so editing never changes an existing order. Photos are added,
   rotated, replaced and removed in the **Photos** section
@@ -141,8 +152,11 @@ created from the command line.
 - **Cards:** the same cards and grid as the admin dashboard (one per row on
   phones, three across from tablets up, the same page width), with the
   Filter button on its own row above them. Each card shows the photo in a
-  16:9 box, the full name, and the price (sold and held pieces say "Sold" / "On hold"),
-  but no status tag, then the number of images ("4 images") in smaller type.
+  16:9 box, then the show, the characters, and the price (sold and held
+  pieces say "Sold" / "On hold") with the number of images ("4 images")
+  on the same row; no title and no status tag
+  ([ArtPieceCardText.vue](../../resources/js/components/ArtPieceCardText.vue),
+  shared with the dashboard's cards).
 - **First photos load first:** the pages are built in the browser, so a
   photo normally can't start downloading until the JavaScript has run.
   The server lists the first two gallery photos (and, on a piece page,

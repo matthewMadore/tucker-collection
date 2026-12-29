@@ -15,7 +15,6 @@ final readonly class ArtPieceDetails
      * @param  list<string>  $characterNames
      */
     public function __construct(
-        public string $name,
         public string $description,
         public ?string $seriesName,
         public bool $isScene,
