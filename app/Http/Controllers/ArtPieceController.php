@@ -231,16 +231,17 @@ final class ArtPieceController extends Controller
     }
 
     /**
-     * What the add and edit forms offer: existing series and characters to
-     * suggest, and the photo upload limits.
+     * What the add and edit forms offer: the series and characters some
+     * piece uses, to suggest (one left over from a deleted piece or a typo
+     * drops out once nothing uses it), and the photo upload limits.
      *
      * @return array{seriesNames: list<string>, characterNames: list<string>, imageUploadLimits: array{max_images: int, max_image_bytes: int, max_total_bytes: int, accepted_extensions: list<string>}}
      */
     private function formChoices(): array
     {
         return [
-            'seriesNames' => array_values(Series::orderBy('name')->get()->map(fn (Series $series): string => $series->name)->all()),
-            'characterNames' => array_values(Character::orderBy('name')->get()->map(fn (Character $character): string => $character->name)->all()),
+            'seriesNames' => array_values(Series::has('artPieces')->orderBy('name')->get()->map(fn (Series $series): string => $series->name)->all()),
+            'characterNames' => array_values(Character::has('artPieces')->orderBy('name')->get()->map(fn (Character $character): string => $character->name)->all()),
             'imageUploadLimits' => StoreArtPieceRequest::imageUploadLimits(),
         ];
     }
