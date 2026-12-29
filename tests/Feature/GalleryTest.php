@@ -107,6 +107,14 @@ test('a draft piece is not found on the public site', function () {
     $this->get($draft->publicUrl())->assertNotFound();
 });
 
+test('a piece address with letters for its number is not found, not a server error', function (string $url) {
+    $this->get($url)->assertNotFound();
+})->with(['/art/abc', '/art/abc/some-name', '/art/12abc']);
+
+test('checking out a piece address with letters for its number is not found', function () {
+    $this->postJson('/art/abc/checkout')->assertNotFound();
+});
+
 test('while selling is on, every page gets the Stripe publishable key, and only that key', function () {
     config(['shop.enabled' => true, 'services.stripe.key' => 'pk_test_123', 'services.stripe.secret' => 'sk_test_secret']);
     $piece = ArtPiece::factory()->create(['status' => 'published']);

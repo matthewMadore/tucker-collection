@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Stripe\StripeClient;
@@ -77,6 +78,13 @@ final class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        /*
+         * Record ids in web addresses are numbers. Anything else (/art/abc)
+         * is a 404 at the router, instead of reaching Postgres, which refuses
+         * to compare an integer column with "abc" (a 500 and an error alert).
+         */
+        Route::patterns(['artPiece' => '[0-9]+', 'image' => '[0-9]+', 'order' => '[0-9]+', 'faqEntry' => '[0-9]+']);
 
         // Card-testing bots hammer checkout with stolen cards; cap attempts per IP.
         RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
