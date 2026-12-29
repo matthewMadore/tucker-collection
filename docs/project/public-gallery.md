@@ -79,20 +79,21 @@ created from the command line.
   guarantees no two pieces share a rank, and reranking doesn't change
   `updated_at` (the Sold list sorts by it)
   ([ArtPiece::moveToGalleryPosition()](../../app/Models/ArtPiece.php)).
-- **Drag to reorder (dashboard):** drag a card by its photo (SortableJS:
-  mouse and touch). On a phone the drag starts after a short hold
-  (¼ second), so a swipe still scrolls and a tap still opens the piece;
-  the photo's long-press link menu is off, and the click that ends a drag
-  doesn't open the piece. A drag only
-  reorders, never ranks or unranks: a ranked piece takes the rank where
-  it's dropped (dropped among the unranked, it snaps to the last rank); an
-  unranked piece takes its place among the unranked (dropped in front of a
-  ranked one, it snaps to the front of the unranked)
-  ([galleryRank.ts](../../resources/js/lib/galleryRank.ts)). The card snaps
-  back and the server's saved order replaces the page, so the page never
-  shows an order that wasn't saved. Moves within the unranked are logged
-  on the Activity page ("moved", unranked order 3 → 1). Dragging works
-  within a page of 24; the rank box reaches any rank from any page.
+- **Reorder mode (dashboard):** a **Reorder** button swaps the cards for
+  a list of every piece (all pages) as small rows: photo, name, rank, and
+  a dotted handle on the right to drag by (SortableJS, mouse and touch;
+  [ReorderList.vue](../../resources/js/components/ReorderList.vue)). The
+  handle drags at once and the rows hold no links, so iPhone's long-press
+  menus never get in the way; swiping elsewhere scrolls. The cards
+  themselves don't drag. A drag only reorders, never ranks or unranks: a
+  ranked piece takes the rank where it's dropped (dropped among the
+  unranked, it snaps to the last rank); an unranked piece takes its place
+  among the unranked (dropped in front of a ranked one, it snaps to the
+  front of the unranked)
+  ([galleryRank.ts](../../resources/js/lib/galleryRank.ts)). The row
+  moves at once, then the server's saved order replaces the list. Moves
+  within the unranked are logged on the Activity page ("moved", unranked
+  order 3 → 1). **Done** returns to the cards.
 - **Series:** the show a piece comes from ([Series](../../app/Models/Series.php),
   e.g. The Simpsons). In the add and edit forms, **Series** is a text box
   that suggests existing series; typing a new name creates one on save.

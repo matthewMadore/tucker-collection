@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Data\AdminArtPiece;
 use App\Data\ArtPieceDetails;
 use App\Data\DashboardCard;
+use App\Data\ReorderRow;
 use App\Enums\ArtPieceStatus;
 use App\Enums\AuditAction;
 use App\Http\Requests\StoreArtPieceRequest;
@@ -23,6 +24,7 @@ use App\Services\AuditLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,7 +32,12 @@ use Throwable;
 
 final class ArtPieceController extends Controller
 {
-    public function index(): Response
+    /**
+     * The dashboard. With ?reorder=1 it's the reorder list instead: every
+     * piece, small, in gallery order, to drag into place (the cards don't
+     * drag, so tapping and scrolling them never clash with dragging).
+     */
+    public function index(Request $request): Response
     {
         // The gallery's order, so a piece's rank matches its place here.
         $artPieces = ArtPiece::with(['images' => fn (Relation $query) => $query->orderBy('position'), 'series', 'characters'])
@@ -42,6 +49,14 @@ final class ArtPieceController extends Controller
             'artPieces' => $artPieces,
             // Ranked pieces come first (1 to this); dragging snaps to them.
             'rankedCount' => ArtPiece::whereNotNull('gallery_position')->count(),
+            'reorderPieces' => $request->boolean('reorder')
+                ? ArtPiece::with(['images' => fn (Relation $query) => $query->orderBy('position')])
+                    ->inGalleryOrder()
+                    ->get()
+                    ->map(fn (ArtPiece $artPiece): array => ReorderRow::fromArtPiece($artPiece)->toArray())
+                    ->values()
+                    ->all()
+                : null,
             ...$this->formChoices(),
         ]);
     }

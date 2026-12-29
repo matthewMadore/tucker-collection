@@ -101,3 +101,16 @@ test('a piece page runs the same queries for 2 photos as for 12', function () {
 
     expect(queriesFor($piece->publicUrl()))->toBe($few);
 });
+
+test('the dashboard\'s reorder list runs the same queries for 2 pieces as for 12', function () {
+    $this->actingAs(User::factory()->create());
+    fullPiece();
+    fullPiece();
+    $few = queriesFor(route('dashboard', ['reorder' => 1]));
+
+    foreach (range(1, 10) as $ignored) {
+        fullPiece();
+    }
+
+    expect(queriesFor(route('dashboard', ['reorder' => 1])))->toBe($few);
+});

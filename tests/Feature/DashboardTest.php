@@ -56,6 +56,24 @@ test('dashboard cards name each piece\'s show and characters, or none', function
         ->and($cards[$bare->id]['characters'])->toBe([]);
 });
 
+test('reorder mode lists every piece in gallery order, beyond one page; the normal dashboard doesn\'t load it', function () {
+    $this->actingAs(User::factory()->create());
+    ArtPiece::factory()->count(25)->create();
+    $second = ArtPiece::factory()->create(['name' => 'Second', 'gallery_position' => 2]);
+    $first = ArtPiece::factory()->create(['name' => 'First', 'gallery_position' => 1]);
+    ArtPieceImage::factory()->for($first)->create(['path' => 'art-pieces/cover.jpg', 'position' => 0]);
+
+    $this->get(route('dashboard'))
+        ->assertInertia(fn ($page) => $page->where('reorderPieces', null));
+
+    $rows = $this->get(route('dashboard', ['reorder' => 1]))->viewData('page')['props']['reorderPieces'];
+
+    expect($rows)->toHaveCount(27)
+        ->and($rows[0])->toBe(['id' => $first->id, 'name' => 'First', 'gallery_position' => 1, 'photo_url' => 'http://localhost/storage/art-pieces/cover.jpg'])
+        ->and($rows[1])->toMatchArray(['id' => $second->id, 'gallery_position' => 2, 'photo_url' => null])
+        ->and($rows[2]['gallery_position'])->toBeNull();
+});
+
 test('dashboard paginates art pieces 24 per page', function () {
     $this->actingAs(User::factory()->create());
     ArtPiece::factory()->count(25)->create();
