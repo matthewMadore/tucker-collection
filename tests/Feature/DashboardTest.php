@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
+use App\Models\Series;
 use App\Models\User;
 
 test('guests are redirected to the login page', function () {
@@ -39,6 +40,20 @@ test('dashboard lists unranked art pieces newest first with their images in posi
                 'http://localhost/storage/art-pieces/first.jpg',
                 'http://localhost/storage/art-pieces/second.jpg',
             ]));
+});
+
+test('dashboard cards name each piece\'s show and characters, or none', function () {
+    $this->actingAs(User::factory()->create());
+    $piece = ArtPiece::factory()->for(Series::factory()->create(['name' => 'The Simpsons']))->create();
+    $piece->syncCharacterNames(['Homer', 'Marge']);
+    $bare = ArtPiece::factory()->create(['series_id' => null]);
+
+    $cards = collect($this->get(route('dashboard'))->viewData('page')['props']['artPieces']['data'])->keyBy('id');
+
+    expect($cards[$piece->id]['series'])->toBe('The Simpsons')
+        ->and($cards[$piece->id]['characters'])->toEqualCanonicalizing(['Homer', 'Marge'])
+        ->and($cards[$bare->id]['series'])->toBeNull()
+        ->and($cards[$bare->id]['characters'])->toBe([]);
 });
 
 test('dashboard paginates art pieces 24 per page', function () {

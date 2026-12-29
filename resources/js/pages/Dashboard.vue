@@ -4,6 +4,7 @@ import {
     show,
     updateGalleryPosition,
 } from '@/actions/App/Http/Controllers/ArtPieceController';
+import ArtPieceCardText from '@/components/ArtPieceCardText.vue';
 import InputError from '@/components/InputError.vue';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 import StoreArtPiece from '@/components/StoreArtPiece.vue';
@@ -37,6 +38,9 @@ defineProps<{
             /** Its place in the gallery (1 shows first), or null. */
             gallery_position: number | null;
             images: string[];
+            /** The show (series), or null for none. */
+            series: string | null;
+            characters: string[];
         }[];
         current_page: number;
         last_page: number;
@@ -74,14 +78,14 @@ defineProps<{
             <div
                 v-for="artPiece in artPieces.data"
                 :key="artPiece.id"
-                class="border-sidebar-border/70 dark:border-sidebar-border hover:border-primary overflow-hidden rounded-xl border transition-colors"
+                class="border-sidebar-border/70 dark:border-sidebar-border hover:border-primary flex flex-col overflow-hidden rounded-xl border transition-colors"
                 data-test="dashboard-card"
             >
                 <Link
                     :href="show(artPiece.id)"
-                    class="focus-visible:ring-ring block focus-visible:ring-2 focus-visible:outline-none"
+                    class="focus-visible:ring-ring flex flex-1 flex-col focus-visible:ring-2 focus-visible:outline-none"
                 >
-                    <div class="relative aspect-video">
+                    <div class="relative aspect-video overflow-hidden">
                         <img
                             v-if="artPiece.images.length > 0"
                             :src="artPiece.images[0]"
@@ -98,23 +102,21 @@ defineProps<{
                             #{{ artPiece.gallery_position }}
                         </Badge>
                     </div>
-                    <div class="p-3 pb-0">
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="font-medium">{{ artPiece.name }}</p>
-                            <Badge variant="secondary">{{
+                    <!-- The public gallery card's text, plus the status. -->
+                    <ArtPieceCardText
+                        :name="artPiece.name"
+                        :series="artPiece.series"
+                        :characters="artPiece.characters"
+                        :price-line="dollars(artPiece.price_cents)"
+                        :image-count="artPiece.images.length"
+                        class="p-3 pb-0"
+                    >
+                        <template #badge>
+                            <Badge variant="secondary" class="shrink-0">{{
                                 artPiece.status
                             }}</Badge>
-                        </div>
-                        <p>{{ dollars(artPiece.price_cents) }}</p>
-                        <p>
-                            {{ artPiece.images.length }}
-                            {{
-                                artPiece.images.length === 1
-                                    ? 'image'
-                                    : 'images'
-                            }}
-                        </p>
-                    </div>
+                        </template>
+                    </ArtPieceCardText>
                 </Link>
 
                 <!-- Empty unranks it; a number moves it there. -->

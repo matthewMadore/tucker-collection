@@ -31,7 +31,7 @@ final class ArtPieceController extends Controller
     public function index(): Response
     {
         // The gallery's order, so a piece's rank matches its place here.
-        $artPieces = ArtPiece::with(['images' => fn (Relation $query) => $query->orderBy('position')])
+        $artPieces = ArtPiece::with(['images' => fn (Relation $query) => $query->orderBy('position'), 'series', 'characters'])
             ->inGalleryOrder()
             ->paginate(24)
             ->through(fn (ArtPiece $artPiece): DashboardCard => DashboardCard::fromArtPiece($artPiece));

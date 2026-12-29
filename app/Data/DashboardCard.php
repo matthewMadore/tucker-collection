@@ -6,12 +6,14 @@ namespace App\Data;
 
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
+use App\Models\Character;
 use Illuminate\Contracts\Support\Arrayable;
 
 /**
  * One piece as an admin dashboard card shows it (Dashboard.vue): the
- * gallery card's admin twin, with its status and gallery rank. The images
- * must be loaded, in position order.
+ * gallery card's admin twin (name, show, characters, price and photo
+ * count), with its status and gallery rank. The images (in position
+ * order), the series and the characters must be loaded.
  *
  * @implements Arrayable<string, int|string|null|list<string>>
  */
@@ -28,6 +30,10 @@ final readonly class DashboardCard implements Arrayable
         public string $status,
         public ?int $galleryPosition,
         public array $images,
+        /** The show (series) name, or null for none. */
+        public ?string $seriesName,
+        /** @var list<string> */
+        public array $characterNames,
     ) {}
 
     public static function fromArtPiece(ArtPiece $artPiece): self
@@ -39,11 +45,13 @@ final readonly class DashboardCard implements Arrayable
             status: $artPiece->status->value,
             galleryPosition: $artPiece->gallery_position,
             images: array_values($artPiece->images->map(fn (ArtPieceImage $image): string => $image->thumbnail_url)->all()),
+            seriesName: $artPiece->series?->name,
+            characterNames: array_values($artPiece->characters->map(fn (Character $character): string => $character->name)->all()),
         );
     }
 
     /**
-     * @return array{id: int, name: string, price_cents: int, status: string, gallery_position: ?int, images: list<string>}
+     * @return array{id: int, name: string, price_cents: int, status: string, gallery_position: ?int, images: list<string>, series: ?string, characters: list<string>}
      */
     public function toArray(): array
     {
@@ -54,6 +62,8 @@ final readonly class DashboardCard implements Arrayable
             'status' => $this->status,
             'gallery_position' => $this->galleryPosition,
             'images' => $this->images,
+            'series' => $this->seriesName,
+            'characters' => $this->characterNames,
         ];
     }
 }

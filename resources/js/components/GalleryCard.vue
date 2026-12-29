@@ -7,6 +7,7 @@
  */
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import ArtPieceCardText from '@/components/ArtPieceCardText.vue';
 import { Badge } from '@/components/ui/badge';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 import { dollars } from '@/lib/format';
@@ -87,29 +88,13 @@ const priceLine = computed(() => {
                 Scene
             </Badge>
         </div>
-        <div class="flex flex-1 flex-col gap-0.5 p-3">
-            <p class="font-medium">{{ piece.name }}</p>
-            <p v-if="piece.series" class="text-sm" data-test="card-series">
-                {{ piece.series }}
-            </p>
-            <p
-                v-if="piece.characters.length > 0"
-                class="text-muted-foreground text-sm"
-                data-test="card-characters"
-            >
-                {{ piece.characters.join(', ') }}
-            </p>
-            <div class="mt-auto flex items-baseline justify-between gap-2 pt-1">
-                <span v-if="priceLine">{{ priceLine }}</span>
-                <span
-                    v-if="piece.image_count > 0"
-                    data-test="photo-count"
-                    class="text-muted-foreground text-sm"
-                >
-                    {{ piece.image_count }}
-                    {{ piece.image_count === 1 ? 'image' : 'images' }}
-                </span>
-            </div>
-        </div>
+        <ArtPieceCardText
+            :name="piece.name"
+            :series="piece.series"
+            :characters="piece.characters"
+            :price-line="priceLine"
+            :image-count="piece.image_count"
+            class="p-3"
+        />
     </Link>
 </template>
