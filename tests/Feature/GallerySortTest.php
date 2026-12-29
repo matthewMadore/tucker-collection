@@ -9,17 +9,6 @@ use App\Models\ArtPieceViewCount;
 use App\Models\Character;
 use App\Models\Series;
 
-/**
- * The gallery's piece ids, in order, for these query parameters.
- *
- * @param  array<string, string>  $query
- * @return list<int>
- */
-function galleryOrder(array $query = []): array
-{
-    return collect(test()->get(route('home', $query))->viewData('page')['props']['artPieces']['data'])->pluck('id')->all();
-}
-
 function viewed(ArtPiece $piece, int $views): ArtPiece
 {
     ArtPieceViewCount::factory()->for($piece)->create(['views' => $views, 'visitors' => $views]);
@@ -34,8 +23,8 @@ test('most viewed puts the most viewed first, ties and unviewed pieces in the us
     $tiedOlder = viewed(ArtPiece::factory()->create(['status' => 'published']), 10);
     $tiedNewer = viewed(ArtPiece::factory()->create(['status' => 'published']), 10);
 
-    expect(galleryOrder(['sort' => 'most-viewed']))->toBe([$popular->id, $tiedNewer->id, $tiedOlder->id, $ranked->id, $unviewed->id])
-        ->and(galleryOrder())->toBe([$ranked->id, $tiedNewer->id, $tiedOlder->id, $popular->id, $unviewed->id]);
+    expect(listedPieceIds('home', ['sort' => 'most-viewed']))->toBe([$popular->id, $tiedNewer->id, $tiedOlder->id, $ranked->id, $unviewed->id])
+        ->and(listedPieceIds('home'))->toBe([$ranked->id, $tiedNewer->id, $tiedOlder->id, $popular->id, $unviewed->id]);
 });
 
 test('most viewed works with a series, a character or Sold', function () {
@@ -47,10 +36,10 @@ test('most viewed works with a series, a character or Sold', function () {
     $soldQuiet = ArtPiece::factory()->create(['status' => 'sold']);
     $soldLoud = viewed(ArtPiece::factory()->create(['status' => 'sold', 'updated_at' => now()->subWeek()]), 5);
 
-    expect(galleryOrder(['series' => 'the-simpsons', 'sort' => 'most-viewed']))->toBe([$loud->id, $quiet->id])
-        ->and(galleryOrder(['character' => 'sideshow-bob', 'sort' => 'most-viewed']))->toBe([$loud->id, $quiet->id])
-        ->and(galleryOrder(['show' => 'sold', 'sort' => 'most-viewed']))->toBe([$soldLoud->id, $soldQuiet->id])
-        ->and(galleryOrder(['show' => 'sold']))->toBe([$soldQuiet->id, $soldLoud->id]);
+    expect(listedPieceIds('home', ['series' => 'the-simpsons', 'sort' => 'most-viewed']))->toBe([$loud->id, $quiet->id])
+        ->and(listedPieceIds('home', ['character' => 'sideshow-bob', 'sort' => 'most-viewed']))->toBe([$loud->id, $quiet->id])
+        ->and(listedPieceIds('home', ['show' => 'sold', 'sort' => 'most-viewed']))->toBe([$soldLoud->id, $soldQuiet->id])
+        ->and(listedPieceIds('home', ['show' => 'sold']))->toBe([$soldQuiet->id, $soldLoud->id]);
 });
 
 test('the page gets the sort and its options, and an unknown sort is the usual order', function () {
@@ -67,7 +56,7 @@ test('endless scroll keeps the most viewed order across batches', function () {
     $pieces = ArtPiece::factory()->count(26)->create(['status' => 'published']);
     $pieces->each(fn (ArtPiece $piece, int $index) => viewed($piece, $index + 1));
 
-    $order = [...galleryOrder(['sort' => 'most-viewed']), ...galleryOrder(['sort' => 'most-viewed', 'page' => '2'])];
+    $order = [...listedPieceIds('home', ['sort' => 'most-viewed']), ...listedPieceIds('home', ['sort' => 'most-viewed', 'page' => '2'])];
 
     expect($order)->toBe($pieces->reverse()->pluck('id')->values()->all());
 });

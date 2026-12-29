@@ -19,6 +19,7 @@ use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
 use App\Models\Character;
 use App\Models\Series;
+use App\Services\ArtPieceFilters;
 use App\Services\ArtPieceImageFiles;
 use App\Services\AuditLog;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,9 +40,19 @@ final class ArtPieceController extends Controller
      */
     public function index(Request $request): Response
     {
-        // The gallery's order, so a piece's rank matches its place here.
-        $artPieces = ArtPiece::with(['images' => fn (Relation $query) => $query->orderBy('position'), 'series', 'characters'])
-            ->inGalleryOrder()
+        /*
+         * The gallery's Filter and Sort menus, over every piece, plus
+         * ?show=drafts. Unfiltered, it's the gallery's order, so a piece's
+         * rank matches its place here.
+         */
+        $filters = ArtPieceFilters::fromRequest($request, ['scenes', 'sold', 'drafts']);
+        $statuses = match ($filters->show) {
+            'drafts' => [ArtPieceStatus::Draft],
+            'sold' => [ArtPieceStatus::Sold],
+            default => ArtPieceStatus::cases(),
+        };
+        $artPieces = $filters->apply(ArtPiece::whereIn('status', $statuses))
+            ->with(['images' => fn (Relation $query) => $query->orderBy('position'), 'series', 'characters'])
             ->paginate(24)
             ->through(fn (ArtPiece $artPiece): DashboardCard => DashboardCard::fromArtPiece($artPiece));
 
@@ -49,6 +60,9 @@ final class ArtPieceController extends Controller
             // Endless scroll, like the gallery: more cards load near the bottom.
             'artPieces' => Inertia::scroll($artPieces),
             // Ranked pieces come first (1 to this); dragging snaps to them.
+            ...$filters->props(fn () => ArtPiece::query()),
+            'draftsOnly' => $filters->show === 'drafts',
+            'hasDrafts' => fn (): bool => ArtPiece::where('status', ArtPieceStatus::Draft)->exists(),
             'rankedCount' => ArtPiece::whereNotNull('gallery_position')->count(),
             'reorderPieces' => $request->boolean('reorder')
                 ? ArtPiece::with(['images' => fn (Relation $query) => $query->orderBy('position')])

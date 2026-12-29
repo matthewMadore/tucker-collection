@@ -82,6 +82,18 @@ function preloadHints(string $html): array
 }
 
 /**
+ * The piece ids a page lists, in order: the gallery (home) or the
+ * dashboard, with these query parameters (filters, sort).
+ *
+ * @param  array<string, string>  $query
+ * @return list<int>
+ */
+function listedPieceIds(string $routeName, array $query = []): array
+{
+    return collect(test()->get(route($routeName, $query))->viewData('page')['props']['artPieces']['data'])->pluck('id')->all();
+}
+
+/**
  * A photo row whose original file is really on the (faked) public disk,
  * with no smaller copies yet (like one uploaded before copies existed).
  */

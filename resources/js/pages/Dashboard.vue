@@ -5,10 +5,11 @@ import {
     updateGalleryPosition,
 } from '@/actions/App/Http/Controllers/ArtPieceController';
 import ArtPieceCardText from '@/components/ArtPieceCardText.vue';
+import ArtPieceFilterMenus from '@/components/ArtPieceFilterMenus.vue';
 import InputError from '@/components/InputError.vue';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 import StoreArtPiece from '@/components/StoreArtPiece.vue';
-import type { ImageUploadLimits } from '@/types';
+import type { ArtPieceFilterProps, ImageUploadLimits } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,42 +30,47 @@ defineOptions({
     },
 });
 
-defineProps<{
-    artPieces: {
-        data: {
-            id: number;
-            name: string;
-            price_cents: number;
-            status: string;
-            /** Its place in the gallery (1 shows first), or null. */
-            gallery_position: number | null;
-            images: string[];
-            /** The show (series), or null for none. */
-            series: string | null;
-            characters: string[];
-        }[];
-        current_page: number;
-        last_page: number;
-        prev_page_url: string | null;
-        next_page_url: string | null;
-    };
-    /** How many pieces are ranked: ranks 1 to this come first. */
-    rankedCount: number;
-    /** Every piece in gallery order, in reorder mode (?reorder=1); else null. */
-    reorderPieces:
-        | {
-              id: number;
-              name: string;
-              gallery_position: number | null;
-              photo_url: string | null;
-          }[]
-        | null;
-    imageUploadLimits: ImageUploadLimits;
-    /** Existing series, suggested in the add form. */
-    seriesNames: string[];
-    /** Existing characters, suggested in the add form. */
-    characterNames: string[];
-}>();
+defineProps<
+    ArtPieceFilterProps & {
+        artPieces: {
+            data: {
+                id: number;
+                name: string;
+                price_cents: number;
+                status: string;
+                /** Its place in the gallery (1 shows first), or null. */
+                gallery_position: number | null;
+                images: string[];
+                /** The show (series), or null for none. */
+                series: string | null;
+                characters: string[];
+            }[];
+            current_page: number;
+            last_page: number;
+            prev_page_url: string | null;
+            next_page_url: string | null;
+        };
+        /** Admin only, beside the gallery's menus (ArtPieceFilterProps). */
+        draftsOnly: boolean;
+        hasDrafts: boolean;
+        /** How many pieces are ranked: ranks 1 to this come first. */
+        rankedCount: number;
+        /** Every piece in gallery order, in reorder mode (?reorder=1); else null. */
+        reorderPieces:
+            | {
+                  id: number;
+                  name: string;
+                  gallery_position: number | null;
+                  photo_url: string | null;
+              }[]
+            | null;
+        imageUploadLimits: ImageUploadLimits;
+        /** Existing series, suggested in the add form. */
+        seriesNames: string[];
+        /** Existing characters, suggested in the add form. */
+        characterNames: string[];
+    }
+>();
 </script>
 
 <template>
@@ -86,6 +92,22 @@ defineProps<{
                     >Reorder</Link
                 >
             </Button>
+            <ArtPieceFilterMenus
+                :page="dashboard"
+                class="ml-auto"
+                :series-filters="seriesFilters"
+                :selected-series="selectedSeries"
+                :character-filters="characterFilters"
+                :selected-character="selectedCharacter"
+                :sold-only="soldOnly"
+                :has-sold="hasSold"
+                :scenes-only="scenesOnly"
+                :has-scenes="hasScenes"
+                :drafts-only="draftsOnly"
+                :has-drafts="hasDrafts"
+                :sort="sort"
+                :sort-options="sortOptions"
+            />
         </template>
         <Button v-else as-child class="m-4">
             <Link :href="dashboard()" data-test="reorder-done">Done</Link>
@@ -101,7 +123,13 @@ defineProps<{
             :ranked-count="rankedCount"
         />
         <template v-else>
-            <p v-if="artPieces.data.length === 0">No art pieces yet.</p>
+            <p v-if="artPieces.data.length === 0">
+                {{
+                    $page.url.includes('?')
+                        ? 'No pieces match this filter.'
+                        : 'No art pieces yet.'
+                }}
+            </p>
 
             <InfiniteScroll
                 data="artPieces"

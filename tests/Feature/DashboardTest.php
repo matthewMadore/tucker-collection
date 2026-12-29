@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Models\ArtPiece;
 use App\Models\ArtPieceImage;
+use App\Models\ArtPieceViewCount;
+use App\Models\Character;
 use App\Models\Series;
 use App\Models\User;
 
@@ -113,4 +115,47 @@ test('dashboard lists ranked pieces first, in gallery order', function () {
             ->where('artPieces.data.1.name', 'Second')
             ->where('artPieces.data.2.name', 'Unranked')
             ->where('rankedCount', 2));
+});
+
+test('dashboard filters by drafts, sold, scenes, a series or a character, over every status', function () {
+    $this->actingAs(User::factory()->create());
+    $simpsons = Series::factory()->create(['slug' => 'the-simpsons']);
+    $bob = Character::factory()->create(['slug' => 'sideshow-bob']);
+    $draft = ArtPiece::factory()->for($simpsons)->hasAttached($bob)->create(['status' => 'draft']);
+    $published = ArtPiece::factory()->create(['status' => 'published', 'is_scene' => true]);
+    $sold = ArtPiece::factory()->for($simpsons)->create(['status' => 'sold']);
+
+    expect(listedPieceIds('dashboard'))->toEqualCanonicalizing([$draft->id, $published->id, $sold->id])
+        ->and(listedPieceIds('dashboard', ['show' => 'drafts']))->toBe([$draft->id])
+        ->and(listedPieceIds('dashboard', ['show' => 'sold']))->toBe([$sold->id])
+        ->and(listedPieceIds('dashboard', ['show' => 'scenes']))->toBe([$published->id])
+        ->and(listedPieceIds('dashboard', ['series' => 'the-simpsons']))->toEqualCanonicalizing([$draft->id, $sold->id])
+        ->and(listedPieceIds('dashboard', ['character' => 'sideshow-bob']))->toBe([$draft->id])
+        ->and(listedPieceIds('dashboard', ['show' => 'anything-else']))->toHaveCount(3);
+});
+
+test('dashboard sorts by most viewed', function () {
+    $this->actingAs(User::factory()->create());
+    $ranked = ArtPiece::factory()->create(['gallery_position' => 1]);
+    $popular = ArtPiece::factory()->create();
+    ArtPieceViewCount::factory()->for($popular)->create(['views' => 40, 'visitors' => 40]);
+
+    expect(listedPieceIds('dashboard', ['sort' => 'most-viewed']))->toBe([$popular->id, $ranked->id])
+        ->and(listedPieceIds('dashboard'))->toBe([$ranked->id, $popular->id]);
+});
+
+test('dashboard menus offer the series, characters and Drafts of every piece, drafts included', function () {
+    $this->actingAs(User::factory()->create());
+    ArtPiece::factory()->for(Series::factory()->create(['name' => 'Hey Arnold!', 'slug' => 'hey-arnold']))
+        ->hasAttached(Character::factory()->create(['name' => 'Helga', 'slug' => 'helga']))
+        ->create(['status' => 'draft']);
+
+    $this->get(route('dashboard', ['show' => 'drafts']))
+        ->assertInertia(fn ($page) => $page
+            ->where('seriesFilters', [['value' => 'hey-arnold', 'label' => 'Hey Arnold!']])
+            ->where('characterFilters', [['value' => 'helga', 'label' => 'Helga']])
+            ->where('draftsOnly', true)
+            ->where('hasDrafts', true)
+            ->where('hasSold', false)
+            ->where('sort', 'featured'));
 });

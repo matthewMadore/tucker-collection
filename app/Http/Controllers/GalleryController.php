@@ -5,19 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\GalleryCard;
-use App\Data\Option;
 use App\Data\PublicArtPiece;
 use App\Enums\ArtPieceStatus;
-use App\Enums\GallerySort;
 use App\Models\ArtPiece;
-use App\Models\Character;
-use App\Models\Series;
+use App\Services\ArtPieceFilters;
 use App\Services\CheckoutService;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,28 +30,10 @@ final class GalleryController extends Controller
      */
     public function index(Request $request): Response
     {
-        /*
-         * ?series=the-simpsons shows one series, ?character=sideshow-bob the
-         * pieces a character is in, ?show=scenes only scenes, ?show=sold only
-         * sold pieces; anything else (or nothing) shows everything for sale.
-         */
-        $selected = Series::where('slug', (string) $request->query('series', ''))->first();
-        $character = Character::where('slug', (string) $request->query('character', ''))->first();
-        $soldOnly = $request->query('show') === 'sold';
-        $scenesOnly = $request->query('show') === 'scenes';
-        $sort = GallerySort::tryFrom((string) $request->query('sort')) ?? GallerySort::Featured;
+        $filters = ArtPieceFilters::fromRequest($request, ['scenes', 'sold']);
 
-        $artPieces = ($soldOnly ? ArtPiece::where('status', ArtPieceStatus::Sold) : ArtPiece::inGallery())
-            ->when($scenesOnly, fn (Builder $query) => $query->scenes())
-            ->when($selected !== null, fn (Builder $query) => $query->where('series_id', $selected?->id))
-            ->when($character !== null, fn (Builder $query) => $query->whereRelation('characters', 'characters.id', $character?->id))
+        $artPieces = $filters->apply($filters->show === 'sold' ? ArtPiece::where('status', ArtPieceStatus::Sold) : ArtPiece::inGallery())
             ->with(['images' => fn (Relation $query) => $query->orderBy('position'), 'series', 'characters'])
-            ->when($sort === GallerySort::MostViewed, fn (Builder $query) => $query->mostViewed())
-            ->when(
-                $soldOnly,
-                fn (Builder $query) => $query->latest('updated_at')->orderByDesc('id'),
-                fn (Builder $query) => $query->inGalleryOrder(),
-            )
             ->paginate(24)
             ->through(fn (ArtPiece $artPiece): GalleryCard => GalleryCard::fromArtPiece($artPiece));
 
@@ -77,37 +54,8 @@ final class GalleryController extends Controller
              * the visitor nears the bottom (endless scroll).
              */
             'artPieces' => Inertia::scroll($artPieces),
-            /*
-             * Only series with something to show, so a new series appears as
-             * soon as one of its pieces is published. This and hasSold are
-             * closures, so loading more art (a partial reload of
-             * artPieces only) doesn't query them again.
-             */
-            'seriesFilters' => fn () => Series::whereIn('id', ArtPiece::inGallery()->select('series_id'))
-                ->orderBy('name')
-                ->get()
-                ->map(fn (Series $series): Option => new Option($series->slug, $series->name))
-                ->all(),
-            'selectedSeries' => $selected?->slug,
-            // Characters in gallery pieces, alphabetically, like the series.
-            'characterFilters' => fn () => Character::whereIn('id', DB::table('art_piece_character')
-                ->whereIn('art_piece_id', ArtPiece::inGallery()->select('id'))
-                ->select('character_id'))
-                ->orderBy('name')
-                ->get()
-                ->map(fn (Character $character): Option => new Option($character->slug, $character->name))
-                ->all(),
-            'selectedCharacter' => $character?->slug,
-            'soldOnly' => $soldOnly,
-            'scenesOnly' => $scenesOnly,
-            /*
-             * The Sold filter shows only once something has sold, and Scenes
-             * once a gallery piece is a scene.
-             */
-            'hasSold' => fn () => ArtPiece::where('status', ArtPieceStatus::Sold)->exists(),
-            'hasScenes' => fn () => ArtPiece::inGallery()->scenes()->exists(),
-            'sort' => $sort->value,
-            'sortOptions' => GallerySort::options(),
+            // The menus offer what's in the gallery (for sale or held).
+            ...$filters->props(fn () => ArtPiece::inGallery()),
             'cardImageSizes' => GalleryCard::IMAGE_SIZES,
         ])->withViewData('preloadImages', $preload);
     }
