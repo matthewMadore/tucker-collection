@@ -106,8 +106,8 @@ final class ArtPieceController extends Controller
     {
         $before = self::rank($artPiece);
 
-        // An empty box unranks it.
-        if ($request->filled('gallery_position')) {
+        // An empty box or 0 unranks it (0 is what people try first).
+        if ($request->integer('gallery_position') > 0) {
             $artPiece->moveToGalleryPosition($request->integer('gallery_position'));
             $audit->record(AuditAction::Ranked, $artPiece, $artPiece->name, ['rank' => [$before, self::rank($artPiece)]]);
         } else {

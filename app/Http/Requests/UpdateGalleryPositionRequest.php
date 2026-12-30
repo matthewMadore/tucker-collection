@@ -18,7 +18,7 @@ final class UpdateGalleryPositionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'gallery_position' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'gallery_position' => ['nullable', 'integer', 'min:0', 'max:100000'],
         ];
     }
 }

@@ -62,16 +62,16 @@ test('moving a ranked piece up or down keeps the ranks without gaps', function (
     'same place' => [1, ['A', 'B', 'C']],
 ]);
 
-test('clearing the rank unranks the piece and closes the gap', function () {
+test('clearing the rank, or entering 0, unranks the piece and closes the gap', function (int|string $value) {
     $pieces = rankedPieces();
 
-    $this->patch(route('art-pieces.gallery-position.update', $pieces['B']), ['gallery_position' => ''])
+    $this->patch(route('art-pieces.gallery-position.update', $pieces['B']), ['gallery_position' => $value])
         ->assertInertiaFlash('toast.message', 'B is no longer ranked.');
 
     expect(ranking())->toBe(['A', 'C'])
         ->and($pieces['C']->fresh()->gallery_position)->toBe(2)
         ->and($pieces['B']->fresh()->gallery_position)->toBeNull();
-});
+})->with(['empty' => '', 'zero' => 0, 'zero as typed' => '0']);
 
 test('deleting a ranked piece closes the gap', function () {
     $pieces = rankedPieces();
@@ -94,14 +94,14 @@ test('reranking does not count as an edit, so the Sold list keeps its order', fu
         ->and($pieces['D']->fresh()->updated_at->equalTo($before))->toBeTrue();
 });
 
-test('a rank must be a whole number from 1', function (int|float|string $value) {
+test('a rank must be a whole number from 0', function (int|float|string $value) {
     $pieces = rankedPieces();
 
     $this->patch(route('art-pieces.gallery-position.update', $pieces['D']), ['gallery_position' => $value])
         ->assertSessionHasErrors('gallery_position');
 
     expect(ranking())->toBe(['A', 'B', 'C']);
-})->with([0, -1, 1.5, 'first']);
+})->with([-1, 1.5, 'first']);
 
 test('two pieces can never share a rank', function () {
     ArtPiece::factory()->create(['gallery_position' => 1]);

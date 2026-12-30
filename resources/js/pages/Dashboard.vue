@@ -189,7 +189,7 @@ defineProps<
                         </Link>
 
                         <!--
-                            Empty unranks it; a number moves it there. Then the
+                            Empty or 0 unranks it; a number moves it there. Then the
                             page goes to the top, where a ranked or unranked
                             piece lands; it stays put on an error, to show it.
                         -->
@@ -212,7 +212,7 @@ defineProps<
                                     name="gallery_position"
                                     type="number"
                                     inputmode="numeric"
-                                    min="1"
+                                    min="0"
                                     placeholder="None"
                                     :default-value="
                                         artPiece.gallery_position ?? ''
