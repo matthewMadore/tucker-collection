@@ -113,7 +113,10 @@ sharing data with third parties.
 
 ### Python (`analytics/`)
 
-One class per file; tests mirror `src/` (for example
+One class per file, except small records and enums, which share a
+module (`models.py`, `enums.py`), and the series and character
+dimension builders, which share `named_dimension_builder.py` with their
+base class. Tests mirror `src/` (for example
 `src/tucker_analytics/transform/bot_filter.py` ↔
 `tests/integration/transform/test_bot_filter.py`).
 
@@ -124,8 +127,8 @@ analytics/
   src/tucker_analytics/
     cli.py                         migrate · run · worker · sample · backfill
     settings.py  database.py  logging_config.py  types.py  py.typed
-    enums/         event_type.py  run_status.py  run_trigger.py  check_severity.py
-    models/        pipeline_run.py  check_result.py  run_summary.py  watermark.py
+    enums.py                       RunStatus · RunTrigger · CheckSeverity
+    models.py                      PipelineRun · CheckResult · RunSummary · MartWindow …
     extract/       event_extractor.py
     transform/     bot_filter.py  deduplicator.py  sessionizer.py
                    piece_history_builder.py  fact_builder.py  mart_builder.py

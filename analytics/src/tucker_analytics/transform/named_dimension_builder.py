@@ -44,3 +44,19 @@ class NamedDimensionBuilder:
             source=sql.Identifier("public", self.source),
         )
         return self._conn.execute(query).rowcount
+
+
+class SeriesDimensionBuilder(NamedDimensionBuilder):
+    """Keeps analytics.dim_series up to date with the store's series."""
+
+    source: ClassVar[str] = "series"
+    dimension: ClassVar[str] = "dim_series"
+    key: ClassVar[str] = "series_id"
+
+
+class CharacterDimensionBuilder(NamedDimensionBuilder):
+    """Keeps analytics.dim_character up to date with the store."""
+
+    source: ClassVar[str] = "characters"
+    dimension: ClassVar[str] = "dim_character"
+    key: ClassVar[str] = "character_id"
