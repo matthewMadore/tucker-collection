@@ -112,8 +112,10 @@ final readonly class ChatStoreInfo
             ], filled(...))),
         ];
 
-        if (trim($piece->description) !== '') {
-            $lines[] = 'Description: '.Str::limit(Str::squish($piece->description), 600);
+        $description = trim($piece->description.' '.$piece->extended_description);
+
+        if ($description !== '') {
+            $lines[] = 'Description: '.Str::limit(Str::squish($description), 600);
         }
 
         return implode("\n", $lines);

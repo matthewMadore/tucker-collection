@@ -33,7 +33,7 @@ final class GalleryController extends Controller
         $filters = ArtPieceFilters::fromRequest($request, ['scenes', 'sold']);
 
         $artPieces = $filters->apply($filters->show === 'sold' ? ArtPiece::where('status', ArtPieceStatus::Sold) : ArtPiece::inGallery())
-            ->with(['images' => fn (Relation $query) => $query->orderBy('position'), 'series', 'characters'])
+            ->with(['images' => fn (Relation $query) => $query->orderBy('position'), 'series'])
             ->paginate(24)
             ->through(fn (ArtPiece $artPiece): GalleryCard => GalleryCard::fromArtPiece($artPiece));
 

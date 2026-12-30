@@ -44,6 +44,9 @@ defineProps<
                 /** The show (series), or null for none. */
                 series: string | null;
                 characters: string[];
+                /** The card's description, and whether the piece's page says more. */
+                description: string;
+                has_more_description: boolean;
             }[];
             current_page: number;
             last_page: number;
@@ -69,6 +72,8 @@ defineProps<
         seriesNames: string[];
         /** Existing characters, suggested in the add form. */
         characterNames: string[];
+        /** The most a description can be (the add form counts down to it). */
+        descriptionMax: number;
     }
 >();
 </script>
@@ -84,6 +89,7 @@ defineProps<
                 :limits="imageUploadLimits"
                 :series-names="seriesNames"
                 :character-names="characterNames"
+                :description-max="descriptionMax"
             />
             <Button v-if="artPieces.data.length > 1" as-child variant="outline">
                 <Link
@@ -174,6 +180,10 @@ defineProps<
                             <ArtPieceCardText
                                 :series="artPiece.series"
                                 :characters="artPiece.characters"
+                                :description="artPiece.description"
+                                :has-more-description="
+                                    artPiece.has_more_description
+                                "
                                 :price-line="dollars(artPiece.price_cents)"
                                 :image-count="artPiece.images.length"
                                 class="p-3 pb-0"

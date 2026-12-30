@@ -21,6 +21,7 @@ erDiagram
         bigint id PK
         varchar name "NOT NULL"
         text description "NOT NULL, default ''"
+        text extended_description "NOT NULL, default ''"
         bigint series_id FK "nullable, ON DELETE SET NULL"
         int gallery_position UK "nullable, CHECK > 0, the admin's rank"
         boolean is_scene "default false"
@@ -269,10 +270,14 @@ sequenceDiagram
 **`art_pieces`**
 
 - `id` — auto-incrementing primary key
-- `name` — built from the show and characters, not typed
+- `name` — built from the show and short description, not typed
   ([ArtPiece::nameFrom()](../../app/Models/ArtPiece.php)); see
   [public-gallery.md](public-gallery.md#behavior)
-- `description` — free text, defaults to empty string
+- `description` — free text, defaults to empty string; at most 150
+  characters (`ArtPiece::DESCRIPTION_MAX`), since it's the gallery card's
+  text
+- `extended_description` — the rest, shown only on the piece's own page,
+  after the description; the card ends in "…" when there is one
 - `series_id` — the show a piece comes from (`series` table: `name`,
   unique `slug`), or `NULL`. Series are created from the piece forms by
   typing a name ([Series](../../app/Models/Series.php)); deleting one leaves

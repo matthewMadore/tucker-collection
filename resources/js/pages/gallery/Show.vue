@@ -12,6 +12,10 @@ defineProps<{
         id: number;
         name: string;
         description: string;
+        /** The rest of the description, after it ('' for none). */
+        extended_description: string;
+        /** Who's in it, each linking to the gallery filtered to them. */
+        characters: { value: string; label: string }[];
         price_cents: number;
         status: string;
         status_label: string;
@@ -25,7 +29,6 @@ defineProps<{
             original_url: string;
         }[];
         /** Who appears in it; each links to the gallery filtered to them. */
-        characters: { value: string; label: string }[];
         /** The show; links to the gallery filtered to it. Null for none. */
         series: { value: string; label: string } | null;
     };
@@ -79,9 +82,11 @@ function rememberPhoto(index: number): void {
 
             <section class="grid content-start gap-3" aria-label="Details">
                 <!--
-                    No visible title: the show and characters say what it is.
-                    The name (built from them) stays as the page's heading
-                    for screen readers, and as the browser tab's title.
+                    No visible title: the show and description say what it
+                    is. The name (built from the show and description) stays
+                    as the page's heading for screen readers, and as the
+                    browser tab's title. The characters show under the show
+                    (not on the gallery's cards, nor in the name).
                 -->
                 <h1 class="sr-only">{{ artPiece.name }}</h1>
                 <div
@@ -138,6 +143,13 @@ function rememberPhoto(index: number): void {
                     class="text-muted-foreground wrap-anywhere whitespace-pre-line"
                 >
                     {{ artPiece.description }}
+                </p>
+                <p
+                    v-if="artPiece.extended_description"
+                    class="text-muted-foreground wrap-anywhere whitespace-pre-line"
+                    data-test="extended-description"
+                >
+                    {{ artPiece.extended_description }}
                 </p>
 
                 <template v-if="artPiece.status === 'published'">

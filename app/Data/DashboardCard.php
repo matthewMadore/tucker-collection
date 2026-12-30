@@ -15,7 +15,7 @@ use Illuminate\Contracts\Support\Arrayable;
  * count), with its status and gallery rank. The images (in position
  * order), the series and the characters must be loaded.
  *
- * @implements Arrayable<string, int|string|null|list<string>>
+ * @implements Arrayable<string, int|string|bool|null|list<string>>
  */
 final readonly class DashboardCard implements Arrayable
 {
@@ -34,10 +34,15 @@ final readonly class DashboardCard implements Arrayable
         public ?string $seriesName,
         /** @var list<string> */
         public array $characterNames,
+        /** The description and whether there's more, as the gallery card shows them. */
+        public string $description,
+        public bool $hasMoreDescription,
     ) {}
 
     public static function fromArtPiece(ArtPiece $artPiece): self
     {
+        $description = GalleryCard::description($artPiece);
+
         return new self(
             id: $artPiece->id,
             name: $artPiece->name,
@@ -47,11 +52,13 @@ final readonly class DashboardCard implements Arrayable
             images: array_values($artPiece->images->map(fn (ArtPieceImage $image): string => $image->thumbnail_url)->all()),
             seriesName: $artPiece->series?->name,
             characterNames: array_values($artPiece->characters->map(fn (Character $character): string => $character->name)->all()),
+            description: $description['description'],
+            hasMoreDescription: $description['hasMoreDescription'],
         );
     }
 
     /**
-     * @return array{id: int, name: string, price_cents: int, status: string, gallery_position: ?int, images: list<string>, series: ?string, characters: list<string>}
+     * @return array{id: int, name: string, price_cents: int, status: string, gallery_position: ?int, images: list<string>, series: ?string, characters: list<string>, description: string, has_more_description: bool}
      */
     public function toArray(): array
     {
@@ -64,6 +71,8 @@ final readonly class DashboardCard implements Arrayable
             'images' => $this->images,
             'series' => $this->seriesName,
             'characters' => $this->characterNames,
+            'description' => $this->description,
+            'has_more_description' => $this->hasMoreDescription,
         ];
     }
 }

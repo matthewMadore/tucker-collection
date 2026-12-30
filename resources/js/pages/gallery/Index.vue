@@ -18,7 +18,8 @@ type GalleryPiece = {
     cover_image_url: string | null;
     image_count: number;
     series: string | null;
-    characters: string[];
+    description: string;
+    has_more_description: boolean;
 };
 
 defineProps<

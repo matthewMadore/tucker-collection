@@ -137,6 +137,20 @@ test('storing an art piece without a description saves an empty string', functio
     expect(ArtPiece::firstOrFail()->description)->toBe('');
 });
 
+test('adding a piece saves the description, up to the limit, and the extended description', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->post(route('art-pieces.store'), [
+        'price' => '10',
+        'description' => str_repeat('a', ArtPiece::DESCRIPTION_MAX),
+        'extended_description' => 'Pencil notes in the margin.',
+    ])->assertSessionHasNoErrors();
+
+    expect(ArtPiece::firstOrFail())
+        ->description->toBe(str_repeat('a', 150))
+        ->extended_description->toBe('Pencil notes in the margin.');
+});
+
 test('invalid art piece input is rejected with validation errors', function (array $input, string $errorField) {
     $this->actingAs(User::factory()->create());
 
@@ -153,6 +167,8 @@ test('invalid art piece input is rejected with validation errors', function (arr
     'non-numeric price' => [['price' => 'abc'], 'price'],
     'zero price' => [['price' => '0'], 'price'],
     'too many decimals' => [['price' => '1.999'], 'price'],
+    'description over the card\'s limit' => [['description' => str_repeat('a', 151)], 'description'],
+    'extended description over 5,000' => [['extended_description' => str_repeat('a', 5001)], 'extended_description'],
     'image that is not a file' => [['images' => ['https://example.com/a.jpg']], 'images.0'],
     'disallowed file type' => [['images' => [UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')]], 'images.0'],
     'svg image' => [['images' => [UploadedFile::fake()->create('logo.svg', 1, 'image/svg+xml')]], 'images.0'],
@@ -258,13 +274,13 @@ test('a photo turned clockwise keeps its corners in the right place', function (
         ->and($saved->getImagePixelColor(1, 1)->getColorAsString())->toBe('srgb(255,255,255)');
 });
 
-test('adding a piece builds its name from the show and characters; a typed name is ignored', function () {
+test('adding a piece builds its name from the show and description, not the characters; a typed name is ignored', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->post(route('art-pieces.store'), ['name' => 'Typed title', 'price' => '10', 'series' => 'The Simpsons', 'characters' => ['Marge', 'Bart']])
+    $this->post(route('art-pieces.store'), ['name' => 'Typed title', 'price' => '10', 'series' => 'The Simpsons', 'description' => 'The family on the couch.', 'characters' => ['Marge', 'Bart']])
         ->assertSessionHasNoErrors();
 
-    expect(ArtPiece::sole()->name)->toBe('The Simpsons: Bart, Marge');
+    expect(ArtPiece::sole()->name)->toBe('The Simpsons: The family on the couch');
 });
 
 test('the title migration moves each old title into the description, once, and builds the name', function () {

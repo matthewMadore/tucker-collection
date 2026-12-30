@@ -27,6 +27,8 @@ const props = defineProps<{
     seriesNames: string[];
     /** Existing characters to suggest; new names create characters. */
     characterNames: string[];
+    /** The most the description can be (it's the gallery card's text). */
+    descriptionMax: number;
 }>();
 
 /**
@@ -61,6 +63,7 @@ const previewUrls = ref<string[]>([]);
 const form = useForm({
     price: '',
     description: '',
+    extended_description: '',
     series: '',
     is_scene: false,
     characters: [] as string[],
@@ -449,6 +452,7 @@ function handleSubmit() {
                     :series-names="seriesNames"
                     :character-names="characterNames"
                     :description-rows="3"
+                    :description-max="descriptionMax"
                 />
 
                 <progress

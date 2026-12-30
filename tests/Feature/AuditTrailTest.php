@@ -51,7 +51,7 @@ test('adding a piece records who added it, from where, and its details', functio
         'ip_address' => '203.0.113.7',
     ])->and(onlyEntry())->toBe([
         'action' => AuditAction::PieceAdded,
-        'subject_label' => 'The Simpsons: Bart',
+        'subject_label' => 'The Simpsons',
         'changes' => [
             'price' => [null, '$250.00'],
             'series' => [null, 'The Simpsons'],
@@ -70,7 +70,7 @@ test('editing a piece records only what changed, and saving no change records no
     $edit(['price' => '200', 'description' => 'Pencil on paper']);
     expect(onlyEntry())->toBe([
         'action' => AuditAction::PieceEdited,
-        'subject_label' => 'Rugrats',
+        'subject_label' => 'Rugrats: Pencil on paper',
         'changes' => ['price' => ['$250.00', '$200.00'], 'description' => [null, 'Pencil on paper']],
     ]);
 });

@@ -75,7 +75,7 @@ test('a gallery card uses the first image by position as its cover and counts th
         ->and($cards[$piece->id]['image_count'])->toBe(2);
 });
 
-test('a gallery card names the piece\'s show and characters, and says so when it has none', function () {
+test('a gallery card names the piece\'s show, or none, and not its characters (the admin\'s filter tags)', function () {
     $piece = ArtPiece::factory()->for(Series::factory()->create(['name' => 'The Simpsons']))->create(['status' => 'published']);
     $piece->syncCharacterNames(['Homer', 'Marge']);
     $bare = ArtPiece::factory()->create(['status' => 'published', 'series_id' => null]);
@@ -83,9 +83,26 @@ test('a gallery card names the piece\'s show and characters, and says so when it
     $cards = collect($this->get(route('home'))->viewData('page')['props']['artPieces']['data'])->keyBy('id');
 
     expect($cards[$piece->id]['series'])->toBe('The Simpsons')
-        ->and($cards[$piece->id]['characters'])->toEqualCanonicalizing(['Homer', 'Marge'])
-        ->and($cards[$bare->id]['series'])->toBeNull()
-        ->and($cards[$bare->id]['characters'])->toBe([]);
+        ->and($cards[$piece->id])->not->toHaveKey('characters')
+        ->and($cards[$bare->id]['series'])->toBeNull();
+});
+
+test('a gallery card shows the description and says when the piece\'s page has more', function () {
+    $short = ArtPiece::factory()->create(['status' => 'published', 'description' => 'Homer reading', 'extended_description' => '']);
+    $more = ArtPiece::factory()->create(['status' => 'published', 'description' => 'Homer reading', 'extended_description' => 'Pencil notes in the margin.']);
+    $legacy = ArtPiece::factory()->create(['status' => 'published', 'description' => str_repeat('pencil ', 30)]);
+
+    $cards = collect($this->get(route('home'))->viewData('page')['props']['artPieces']['data'])->keyBy('id');
+
+    expect($cards[$short->id])->toMatchArray(['description' => 'Homer reading', 'has_more_description' => false])
+        ->and($cards[$more->id])->toMatchArray(['description' => 'Homer reading', 'has_more_description' => true])
+        ->and($cards[$legacy->id]['has_more_description'])->toBeTrue()
+        ->and(mb_strlen($cards[$legacy->id]['description']))->toBeLessThanOrEqual(ArtPiece::DESCRIPTION_MAX);
+
+    $this->get($more->publicUrl())
+        ->assertInertia(fn ($page) => $page
+            ->where('artPiece.description', 'Homer reading')
+            ->where('artPiece.extended_description', 'Pencil notes in the margin.'));
 });
 
 test('a piece page names its show, as a link value for the gallery filter, or none', function () {

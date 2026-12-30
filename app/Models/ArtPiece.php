@@ -31,12 +31,25 @@ final class ArtPiece extends Model
     /** The name of a piece with no show or characters yet. */
     public const string UNTITLED = 'Untitled piece';
 
+    /**
+     * The most a description can be: what a gallery card shows (about three
+     * lines on a phone). The rest goes in extended_description, shown only
+     * on the piece's own page.
+     */
+    public const int DESCRIPTION_MAX = 150;
+
     /** @use HasFactory<ArtPieceFactory> */
     use HasFactory, TransitionsStatus;
 
     private const int SLUG_LENGTH = 80;
 
-    protected $fillable = ['name', 'description', 'series_id', 'is_scene', 'price_cents', 'currency', 'status', 'held_until'];
+    /**
+     * The columns' defaults, so a piece made without them (not through the
+     * forms) has text, not null, before it's reloaded.
+     */
+    protected $attributes = ['description' => '', 'extended_description' => ''];
+
+    protected $fillable = ['name', 'description', 'extended_description', 'series_id', 'is_scene', 'price_cents', 'currency', 'status', 'held_until'];
 
     /**
      * @return array<string, string>
@@ -78,38 +91,25 @@ final class ArtPiece extends Model
 
     /**
      * What a piece's name is built from, since it isn't typed: the show and
-     * the characters ("The Simpsons: Homer, Marge"), either one alone, or
-     * "Untitled piece". At most 255 characters (the column's limit).
-     *
-     * @param  list<string>  $characterNames
+     * the short description ("The Simpsons: Homer reading on the couch"),
+     * either one alone, or "Untitled piece". Not the characters: they're the
+     * admin's tags for the filters, hidden from visitors, and the name is the
+     * page's title and address. At most 255 characters (the column's limit).
      */
-    public static function nameFrom(?string $seriesName, array $characterNames): string
+    public static function nameFrom(?string $seriesName, string $description): string
     {
         $series = trim($seriesName ?? '');
-        $characters = implode(', ', array_values(array_filter(array_map(trim(...), $characterNames), fn (string $name): bool => $name !== '')));
+        // One line, without a closing full stop: it's a title.
+        $about = rtrim(Str::squish($description), '.');
 
         $name = match (true) {
-            $series !== '' && $characters !== '' => $series.': '.$characters,
+            $series !== '' && $about !== '' => $series.': '.$about,
             $series !== '' => $series,
-            $characters !== '' => $characters,
+            $about !== '' => $about,
             default => self::UNTITLED,
         };
 
         return Str::limit($name, 254, '…');
-    }
-
-    /**
-     * Rebuild the name from the saved show and characters (call it after
-     * changing either).
-     */
-    public function refreshName(): void
-    {
-        $this->load(['series', 'characters']);
-        $name = self::nameFrom($this->series?->name, array_values($this->characters->map(fn (Character $character): string => $character->name)->all()));
-
-        if ($name !== $this->name) {
-            $this->forceFill(['name' => $name])->save();
-        }
     }
 
     /**

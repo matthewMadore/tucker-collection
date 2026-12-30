@@ -32,6 +32,8 @@ const props = defineProps<{
         id: number;
         name: string;
         description: string;
+        /** The rest, shown only on the piece's own page. */
+        extended_description: string;
         /** The series name, or null. */
         series: string | null;
         is_scene: boolean;
@@ -62,9 +64,11 @@ const props = defineProps<{
     seriesNames: string[];
     /** Existing characters to suggest; new names create characters. */
     characterNames: string[];
+    /** The most the description can be (the form counts down to it). */
+    descriptionMax: number;
 }>();
 
-// Rerun when the name changes (it's rebuilt from the show and characters on save).
+// Rerun when the name changes (it's rebuilt from the show and description on save).
 watchEffect(() => {
     setLayoutProps({
         breadcrumbs: [
@@ -85,6 +89,7 @@ function currentDetails() {
     return {
         price: priceInput(props.artPiece.price_cents),
         description: props.artPiece.description,
+        extended_description: props.artPiece.extended_description,
         series: props.artPiece.series ?? '',
         is_scene: props.artPiece.is_scene,
         characters: [...props.artPiece.characters],
@@ -158,6 +163,7 @@ function changeStatus(status: string): void {
                     :series-names="seriesNames"
                     :character-names="characterNames"
                     :description-rows="4"
+                    :description-max="descriptionMax"
                 />
 
                 <div class="flex gap-2">
@@ -197,6 +203,13 @@ function changeStatus(status: string): void {
                     class="text-muted-foreground wrap-anywhere whitespace-pre-line"
                 >
                     {{ artPiece.description }}
+                </p>
+                <p
+                    v-if="artPiece.extended_description"
+                    class="text-muted-foreground wrap-anywhere whitespace-pre-line"
+                    data-test="extended-description"
+                >
+                    {{ artPiece.extended_description }}
                 </p>
                 <div>
                     <Button

@@ -58,6 +58,16 @@ test('dashboard cards name each piece\'s show and characters, or none', function
         ->and($cards[$bare->id]['characters'])->toBe([]);
 });
 
+test('dashboard cards show the characters, the description, and whether there\'s more', function () {
+    $this->actingAs(User::factory()->create());
+    $piece = ArtPiece::factory()->create(['description' => 'Homer reading', 'extended_description' => 'Pencil notes.']);
+    $piece->syncCharacterNames(['Homer']);
+
+    $card = $this->get(route('dashboard'))->viewData('page')['props']['artPieces']['data'][0];
+
+    expect($card)->toMatchArray(['id' => $piece->id, 'characters' => ['Homer'], 'description' => 'Homer reading', 'has_more_description' => true]);
+});
+
 test('reorder mode lists every piece in gallery order, beyond one page; the normal dashboard doesn\'t load it', function () {
     $this->actingAs(User::factory()->create());
     ArtPiece::factory()->count(25)->create();

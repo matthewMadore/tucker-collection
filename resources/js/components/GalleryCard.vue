@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * One piece in the public gallery: the photo, the full name, the show,
- * the characters, then the price and the number of images on one row. The
- * description is on the piece's own page. No status tag. Prices always
+ * One piece in the public gallery: the photo, the show, the description
+ * (ending "…" when the piece's page says more), then the price and the
+ * number of images on one row. No characters (the admin's filter tags)
+ * and no status tag. Prices always
  * show; gallery-only mode only hides the Buy button.
  */
 import { Link } from '@inertiajs/vue3';
@@ -29,7 +30,9 @@ const props = defineProps<{
         image_count: number;
         /** The show (series), or null for none. */
         series: string | null;
-        characters: string[];
+        /** The description, and whether the piece's page says more. */
+        description: string;
+        has_more_description: boolean;
     };
     /**
      * Its place in the gallery (0 is first). The first row loads its
@@ -58,7 +61,7 @@ const priceLine = computed(() => {
 <template>
     <!--
         A column, so cards in a row (equal heights) keep their price rows
-        level whatever the name, show and characters above take.
+        level whatever the show and description above take.
     -->
     <Link
         :href="piece.url"
@@ -90,7 +93,8 @@ const priceLine = computed(() => {
         </div>
         <ArtPieceCardText
             :series="piece.series"
-            :characters="piece.characters"
+            :description="piece.description"
+            :has-more-description="piece.has_more_description"
             :price-line="priceLine"
             :image-count="piece.image_count"
             class="p-3"

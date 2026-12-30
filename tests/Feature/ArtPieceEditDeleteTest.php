@@ -20,7 +20,7 @@ test('guests cannot edit or delete a piece', function () {
     expect($piece->fresh()->name)->toBe('Original');
 });
 
-test('editing a piece saves its details, converts the price to cents, and builds its name from the show and characters', function () {
+test('editing a piece saves its details, converts the price to cents, and builds its name from the show and description', function () {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
 
@@ -35,24 +35,24 @@ test('editing a piece saves its details, converts the price to cents, and builds
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Art piece updated.']);
 
     expect($piece->fresh())
-        ->name->toBe('The Simpsons: Homer, Marge')
+        ->name->toBe('The Simpsons: Hand-painted, 1999')
         ->price_cents->toBe(125050)
         ->description->toBe('Hand-painted, 1999.');
 });
 
-test('a piece\'s name is its show, its characters, both, or "Untitled piece"', function (?string $series, array $characters, string $name) {
+test('a piece\'s name is its show, its description, both, or "Untitled piece", never its characters', function (?string $series, string $description, string $name) {
     $this->actingAs(User::factory()->create());
     $piece = ArtPiece::factory()->create();
 
-    $this->patch(route('art-pieces.update', $piece), ['price' => '10', 'series' => $series, 'characters' => $characters])
+    $this->patch(route('art-pieces.update', $piece), ['price' => '10', 'series' => $series, 'description' => $description, 'characters' => ['Tommy']])
         ->assertSessionHasNoErrors();
 
     expect($piece->fresh()->name)->toBe($name);
 })->with([
-    'show and characters' => ['Rugrats', ['Tommy'], 'Rugrats: Tommy'],
-    'show only' => ['Rugrats', [], 'Rugrats'],
-    'characters only' => [null, ['Tommy', 'Angelica'], 'Angelica, Tommy'],
-    'neither' => [null, [], 'Untitled piece'],
+    'show and description' => ['Rugrats', 'Tommy in the sandbox.', 'Rugrats: Tommy in the sandbox'],
+    'show only' => ['Rugrats', '', 'Rugrats'],
+    'description only, on one line' => [null, "Tommy in\nthe sandbox", 'Tommy in the sandbox'],
+    'neither' => [null, '', 'Untitled piece'],
 ]);
 
 test('clearing the description saves an empty string', function () {
@@ -63,6 +63,28 @@ test('clearing the description saves an empty string', function () {
         ->assertSessionHasNoErrors();
 
     expect($piece->fresh()->description)->toBe('');
+});
+
+test('editing saves the extended description, and a description over the limit is refused', function () {
+    $this->actingAs(User::factory()->create());
+    $piece = ArtPiece::factory()->create(['description' => 'Old text']);
+
+    $this->patch(route('art-pieces.update', $piece), ['price' => '10', 'description' => 'Homer reading', 'extended_description' => 'Pencil notes.'])
+        ->assertSessionHasNoErrors();
+    $this->patch(route('art-pieces.update', $piece), ['price' => '10', 'description' => str_repeat('a', 151)])
+        ->assertSessionHasErrors(['description' => 'The description field must not be greater than 150 characters.']);
+
+    expect($piece->fresh())
+        ->description->toBe('Homer reading')
+        ->extended_description->toBe('Pencil notes.');
+});
+
+test('the admin forms get the description limit, to count down to', function () {
+    $this->actingAs(User::factory()->create());
+    $piece = ArtPiece::factory()->create();
+
+    $this->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('descriptionMax', 150));
+    $this->get(route('art-pieces.show', $piece))->assertInertia(fn ($page) => $page->where('descriptionMax', 150));
 });
 
 test('editing rejects invalid details', function () {

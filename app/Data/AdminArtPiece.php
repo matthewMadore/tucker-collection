@@ -30,6 +30,7 @@ final readonly class AdminArtPiece implements Arrayable
         public int $id,
         public string $name,
         public string $description,
+        public string $extendedDescription,
         public ?string $series,
         public bool $isScene,
         public array $characters,
@@ -50,6 +51,7 @@ final readonly class AdminArtPiece implements Arrayable
             id: $artPiece->id,
             name: $artPiece->name,
             description: $artPiece->description,
+            extendedDescription: $artPiece->extended_description,
             series: $artPiece->series?->name,
             isScene: $artPiece->is_scene,
             characters: array_values($artPiece->characters->map(fn (Character $character): string => $character->name)->all()),
@@ -64,7 +66,7 @@ final readonly class AdminArtPiece implements Arrayable
     }
 
     /**
-     * @return array{id: int, name: string, description: string, series: ?string, is_scene: bool, characters: list<string>, price_cents: int, status: string, allowed_statuses: list<string>, has_open_order: bool, can_delete: bool, public_url: string, images: list<array{id: int, url: string, small_url: string, thumbnail_url: string, original_url: string}>}
+     * @return array{id: int, name: string, description: string, extended_description: string, series: ?string, is_scene: bool, characters: list<string>, price_cents: int, status: string, allowed_statuses: list<string>, has_open_order: bool, can_delete: bool, public_url: string, images: list<array{id: int, url: string, small_url: string, thumbnail_url: string, original_url: string}>}
      */
     public function toArray(): array
     {
@@ -72,6 +74,7 @@ final readonly class AdminArtPiece implements Arrayable
             'id' => $this->id,
             'name' => $this->name,
             'description' => $this->description,
+            'extended_description' => $this->extendedDescription,
             'series' => $this->series,
             'is_scene' => $this->isScene,
             'characters' => $this->characters,

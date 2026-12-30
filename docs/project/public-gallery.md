@@ -25,17 +25,21 @@ created from the command line.
   one is highlighted. Changing it flashes a toast ("Status changed to
   Published.") and, for non-drafts, shows a "View public page" link.
   Only moves the state machine allows are enabled (below).
-- **No typed title:** a piece's name is built from its show and
-  characters ("The Simpsons: Homer, Marge"; either alone; or "Untitled
-  piece") whenever it's added or edited
+- **No typed title:** a piece's name is built from its show and short
+  description ("The Simpsons: The family on the couch"; either alone; or
+  "Untitled piece") whenever it's added or edited
   ([ArtPiece::nameFrom()](../../app/Models/ArtPiece.php)), so the add and
-  edit forms have no Name box. The public site doesn't show it (cards and
-  the piece page show the show and characters); it's the browser tab's
-  title, the piece page's screen-reader heading, the web address
-  (/art/13/the-simpsons-homer-marge), and what the admin pages, emails,
-  Sales and Stats call the piece. Pieces with the same show and
-  characters share a name. The titles typed before this were moved to the
-  top of each description (migration `move_art_piece_titles_into_descriptions`).
+  edit forms have no Name box. Never the characters: they're the filters'
+  tags, shown on the piece's page (under the show, as filter links) and in
+  the admin, not on the gallery's cards or in the name. The public site
+  doesn't show the name as text (cards show the show, then the
+  description); it's
+  the browser tab's title, the piece page's screen-reader heading, the web
+  address (/art/13/the-simpsons-the-family-on-the-couch), and what the
+  admin pages, emails, Sales and Stats call the piece. The titles typed
+  before this were moved to the top of each description (migration
+  `move_art_piece_titles_into_descriptions`); names built from the
+  characters were rebuilt (`rebuild_art_piece_names_without_characters`).
 - **Editing:** **Edit details** on the admin detail page turns the price,
   show, characters and description into a form (Save / Cancel). Saving flashes
   "Art piece updated." Orders keep their own name and price snapshots,

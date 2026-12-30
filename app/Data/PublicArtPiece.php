@@ -10,9 +10,11 @@ use App\Models\Character;
 use Illuminate\Contracts\Support\Arrayable;
 
 /**
- * A piece as its public page shows it (gallery/Show.vue): details, every
- * photo's URLs in position order, and its characters, each linking to the
- * gallery filtered to them. The images and characters must be loaded.
+ * A piece as its public page shows it (gallery/Show.vue): details, the
+ * description and its extended part, every photo's URLs in position order,
+ * and its characters, each linking to the gallery filtered to them (the
+ * gallery's cards don't show characters; the piece's page does). The
+ * images and characters must be loaded.
  *
  * @implements Arrayable<string, int|string|bool|list<array<string, int|string>>|array<string, string>|null>
  */
@@ -26,6 +28,8 @@ final readonly class PublicArtPiece implements Arrayable
         public int $id,
         public string $name,
         public string $description,
+        /** The rest of the description, shown after it ('' for none). */
+        public string $extendedDescription,
         public int $priceCents,
         public string $status,
         public string $statusLabel,
@@ -42,6 +46,7 @@ final readonly class PublicArtPiece implements Arrayable
             id: $artPiece->id,
             name: $artPiece->name,
             description: $artPiece->description,
+            extendedDescription: $artPiece->extended_description,
             priceCents: $artPiece->price_cents,
             status: $artPiece->status->value,
             statusLabel: $artPiece->status->label(),
@@ -53,7 +58,7 @@ final readonly class PublicArtPiece implements Arrayable
     }
 
     /**
-     * @return array{id: int, name: string, description: string, price_cents: int, status: string, status_label: string, is_scene: bool, images: list<array{id: int, url: string, small_url: string, thumbnail_url: string, original_url: string}>, characters: list<array{value: string, label: string}>, series: array{value: string, label: string}|null}
+     * @return array{id: int, name: string, description: string, extended_description: string, price_cents: int, status: string, status_label: string, is_scene: bool, images: list<array{id: int, url: string, small_url: string, thumbnail_url: string, original_url: string}>, characters: list<array{value: string, label: string}>, series: array{value: string, label: string}|null}
      */
     public function toArray(): array
     {
@@ -61,6 +66,7 @@ final readonly class PublicArtPiece implements Arrayable
             'id' => $this->id,
             'name' => $this->name,
             'description' => $this->description,
+            'extended_description' => $this->extendedDescription,
             'price_cents' => $this->priceCents,
             'status' => $this->status,
             'status_label' => $this->statusLabel,

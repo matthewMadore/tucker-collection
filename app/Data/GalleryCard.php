@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Models\ArtPiece;
-use App\Models\Character;
 use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Support\Str;
 
 /**
  * One piece as a gallery card shows it (GalleryCard.vue): the photo, name,
@@ -42,12 +42,16 @@ final readonly class GalleryCard implements Arrayable
         public int $imageCount,
         /** The show (series) name, or null for none. */
         public ?string $seriesName,
-        /** @var list<string> */
-        public array $characterNames,
+        /** The description, at most ArtPiece::DESCRIPTION_MAX ('' for none). */
+        public string $description,
+        /** Whether the piece's page says more (an extended description). */
+        public bool $hasMoreDescription,
     ) {}
 
     public static function fromArtPiece(ArtPiece $artPiece): self
     {
+        $description = self::description($artPiece);
+
         return new self(
             id: $artPiece->id,
             name: $artPiece->name,
@@ -60,15 +64,33 @@ final readonly class GalleryCard implements Arrayable
             coverSrcset: $artPiece->images->first()?->cardSrcset() ?? '',
             imageCount: $artPiece->images->count(),
             seriesName: $artPiece->series?->name,
-            characterNames: array_values($artPiece->characters->map(fn (Character $character): string => $character->name)->all()),
+            description: $description['description'],
+            hasMoreDescription: $description['hasMoreDescription'],
         );
+    }
+
+    /**
+     * The card's description and whether there's more: an extended
+     * description, or a description from before the limit that's longer
+     * than it (cut at a word).
+     *
+     * @return array{description: string, hasMoreDescription: bool}
+     */
+    public static function description(ArtPiece $artPiece): array
+    {
+        $tooLong = mb_strlen($artPiece->description) > ArtPiece::DESCRIPTION_MAX;
+
+        return [
+            'description' => $tooLong ? Str::limit($artPiece->description, ArtPiece::DESCRIPTION_MAX, '', true) : $artPiece->description,
+            'hasMoreDescription' => $tooLong || trim($artPiece->extended_description) !== '',
+        ];
     }
 
     /**
      * The props GalleryCard.vue reads (snake_case, like the rest of the
      * app's props).
      *
-     * @return array{id: int, name: string, url: string, price_cents: int, status: string, status_label: string, is_scene: bool, cover_image_url: ?string, cover_srcset: string, image_count: int, series: ?string, characters: list<string>}
+     * @return array{id: int, name: string, url: string, price_cents: int, status: string, status_label: string, is_scene: bool, cover_image_url: ?string, cover_srcset: string, image_count: int, series: ?string, description: string, has_more_description: bool}
      */
     public function toArray(): array
     {
@@ -84,7 +106,8 @@ final readonly class GalleryCard implements Arrayable
             'cover_srcset' => $this->coverSrcset,
             'image_count' => $this->imageCount,
             'series' => $this->seriesName,
-            'characters' => $this->characterNames,
+            'description' => $this->description,
+            'has_more_description' => $this->hasMoreDescription,
         ];
     }
 }

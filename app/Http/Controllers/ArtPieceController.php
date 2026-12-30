@@ -149,7 +149,6 @@ final class ArtPieceController extends Controller
         DB::transaction(function () use ($artPiece, $details): void {
             $artPiece->update($this->columns($details));
             $artPiece->syncCharacterNames($details->characterNames);
-            $artPiece->refreshName();
         });
 
         // Saving without changing anything isn't worth an entry.
@@ -207,7 +206,6 @@ final class ArtPieceController extends Controller
             $artPiece = DB::transaction(function () use ($details, $storedPaths): ArtPiece {
                 $artPiece = ArtPiece::create($this->columns($details));
                 $artPiece->syncCharacterNames($details->characterNames);
-                $artPiece->refreshName();
 
                 foreach ($storedPaths as $position => $path) {
                     $artPiece->images()->create([
@@ -256,6 +254,7 @@ final class ArtPieceController extends Controller
                 ? null
                 : $artPiece->characters->map(fn (Character $character): string => $character->name)->join(', '),
             'description' => $artPiece->description === '' ? null : $artPiece->description,
+            'extended description' => $artPiece->extended_description === '' ? null : $artPiece->extended_description,
         ];
     }
 
@@ -287,14 +286,15 @@ final class ArtPieceController extends Controller
      * The piece's columns from the add or edit form (characters and photos
      * are saved separately).
      *
-     * @return array{name: string, description: string, series_id: ?int, is_scene: bool, price_cents: int}
+     * @return array{name: string, description: string, extended_description: string, series_id: ?int, is_scene: bool, price_cents: int}
      */
     private function columns(ArtPieceDetails $details): array
     {
         return [
-            // Built from the show and characters (the form has no name).
-            'name' => ArtPiece::nameFrom($details->seriesName, $details->characterNames),
+            // Built from the show and description (the form has no name).
+            'name' => ArtPiece::nameFrom($details->seriesName, $details->description),
             'description' => $details->description,
+            'extended_description' => $details->extendedDescription,
             'series_id' => $this->seriesId($details),
             'is_scene' => $details->isScene,
             'price_cents' => $details->priceCents,
@@ -304,15 +304,17 @@ final class ArtPieceController extends Controller
     /**
      * What the add and edit forms offer: the series and characters some
      * piece uses, to suggest (one left over from a deleted piece or a typo
-     * drops out once nothing uses it), and the photo upload limits.
+     * drops out once nothing uses it), the photo upload limits, and how
+     * long a description can be (the form counts down to it).
      *
-     * @return array{seriesNames: list<string>, characterNames: list<string>, imageUploadLimits: array{max_images: int, max_image_bytes: int, max_total_bytes: int, accepted_extensions: list<string>}}
+     * @return array{seriesNames: list<string>, characterNames: list<string>, descriptionMax: int, imageUploadLimits: array{max_images: int, max_image_bytes: int, max_total_bytes: int, accepted_extensions: list<string>}}
      */
     private function formChoices(): array
     {
         return [
             'seriesNames' => array_values(Series::has('artPieces')->orderBy('name')->get()->map(fn (Series $series): string => $series->name)->all()),
             'characterNames' => array_values(Character::has('artPieces')->orderBy('name')->get()->map(fn (Character $character): string => $character->name)->all()),
+            'descriptionMax' => ArtPiece::DESCRIPTION_MAX,
             'imageUploadLimits' => StoreArtPieceRequest::imageUploadLimits(),
         ];
     }

@@ -16,6 +16,7 @@ final readonly class ArtPieceDetails
      */
     public function __construct(
         public string $description,
+        public string $extendedDescription,
         public ?string $seriesName,
         public bool $isScene,
         public int $priceCents,
