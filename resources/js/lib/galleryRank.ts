@@ -37,3 +37,68 @@ export function placeAfterDrop(
 
     return place === from - rankedCount + 1 ? null : { unrankedPlace: place };
 }
+
+/**
+ * The rank colours, so the dashboard's cards and reorder mode agree: each
+ * rank its own colour (#1 red, #2 blue, #3 amber ...), ordered so that
+ * neighbouring ranks never look alike, starting over after #9; unranked
+ * pieces all grey. A dot beside the rank, and on a phone in reorder mode
+ * the whole row tinted (below md, where a dot is easy to miss; computers
+ * keep plain rows). Full class names, so Tailwind sees them.
+ */
+const RANK_COLOURS = [
+    { dot: 'bg-red-500', row: 'max-md:bg-red-100 max-md:dark:bg-red-950/60' },
+    {
+        dot: 'bg-blue-500',
+        row: 'max-md:bg-blue-100 max-md:dark:bg-blue-950/60',
+    },
+    {
+        dot: 'bg-amber-400',
+        row: 'max-md:bg-amber-100 max-md:dark:bg-amber-950/60',
+    },
+    {
+        dot: 'bg-emerald-500',
+        row: 'max-md:bg-emerald-100 max-md:dark:bg-emerald-950/60',
+    },
+    {
+        dot: 'bg-violet-500',
+        row: 'max-md:bg-violet-100 max-md:dark:bg-violet-950/60',
+    },
+    {
+        dot: 'bg-orange-500',
+        row: 'max-md:bg-orange-100 max-md:dark:bg-orange-950/60',
+    },
+    {
+        dot: 'bg-cyan-500',
+        row: 'max-md:bg-cyan-100 max-md:dark:bg-cyan-950/60',
+    },
+    {
+        dot: 'bg-fuchsia-500',
+        row: 'max-md:bg-fuchsia-100 max-md:dark:bg-fuchsia-950/60',
+    },
+    {
+        dot: 'bg-lime-500',
+        row: 'max-md:bg-lime-100 max-md:dark:bg-lime-950/60',
+    },
+] as const;
+
+// A plain grey, not a bluish one, so it's never mistaken for #2's blue.
+const UNRANKED_COLOURS = {
+    dot: 'bg-neutral-400 dark:bg-neutral-500',
+    row: 'max-md:bg-neutral-100 max-md:dark:bg-neutral-800',
+} as const;
+
+/** A piece's colours: its rank's, or grey when unranked. */
+export function rankColours(galleryPosition: number | null): {
+    dot: string;
+    row: string;
+} {
+    if (galleryPosition === null) {
+        return UNRANKED_COLOURS;
+    }
+
+    return (
+        RANK_COLOURS[(galleryPosition - 1) % RANK_COLOURS.length] ??
+        UNRANKED_COLOURS
+    );
+}

@@ -5,6 +5,10 @@
  * at once, with no press-and-hold, and the rows hold no links, so iPhone's
  * long-press menus never get in the way; swiping anywhere else scrolls.
  *
+ * Each rank has its own colour and unranked rows are grey (rankColours):
+ * a dot on a computer, the whole row tinted on a phone, so where the ranked
+ * run ends shows at a glance.
+ *
  * A drag only reorders, never ranks or unranks (placeAfterDrop). The row
  * moves at once (the same rule, worked out here), then the server's saved
  * order replaces the list, so it always ends up showing what was saved.
@@ -17,7 +21,7 @@ import {
     updateGalleryPosition,
     updateUnrankedPosition,
 } from '@/actions/App/Http/Controllers/ArtPieceController';
-import { placeAfterDrop } from '@/lib/galleryRank';
+import { placeAfterDrop, rankColours } from '@/lib/galleryRank';
 
 type Row = {
     id: number;
@@ -145,7 +149,7 @@ onBeforeUnmount(() => sortable?.destroy());
             {{
                 saving
                     ? 'Saving…'
-                    : 'Drag a piece by the dots on its right. Ranked pieces stay ranked, unranked stay unranked.'
+                    : 'Drag a piece by the dots on its right. Each rank has its own colour; grey pieces are unranked. Each stays in its group.'
             }}
         </p>
         <ul
@@ -157,6 +161,8 @@ onBeforeUnmount(() => sortable?.destroy());
                 v-for="row in rows"
                 :key="row.id"
                 class="bg-background flex items-center gap-3 py-2 pl-3 select-none [-webkit-touch-callout:none]"
+                :class="rankColours(row.gallery_position).row"
+                :data-rank="row.gallery_position ?? 0"
                 data-test="reorder-row"
             >
                 <img
@@ -169,7 +175,16 @@ onBeforeUnmount(() => sortable?.destroy());
                 <div v-else class="bg-muted size-12 shrink-0 rounded"></div>
                 <div class="min-w-0 flex-1">
                     <p class="truncate font-medium">{{ row.name }}</p>
-                    <p class="text-muted-foreground text-sm">
+                    <p
+                        class="text-muted-foreground flex items-center gap-1.5 text-sm"
+                    >
+                        <!-- The dot on a computer; a phone tints the row. -->
+                        <span
+                            aria-hidden="true"
+                            class="hidden size-2.5 shrink-0 rounded-full md:inline-block"
+                            :class="rankColours(row.gallery_position).dot"
+                            data-test="rank-dot"
+                        ></span>
                         {{
                             row.gallery_position === null
                                 ? 'Unranked'
