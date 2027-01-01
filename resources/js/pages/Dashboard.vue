@@ -17,7 +17,6 @@ import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes';
 import { dollars } from '@/lib/format';
 import ReorderList from '@/components/ReorderList.vue';
-import { rankColours } from '@/lib/galleryRank';
 import { Spinner } from '@/components/ui/spinner';
 
 defineOptions({
@@ -172,18 +171,8 @@ defineProps<
                                 <PlaceholderPattern v-else />
                                 <Badge
                                     v-if="artPiece.gallery_position !== null"
-                                    class="absolute top-2 left-2 gap-1.5"
-                                    data-test="rank-badge"
+                                    class="absolute top-2 left-2"
                                 >
-                                    <span
-                                        aria-hidden="true"
-                                        class="size-2 rounded-full"
-                                        :class="
-                                            rankColours(
-                                                artPiece.gallery_position,
-                                            ).dot
-                                        "
-                                    ></span>
                                     #{{ artPiece.gallery_position }}
                                 </Badge>
                             </div>
@@ -221,16 +210,6 @@ defineProps<
                             #default="{ errors, processing }"
                         >
                             <div class="flex items-center gap-2">
-                                <!-- Each rank its own colour; unranked grey (rankColours). -->
-                                <span
-                                    aria-hidden="true"
-                                    class="size-2.5 shrink-0 rounded-full"
-                                    :class="
-                                        rankColours(artPiece.gallery_position)
-                                            .dot
-                                    "
-                                    data-test="rank-dot"
-                                ></span>
                                 <Label
                                     :for="`gallery-position-${artPiece.id}`"
                                     class="text-muted-foreground text-sm font-normal"
